@@ -44,10 +44,10 @@ function sample(segs: Seg[], N: number): Shape {
 function massGeometry(solids: Solid[]) {
   const pos: number[] = [];
   const tri = (a: number[], b: number[], c: number[]) => pos.push(...a, ...b, ...c);
-  for (const { rings, caps, open } of solids) {
+  for (const { rings, caps } of solids) {
     const n = rings[0].length;
     for (let r = 0; r < rings.length - 1; r++)
-      for (let i = 0; i < (open ? n - 1 : n); i++) {
+      for (let i = 0; i < n; i++) {
         const a = rings[r][i], b = rings[r][(i + 1) % n], c = rings[r + 1][(i + 1) % n], d = rings[r + 1][i];
         tri(a, b, c);
         tri(a, c, d);
@@ -84,7 +84,7 @@ const VERT = /* glsl */ `
     // near edges full strength, the far side of the building softer: depth you can read
     float depth = -mv.z - uDist;
     float fade = 1.0 - 0.4 * smoothstep(-uR, uR, depth);
-    vA = clamp(0.28 + w * 0.5, 0.0, 1.0) * fade * (1.0 - mid * 0.45);
+    vA = clamp(0.2 + w * 0.5, 0.0, 1.0) * fade * (1.0 - mid * 0.35);
     vFly = mid;
     gl_PointSize = uSize * uPR * (0.55 + w * 0.4) * clamp(uDist / -mv.z, 0.85, 1.2);
   }
@@ -96,10 +96,9 @@ const FRAG = /* glsl */ `
     float r = length(gl_PointCoord - 0.5);
     float a = vA * (1.0 - smoothstep(0.38, 0.5, r));
     if (a < 0.01) discard;
-    // navy ink on the ivory page; particles in flight pick up the group's deep green
-    vec3 navy = vec3(0.106, 0.137, 0.275);
-    vec3 green = vec3(0.243, 0.42, 0.122);
-    gl_FragColor = vec4(mix(navy, green, vFly * 0.7), a);
+    vec3 ivory = vec3(0.98, 0.98, 0.97);
+    vec3 sand = vec3(0.65, 0.83, 0.42);
+    gl_FragColor = vec4(mix(ivory, sand, vFly * 0.8), a);
   }
 `;
 
@@ -118,15 +117,6 @@ export function initPromises(canvas: HTMLCanvasElement, o: { mobile: boolean; re
   renderer.localClippingEnabled = true;
   const built = BUILDINGS.map((b) => b());
   const shapes = built.map((b) => sample(b.segs, N));
-  // 'dust': every particle lying loose on the floor, for the first building to rise out of
-  const dust: Shape = { pos: new Float32Array(N * 3), w: new Float32Array(N).fill(0.35), r: shapes[0].r, h: shapes[0].h };
-  for (let i = 0; i < N; i++) {
-    const a = Math.random() * Math.PI * 2, rr = 1 + Math.sqrt(Math.random()) * 5.5;
-    dust.pos[i * 3] = Math.cos(a) * rr;
-    dust.pos[i * 3 + 2] = Math.sin(a) * rr;
-  }
-  shapes.push(dust);
-  const DUST = shapes.length - 1;
   // each building's masses: depth only, nudged back so lines on a face stay in front of it
   const masses = built.map((b) => {
     const plane = new THREE.Plane(new THREE.Vector3(0, -1, 0), 0);
@@ -169,7 +159,7 @@ export function initPromises(canvas: HTMLCanvasElement, o: { mobile: boolean; re
       const r = Math.hypot(x, z);
       if (r > 5 && r < 24) fl.push(x, 0, z);
     }
-  const floorMat = new THREE.PointsMaterial({ color: '#1b2346', size: 1.4 * pr, sizeAttenuation: false, transparent: true, opacity: 0.16, depthWrite: false });
+  const floorMat = new THREE.PointsMaterial({ color: '#d9c7b0', size: 1.6 * pr, sizeAttenuation: false, transparent: true, opacity: 0.22, depthWrite: false });
   const floor = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(fl, 3)), floorMat);
   turn.add(floor);
 
@@ -216,11 +206,10 @@ export function initPromises(canvas: HTMLCanvasElement, o: { mobile: boolean; re
     const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
     last = now;
 
-    const ia = st.a < 0 ? DUST : st.a, ib = st.b < 0 ? DUST : st.b;
-    setPair(ia, ib);
+    setPair(st.a, st.b);
     const m = st.mix;
     uniforms.uMix.value = m;
-    const A = shapes[ia], B = shapes[ib];
+    const A = shapes[st.a], B = shapes[st.b];
     // the camera lerps from one building's framing to the next with the build-up
     const e = m * m * (3 - 2 * m);
     const r = A.r + (B.r - A.r) * e, h = A.h + (B.h - A.h) * e;
@@ -230,16 +219,8 @@ export function initPromises(canvas: HTMLCanvasElement, o: { mobile: boolean; re
     // masses follow the particles: the old one is taken away from the ground up as it dissolves,
     // the new one rises with the floors as they land
     masses.forEach((x, i) => (x.mesh.visible = false));
-    const mA = masses[ia] ?? masses[ib], mB = masses[ib];
-    if (ia === DUST) {
-      // rising out of the dust: the mass climbs with the floors
-      const done = ((m - 0.52) / 0.48) * H;
-      if (done > 0) {
-        mB.mesh.visible = true;
-        mB.plane.normal.set(0, -1, 0);
-        mB.plane.constant = done;
-      }
-    } else if (ia === ib || m >= 1) {
+    const mA = masses[st.a], mB = masses[st.b];
+    if (st.a === st.b || m >= 1) {
       mB.mesh.visible = true;
       mB.plane.normal.set(0, -1, 0);
       mB.plane.constant = 1e3;
@@ -268,7 +249,7 @@ export function initPromises(canvas: HTMLCanvasElement, o: { mobile: boolean; re
     if (!o.reduced) spin += dt * 0.07;
     spx += (px - spx) * Math.min(1, dt * 2.5);
     spy += (py - spy) * Math.min(1, dt * 2.5);
-    turn.rotation.y = -0.55 + spin + spx * 0.18 + m * 0.4 + Math.max(0, st.a) * 0.4;
+    turn.rotation.y = -0.55 + spin + spx * 0.18 + m * 0.4 + st.a * 0.4;
     const el = EL - spy * 0.05;
     // the card can sit off the viewport's centre; shift the view so the building stays in it
     const ty = h * 0.5;
@@ -280,7 +261,7 @@ export function initPromises(canvas: HTMLCanvasElement, o: { mobile: boolean; re
   };
 
   return {
-    /** a, b: buildings to morph between (-1 = loose dust); mix 0..1; cw, ch: the frame the model fits in, px; cy: its offset from the centre */
+    /** a, b: buildings to morph between; mix 0..1; cw, ch: the card's size in px; cy: its offset from the centre */
     set(s: Partial<typeof st>) {
       Object.assign(st, s);
     },

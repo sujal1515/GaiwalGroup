@@ -8,15 +8,15 @@
  */
 export type Seg = [number, number, number, number, number, number, number]; // ax ay az bx by bz weight
 /** a solid mass as a stack of rings (same point count each); hides the lines behind it */
-export type Solid = { rings: number[][][]; caps: boolean; open?: boolean };
+export type Solid = { rings: number[][][]; caps: boolean };
 export type Building = { segs: Seg[]; solids: Solid[] };
 
 class Draw {
   s: Seg[] = [];
   solids: Solid[] = [];
   /** an invisible mass between rings, so the far side of the building is hidden */
-  mass(rings: number[][][], caps = true, open = false) {
-    this.solids.push({ rings, caps, open });
+  mass(rings: number[][][], caps = true) {
+    this.solids.push({ rings, caps });
   }
   massBox(x0: number, y0: number, z0: number, x1: number, y1: number, z1: number) {
     const sq = (y: number) => [[x0, y, z0], [x1, y, z0], [x1, y, z1], [x0, y, z1]];
@@ -80,219 +80,180 @@ class Draw {
   }
 }
 
-/* ---------- shared: an extruded plan (any closed outline) with floors and mullions ---------- */
-type P2 = [number, number];
-const rot2 = (p: P2, a: number, cx = 0, cz = 0): P2 => [cx + p[0] * Math.cos(a) - p[1] * Math.sin(a), cz + p[0] * Math.sin(a) + p[1] * Math.cos(a)];
-const rectPlan = (w: number, dz: number, a = 0, cx = 0, cz = 0): P2[] =>
-  ([[-w / 2, -dz / 2], [w / 2, -dz / 2], [w / 2, dz / 2], [-w / 2, dz / 2]] as P2[]).map((p) => rot2(p, a, cx, cz));
-
-function prism(d: Draw, plan: P2[], y0: number, y1: number, floors: number, perEdge: number, o: { floorW?: number; mullW?: number; mass?: boolean } = {}) {
-  const at = (p: P2, y: number) => [p[0], y, p[1]];
-  d.poly(plan.map((p) => at(p, y0)), 1.6);
-  d.poly(plan.map((p) => at(p, y1)), 1.6);
-  for (const p of plan) d.line(at(p, y0), at(p, y1), 1.6);
-  const fh = (y1 - y0) / floors;
-  for (let f = 1; f < floors; f++) d.poly(plan.map((p) => at(p, y0 + f * fh)), o.floorW ?? 0.85);
-  plan.forEach((p, i) => {
-    const q = plan[(i + 1) % plan.length];
-    for (let k = 1; k < perEdge; k++) {
-      const t = k / perEdge;
-      const m: P2 = [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
-      d.line(at(m, y0), at(m, y1), o.mullW ?? 0.6);
-    }
-  });
-  if (o.mass !== false) d.mass([plan.map((p) => at(p, y0)), plan.map((p) => at(p, y1))]);
-}
-
-/* 01 · GAJ Infra: redevelopment, so homes stacked like a new life on an old plot. Five volumes of
-   flats, each turned a little against the last, with deep balconies on the cantilevers and a roof garden. */
-function stacked(): Building {
-  const d = new Draw();
-  d.plot(4.6);
-  const vols = [
-    { cx: 0, cz: 0, w: 3.8, dz: 2.5, a: 0 },
-    { cx: 0.55, cz: 0.15, w: 3.9, dz: 2.4, a: 0.26 },
-    { cx: -0.45, cz: -0.1, w: 4.0, dz: 2.4, a: -0.16 },
-    { cx: 0.45, cz: 0.2, w: 3.7, dz: 2.3, a: 0.4 },
-    { cx: -0.15, cz: 0, w: 3.4, dz: 2.2, a: 0.08 },
-  ];
-  const VH = 2.1, F = 4;
-  vols.forEach((v, i) => {
-    const y0 = i * VH, y1 = y0 + VH;
-    const plan = rectPlan(v.w, v.dz, v.a, v.cx, v.cz);
-    prism(d, plan, y0, y1, F, i === 0 ? 8 : 6, { floorW: 0.8, mullW: 0.55 });
-    // deep balconies with railings on both long faces, one per floor
-    for (const s of [1, -1]) {
-      for (let f = 0; f < F; f++) {
-        if (i === 0 && f === 0) continue; // the lobby has no balcony
-        const y = y0 + f * (VH / F) + 0.02;
-        const bw = v.w * 0.42, depth = 0.5;
-        const a = rot2([-bw, (s * v.dz) / 2], v.a, v.cx, v.cz), b = rot2([bw, (s * v.dz) / 2], v.a, v.cx, v.cz);
-        const ao = rot2([-bw, (s * v.dz) / 2 + s * depth], v.a, v.cx, v.cz), bo = rot2([bw, (s * v.dz) / 2 + s * depth], v.a, v.cx, v.cz);
-        d.poly([[a[0], y, a[1]], [ao[0], y, ao[1]], [bo[0], y, bo[1]], [b[0], y, b[1]]], 1, false);
-        d.line([ao[0], y + 0.2, ao[1]], [bo[0], y + 0.2, bo[1]], 0.8);
-        d.line([ao[0], y, ao[1]], [ao[0], y + 0.2, ao[1]], 0.6);
-        d.line([bo[0], y, bo[1]], [bo[0], y + 0.2, bo[1]], 0.6);
-      }
-    }
-  });
-  // roof garden: a pergola and three trees
-  const top = vols.length * VH, v = vols[vols.length - 1];
-  const pg = rectPlan(1.6, 1.2, v.a, v.cx - 0.6, v.cz);
-  for (const p of pg) d.line([p[0], top, p[1]], [p[0], top + 0.7, p[1]], 1);
-  d.poly(pg.map((p) => [p[0], top + 0.7, p[1]]), 1.1);
-  for (let k = 1; k < 7; k++) {
-    const a = rot2([-0.8 + (1.6 * k) / 7, -0.6], v.a, v.cx - 0.6, v.cz), b = rot2([-0.8 + (1.6 * k) / 7, 0.6], v.a, v.cx - 0.6, v.cz);
-    d.line([a[0], top + 0.7, a[1]], [b[0], top + 0.7, b[1]], 0.6);
-  }
-  for (const [x, z, s] of [[0.9, 0.3, 1], [1.2, -0.5, 0.8], [0.3, -0.6, 0.7]]) {
-    const c = rot2([x, z], v.a, v.cx, v.cz);
-    d.line([c[0], top, c[1]], [c[0], top + 0.5 * s, c[1]], 0.9);
-    d.ring(c[0], c[1], 0.36 * s, 0.36 * s, top + 0.62 * s, 18, 0.8);
-    d.ring(c[0], c[1], 0.26 * s, 0.26 * s, top + 0.85 * s, 14, 0.8);
-  }
-  return d.out;
-}
-
-/* 02 · Somtil: approvals, the way through. Twin towers joined by a sky bridge: a gateway. */
-function gateway(): Building {
-  const d = new Draw();
-  d.plot(4.8);
-  const H = 10.6, s = 1.55, gap = 1.9;
-  // podium that ties the two towers together at the street
-  prism(d, rectPlan(2 * (gap + s) + 0.6, 2.6), 0, 1.2, 2, 16, { floorW: 0.9, mullW: 0.55 });
-  for (const sx of [-1, 1]) {
-    const cx = sx * (gap + s / 2);
-    // a chamfered square plan reads finer than a plain box
-    const c = 0.32, h = s / 2;
-    const plan: P2[] = [[-h + c, -h], [h - c, -h], [h, -h + c], [h, h - c], [h - c, h], [-h + c, h], [-h, h - c], [-h, -h + c]].map(([x, z]) => [x + cx, z] as P2);
-    prism(d, plan, 1.2, H, 30, 2, { floorW: 0.8, mullW: 0.6 });
-    // a crown of fins above the roof
-    for (const p of plan) d.line([p[0], H, p[1]], [p[0], H + 0.6, p[1]], 0.9);
-    d.poly(plan.map((p) => [p[0], H + 0.6, p[1]]), 1.2);
-  }
-  // the sky bridge: a two-storey truss between the towers
-  const bx = gap, b0 = 7.6, b1 = 8.8, bz = 0.55;
-  d.box(-bx, b0, -bz, bx, b1, bz);
-  d.massBox(-bx, b0, -bz, bx, b1, bz);
-  const P = 8;
-  for (const z of [-bz, bz]) {
-    for (let k = 0; k <= P; k++) {
-      const x = -bx + (2 * bx * k) / P;
-      d.line([x, b0, z], [x, b1, z], 0.8);
-      if (k < P) d.line([x, k % 2 ? b1 : b0, z], [x + (2 * bx) / P, k % 2 ? b0 : b1, z], 1.1);
-    }
-  }
-  d.line([-bx, (b0 + b1) / 2, -bz], [bx, (b0 + b1) / 2, -bz], 0.6);
-  d.line([-bx, (b0 + b1) / 2, bz], [bx, (b0 + b1) / 2, bz], 0.6);
-  // a gate frame on the street, in line with the bridge above
-  for (const x of [-gap + 0.25, gap - 0.25]) d.line([x, 1.2, 1.3], [x, 3.4, 1.3], 1.2);
-  d.line([-gap + 0.25, 3.4, 1.3], [gap - 0.25, 3.4, 1.3], 1.2);
-  return d.out;
-}
-
-/* 03 · Sucheta Commercial: structural audits and site supervision, so the structure is the facade.
-   A round tower in a triangulated steel diagrid that swells and then tapers to a point. */
-function diagrid(): Building {
+/* 01 · GAJ Infra: a redevelopment tower. Podium, slender residential slab, a balcony on every floor. */
+function residential(): Building {
   const d = new Draw();
   d.plot(4.4);
-  const H = 11.4;
-  const r = (y: number) => {
-    const t = y / H;
-    return 1.75 + 0.6 * Math.sin(Math.PI * t) - 1.35 * Math.pow(t, 4);
-  };
-  const P = (y: number, a: number) => [Math.cos(a) * r(y), y, Math.sin(a) * r(y)];
-  // floors
-  const F = 32;
-  for (let f = 1; f < F; f++) d.ring(0, 0, r((f * H) / F), r((f * H) / F), (f * H) / F, 48, 0.65);
-  d.ring(0, 0, r(0), r(0), 0, 64, 1.6);
-  // the diagrid: K nodes round, M diamonds up; each member follows the curved skin
-  const K = 14, M = 9;
-  for (let j = 0; j < M; j++) {
-    const ya = (j * H) / M, yb = ((j + 1) * H) / M;
-    for (let k = 0; k < K; k++) {
-      const a0 = ((k + (j % 2) * 0.5) / K) * Math.PI * 2;
-      for (const dir of [-0.5, 0.5]) {
-        const a1 = a0 + (dir / K) * Math.PI * 2;
-        const pts: number[][] = [];
-        for (let s = 0; s <= 6; s++) pts.push(P(ya + ((yb - ya) * s) / 6, a0 + ((a1 - a0) * s) / 6));
-        d.poly(pts, 1.25, false);
-      }
+  // podium: shops and parking
+  d.box(-3, 0, -2.4, 3, 1.5, 2.4);
+  d.facade(-3, -2.4, 3, 2.4, 0, 1.5, 2, 10, 8, 0.9);
+  // the tower
+  const x0 = -1.8, x1 = 1.8, z0 = -1.35, z1 = 1.35, y0 = 1.5, H = 10.2, F = 24;
+  d.box(x0, y0, z0, x1, H, z1);
+  const fh = (H - y0) / F;
+  for (let f = 1; f < F; f++) {
+    const y = y0 + f * fh;
+    d.rect(x0, z0, x1, z1, y, 0.9);
+    // balconies on the long faces, alternating wide and narrow like a real stack of flats
+    const bw = f % 2 ? 1.5 : 1.1;
+    for (const zf of [z1, z0]) {
+      const s = zf > 0 ? 1 : -1, zo = zf + s * 0.42;
+      d.poly([[-bw, y, zf], [-bw, y, zo], [bw, y, zo], [bw, y, zf]], 1, false);
+      d.line([-bw, y + 0.13, zo], [bw, y + 0.13, zo], 0.8); // railing
     }
-    // the node rings where the diamonds meet are stiffer
-    d.ring(0, 0, r(yb), r(yb), yb, 56, 1.1);
   }
-  const rings: number[][][] = [];
-  for (let f = 0; f <= 24; f++) {
-    const y = (f * H) / 24;
-    rings.push(Array.from({ length: 24 }, (_, i) => P(y, (i / 24) * Math.PI * 2)));
+  for (let i = 1; i < 6; i++) {
+    const x = x0 + ((x1 - x0) * i) / 6;
+    d.line([x, y0, z0], [x, H, z0], 0.7);
+    d.line([x, y0, z1], [x, H, z1], 0.7);
   }
-  d.mass(rings);
-  // spire, and a glass plaza canopy at the foot
-  d.line([0, H, 0], [0, H + 1.4, 0], 1.3);
-  d.ring(0, 0, 3.1, 3.1, 0.9, 64, 1);
-  for (let k = 0; k < 16; k++) {
-    const a = (k / 16) * Math.PI * 2;
-    d.line([Math.cos(a) * 3.1, 0, Math.sin(a) * 3.1], [Math.cos(a) * 3.1, 0.9, Math.sin(a) * 3.1], 0.6);
-    d.line([Math.cos(a) * 3.1, 0.9, Math.sin(a) * 3.1], [Math.cos(a) * r(0.9), 0.9, Math.sin(a) * r(0.9)], 0.6);
+  for (let i = 1; i < 3; i++) {
+    const z = z0 + ((z1 - z0) * i) / 3;
+    d.line([x0, y0, z], [x0, H, z], 0.7);
+    d.line([x1, y0, z], [x1, H, z], 0.7);
+  }
+  // rooftop: lift room and a pergola frame
+  d.massBox(-3, 0, -2.4, 3, 1.5, 2.4);
+  d.massBox(x0, y0, z0, x1, H, z1);
+  d.massBox(-0.7, H, -0.5, 0.7, H + 0.8, 0.5);
+  d.box(-0.7, H, -0.5, 0.7, H + 0.8, 0.5, 1.2);
+  d.box(-1.8, H + 0.55, -1.35, 1.8, H + 0.62, 1.35, 1.2);
+  for (let i = 0; i <= 8; i++) {
+    const x = -1.8 + (3.6 * i) / 8;
+    d.line([x, H + 0.62, -1.35], [x, H + 0.62, 1.35], 0.7);
   }
   return d.out;
 }
 
-/* 05 · Nripesh Ventures: real estate and leasing, so a landmark office tower. A crescent plan that
-   rises like a sail, its roof sweeping up to a spire, with fins on the curved glass. */
-function sail(): Building {
+/* 02 · Somtil: approvals, so a civic building. Steps, a colonnade, a pediment and a dome. */
+function civic(): Building {
   const d = new Draw();
   d.plot(4.6);
-  const R = 2.9, SX = -1.6, U = 36;
-  const wid = (u: number) => 1.45 * Math.pow(Math.sin(Math.PI * u), 0.75) + 0.06;
-  const ang = (u: number) => -1.25 + 2.5 * u;
-  const outer = (u: number): P2 => [Math.cos(ang(u)) * R + SX, Math.sin(ang(u)) * R];
-  const inner = (u: number): P2 => [Math.cos(ang(u)) * (R - wid(u)) + SX, Math.sin(ang(u)) * (R - wid(u))];
-  const top = (u: number) => 6.8 + 5.2 * Math.pow(u, 1.25);
-  const us = Array.from({ length: U + 1 }, (_, i) => i / U);
-  const at = (p: P2, y: number) => [p[0], y, p[1]];
-  // floors, each cut by the sweeping roof
-  const F = 34, fh = 12 / F;
-  for (let f = 1; f <= F; f++) {
-    const y = f * fh;
-    for (const edge of [outer, inner])
-      for (let i = 0; i < U; i++) {
-        if (y < top(us[i]) - 0.02 && y < top(us[i + 1]) - 0.02) d.line(at(edge(us[i]), y), at(edge(us[i + 1]), y), 0.8);
-      }
-  }
-  // ground and roof edges, the two tips
-  d.poly([...us.map((u) => at(outer(u), 0)), ...[...us].reverse().map((u) => at(inner(u), 0))], 1.6);
-  d.poly(us.map((u) => at(outer(u), top(u))), 1.6, false);
-  d.poly(us.map((u) => at(inner(u), top(u))), 1.6, false);
-  for (const u of [0, 1]) {
-    d.line(at(outer(u), 0), at(outer(u), top(u)), 1.6);
-    d.line(at(inner(u), 0), at(inner(u), top(u)), 1.6);
-    d.line(at(outer(u), top(u)), at(inner(u), top(u)), 1.4);
-  }
-  // vertical fins on the curved glass: every fourth one stronger
-  for (let i = 1; i < U; i++) {
-    const u = us[i], o = outer(u);
-    d.line(at(o, 0), at(o, top(u)), i % 4 === 0 ? 1.3 : 0.55);
-    if (i % 3 === 0) {
-      const n = inner(u);
-      d.line(at(n, 0), at(n, top(u)), 0.55);
+  // stepped plinth
+  for (let i = 0; i < 4; i++) d.box(-4 + i * 0.12, i * 0.16, -2.6 + i * 0.12, 4 - i * 0.12, (i + 1) * 0.16, 2.6 - i * 0.12, i === 3 ? 1.6 : 1);
+  const base = 0.64;
+  // the main hall behind the portico
+  d.box(-3.4, base, -2.2, 3.4, 3.6, 1.0);
+  d.facade(-3.4, -2.2, 3.4, 1.0, base, 3.6, 3, 12, 6, 0.8);
+  // colonnade: eight columns, each a ring of fluted lines
+  const cz = 1.9, top = 3.2;
+  for (let c = 0; c < 8; c++) {
+    const cx = -3.15 + (6.3 * c) / 7;
+    for (let k = 0; k < 8; k++) {
+      const a = (k / 8) * Math.PI * 2;
+      d.line([cx + Math.cos(a) * 0.17, base, cz + Math.sin(a) * 0.17], [cx + Math.cos(a) * 0.15, top, cz + Math.sin(a) * 0.15], 0.8);
     }
-    // a roof edge rib across the plan
-    if (i % 4 === 0) d.line(at(outer(u), top(u)), at(inner(u), top(u)), 0.7);
+    d.ring(cx, cz, 0.24, 0.24, base + 0.08, 12, 1);
+    d.ring(cx, cz, 0.22, 0.22, top, 12, 1);
   }
-  // spire at the high tip
-  const tip = outer(1), tin = inner(1);
-  const sx = (tip[0] + tin[0]) / 2, sz = (tip[1] + tin[1]) / 2;
-  d.line([sx, top(1), sz], [sx, top(1) + 1.8, sz], 1.3);
-  // masses: side walls as a loft of floor outlines, and the roof as an open strip
-  const outline = (y: number) => [...us.map((u) => at(outer(u), Math.min(y, top(u)))), ...[...us].reverse().map((u) => at(inner(u), Math.min(y, top(u))))];
-  d.mass(Array.from({ length: 26 }, (_, f) => outline((f * 12.2) / 25)), false);
-  d.mass([us.map((u) => at(outer(u), top(u))), us.map((u) => at(inner(u), top(u)))], false, true);
-  // a low entrance pavilion in the curve's hollow
-  d.box(-0.6, 0, -1.2, 0.9, 0.9, 1.2, 1.2);
-  d.massBox(-0.6, 0, -1.2, 0.9, 0.9, 1.2);
-  for (let k = 1; k < 6; k++) d.line([0.9, 0, -1.2 + (2.4 * k) / 6], [0.9, 0.9, -1.2 + (2.4 * k) / 6], 0.6);
+  // entablature and pediment over the portico
+  d.box(-3.5, top, 1.0, 3.5, 3.6, 2.3);
+  const pk = 4.75;
+  for (const z of [1.0, 2.3]) d.poly([[-3.5, 3.6, z], [0, pk, z], [3.5, 3.6, z]], 1.6, false);
+  d.line([0, pk, 1.0], [0, pk, 2.3], 1.6);
+  d.poly([[-2.8, 3.75, 2.3], [0, 4.55, 2.3], [2.8, 3.75, 2.3]], 0.8); // tympanum
+  // drum and dome on the hall
+  const dc = -0.6, dy = 3.6;
+  for (let i = 0; i < 4; i++) d.ring(0, dc, 1.6, 1.6, dy + i * 0.3, 48, i === 0 || i === 3 ? 1.4 : 0.8);
+  for (let k = 0; k < 16; k++) {
+    const a = (k / 16) * Math.PI * 2;
+    d.line([Math.cos(a) * 1.6, dy, dc + Math.sin(a) * 1.6], [Math.cos(a) * 1.6, dy + 0.9, dc + Math.sin(a) * 1.6], 0.7);
+  }
+  const R = 1.6, dome = dy + 0.9;
+  for (let j = 1; j < 7; j++) {
+    const ph = (j / 7) * (Math.PI / 2);
+    d.ring(0, dc, R * Math.cos(ph), R * Math.cos(ph), dome + R * Math.sin(ph), 40, 0.8);
+  }
+  for (let k = 0; k < 16; k++) {
+    const a = (k / 16) * Math.PI * 2;
+    const p: number[][] = [];
+    for (let j = 0; j <= 10; j++) {
+      const ph = (j / 10) * (Math.PI / 2);
+      p.push([Math.cos(a) * R * Math.cos(ph), dome + R * Math.sin(ph), dc + Math.sin(a) * R * Math.cos(ph)]);
+    }
+    d.poly(p, 1, false);
+  }
+  d.box(-0.18, dome + R, dc - 0.18, 0.18, dome + R + 0.55, dc + 0.18, 1.2); // lantern
+  d.massBox(-4, 0, -2.6, 4, base, 2.6);
+  d.massBox(-3.4, base, -2.2, 3.4, 3.6, 1.0);
+  d.massBox(-3.5, top, 1.0, 3.5, 3.6, 2.3);
+  d.mass([[[-3.5, 3.6, 1.0], [0, pk, 1.0], [3.5, 3.6, 1.0]], [[-3.5, 3.6, 2.3], [0, pk, 2.3], [3.5, 3.6, 2.3]]]);
+  for (let c = 0; c < 8; c++) d.massCyl(-3.15 + (6.3 * c) / 7, cz, 0.15, base, top, 10);
+  const domeRings: number[][][] = [];
+  const ringAt = (r: number, y: number) => Array.from({ length: 24 }, (_, i) => [Math.cos((i / 24) * Math.PI * 2) * r, y, dc + Math.sin((i / 24) * Math.PI * 2) * r]);
+  domeRings.push(ringAt(R, dy), ringAt(R, dome));
+  for (let j = 1; j <= 10; j++) {
+    const ph = (j / 10) * (Math.PI / 2);
+    domeRings.push(ringAt(Math.max(0.02, R * Math.cos(ph)), dome + R * Math.sin(ph)));
+  }
+  d.mass(domeRings);
+  return d.out;
+}
+
+/* 03 · Sucheta Commercial: site supervision and structural audits. A frame going up, and its crane. */
+function frame(): Building {
+  const d = new Draw();
+  d.plot(4.6);
+  const xs = [-3, -1.5, 0, 1.5, 3], zs = [-1.8, -0.6, 0.6, 1.8], fh = 1.05, L = 8;
+  const done = (lv: number, i: number, j: number) => lv < 6 || (lv === 6 && i < 3) || (lv === 7 && i < 2 && j < 2);
+  for (let lv = 0; lv < L; lv++) {
+    const y0 = lv * fh, y1 = y0 + fh;
+    xs.forEach((x, i) =>
+      zs.forEach((z, j) => {
+        if (!done(lv, i, j)) return;
+        // square columns
+        const c = 0.11;
+        for (const [ox, oz] of [[-c, -c], [c, -c], [c, c], [-c, c]]) d.line([x + ox, y0, z + oz], [x + ox, y1, z + oz], 1.1);
+        d.massBox(x - c, y0, z - c, x + c, y1, z + c);
+        if (lv === 7 || (lv === 6 && i === 2)) {
+          // rebar sticking out of the last pour
+          for (const [ox, oz] of [[-0.06, -0.06], [0.06, 0.06]]) d.line([x + ox, y1, z + oz], [x + ox, y1 + 0.4, z + oz], 0.6);
+        }
+      }),
+    );
+    // slab and beams over every finished bay
+    if (lv < 6) {
+      d.rect(-3.25, -2.05, 3.25, 2.05, y1, 1.6);
+      d.massBox(-3.25, y1 - 0.12, -2.05, 3.25, y1, 2.05);
+      d.rect(-3.25, -2.05, 3.25, 2.05, y1 - 0.12, 0.9);
+      for (const z of zs) d.line([-3, y1 - 0.12, z], [3, y1 - 0.12, z], 0.8);
+      for (const x of xs) d.line([x, y1 - 0.12, -1.8], [x, y1 - 0.12, 1.8], 0.8);
+    } else if (lv === 6) {
+      d.rect(-3.25, -2.05, 0.15, 2.05, y1, 1.6);
+      d.massBox(-3.25, y1 - 0.12, -2.05, 0.15, y1, 2.05);
+      for (const z of zs) d.line([-3, y1 - 0.12, z], [0, y1 - 0.12, z], 0.8);
+    }
+  }
+  // scaffold with cross bracing on the front face
+  for (let lv = 0; lv < 5; lv++) {
+    const y0 = lv * fh, y1 = y0 + fh, z = 2.45;
+    d.line([-3.2, y1, z], [3.2, y1, z], 0.7);
+    for (let i = 0; i < 4; i++) {
+      const xa = -3.2 + i * 1.6, xb = xa + 1.6;
+      d.line([xa, y0, z], [xa, y1, z], 0.7);
+      d.line(i % 2 ? [xa, y0, z] : [xb, y0, z], i % 2 ? [xb, y1, z] : [xa, y1, z], 0.5);
+    }
+  }
+  // the tower crane: a lattice mast, the jib and its counter-jib
+  const mx = 3.9, mz = -2.6, m = 0.22, mh = 11;
+  for (const [ox, oz] of [[-m, -m], [m, -m], [m, m], [-m, m]]) d.line([mx + ox, 0, mz + oz], [mx + ox, mh, mz + oz], 1.3);
+  for (let y = 0; y < mh; y += 0.5) {
+    d.rect(mx - m, mz - m, mx + m, mz + m, y, 0.6);
+    d.line([mx - m, y, mz + m], [mx + m, y + 0.5, mz + m], 0.5);
+    d.line([mx + m, y, mz - m], [mx + m, y + 0.5, mz + m], 0.5);
+  }
+  const jy = mh, jx0 = mx + 2.4, jx1 = mx - 8.6;
+  d.line([jx0, jy, mz], [jx1, jy, mz], 1.4);
+  d.line([jx0, jy + 0.4, mz], [jx1, jy + 0.25, mz], 1);
+  for (let x = jx1; x < jx0; x += 0.55) d.line([x, jy, mz], [x + 0.27, jy + 0.35, mz], 0.5);
+  d.poly([[mx, jy + 2, mz], [jx1 + 0.5, jy + 0.3, mz]], 0.6, false); // pendant ties
+  d.poly([[mx, jy + 2, mz], [jx0, jy + 0.4, mz]], 0.6, false);
+  d.line([mx, jy, mz], [mx, jy + 2, mz], 1.2);
+  d.box(jx0 - 0.9, jy - 0.7, mz - 0.35, jx0, jy, mz + 0.35, 1); // counterweight
+  d.box(mx - 0.35, jy - 0.8, mz + m, mx + 0.35, jy - 0.15, mz + 0.75, 1); // cab
+  const hx = -1.4;
+  d.line([hx, jy, mz], [hx, 6.6, mz], 0.6);
+  d.box(hx - 0.12, 6.35, mz - 0.12, hx + 0.12, 6.6, mz + 0.12, 1); // hook block
   return d.out;
 }
 
@@ -336,6 +297,61 @@ function twist(): Building {
   d.poly(top, 1.4);
   for (let i = 0; i < 40; i += 5) d.line(shape(H, rot(F))[i], top[i], 1);
   d.line([0, H + 0.9, 0], [0, H + 2.4, 0], 1.2); // mast
+  return d.out;
+}
+
+/* 05 · Nripesh Ventures: buying, selling and leasing, so a commercial glass tower with a raked crown. */
+function glass(): Building {
+  const d = new Draw();
+  d.plot(4.6);
+  const rx = 2.1, rz = 1.35, cx = -0.5, F = 30, H = 10.6, slope = 0.55;
+  const topAt = (x: number) => H - slope * (x - cx);
+  const fh = (H + slope * rx) / F;
+  // floor plates, clipped by the raked roof
+  for (let f = 1; f <= F + 2; f++) {
+    const y = f * fh;
+    const N = 56;
+    for (let i = 0; i < N; i++) {
+      const a0 = (i / N) * Math.PI * 2, a1 = ((i + 1) / N) * Math.PI * 2;
+      const p0 = [cx + Math.cos(a0) * rx, y, Math.sin(a0) * rz], p1 = [cx + Math.cos(a1) * rx, y, Math.sin(a1) * rz];
+      if (y < topAt(p0[0]) - 0.02 && y < topAt(p1[0]) - 0.02) d.line(p0, p1, 0.85);
+    }
+  }
+  d.ring(cx, 0, rx, rz, 0, 56, 1.6);
+  // mullions, every fourth one heavier
+  const M = 32;
+  const crown: number[][] = [];
+  for (let k = 0; k < M; k++) {
+    const a = (k / M) * Math.PI * 2;
+    const x = cx + Math.cos(a) * rx, z = Math.sin(a) * rz;
+    d.line([x, 0, z], [x, topAt(x), z], k % 4 === 0 ? 1.4 : 0.6);
+    crown.push([x, topAt(x), z]);
+  }
+  d.poly(crown, 1.6);
+  const mr: number[][][] = [];
+  for (let f = 0; f <= F + 3; f++) {
+    const y = f * fh;
+    mr.push(Array.from({ length: M }, (_, k) => {
+      const a = (k / M) * Math.PI * 2, x = cx + Math.cos(a) * rx;
+      return [x, Math.min(y, topAt(x)), Math.sin(a) * rz];
+    }));
+  }
+  d.mass(mr);
+  // a low retail pavilion wrapping the foot of the tower, under a thin canopy
+  const pr = 3.6;
+  for (const [y, w] of [[0, 1.4], [1.1, 1], [1.35, 1.6]] as const) {
+    const p: number[][] = [];
+    for (let i = 0; i <= 24; i++) {
+      const a = -0.25 * Math.PI + (i / 24) * 1.35 * Math.PI;
+      p.push([cx + Math.cos(a) * pr, y, Math.sin(a) * pr * 0.78]);
+    }
+    d.poly(p, w, false);
+  }
+  for (let i = 0; i <= 24; i += 2) {
+    const a = -0.25 * Math.PI + (i / 24) * 1.35 * Math.PI;
+    const x = cx + Math.cos(a) * pr, z = Math.sin(a) * pr * 0.78;
+    d.line([x, 0, z], [x, 1.1, z], 0.7);
+  }
   return d.out;
 }
 
@@ -409,5 +425,4 @@ function vastu(): Building {
   return d.out;
 }
 
-
-export const BUILDINGS = [stacked, gateway, diagrid, twist, sail, vastu];
+export const BUILDINGS = [residential, civic, frame, twist, glass, vastu];
