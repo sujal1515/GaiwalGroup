@@ -1,0 +1,53 @@
+---
+import Img from './Img.astro';
+import Arrow from './Arrow.astro';
+import type { Project } from '../data/projects';
+import { getVenture } from '../data/ventures';
+interface Props { p: Project; i?: number; n?: number; tall?: boolean }
+const { p, i = 0, n, tall = false } = Astro.props;
+const v = getVenture(p.venture);
+const dot = { Completed: '#3e6b1f', Ongoing: '#2f5fd0', Upcoming: '#a4532a' }[p.status];
+---
+<a href={`/projects/${p.slug}`} class:list={['pcard', { 'pcard--tall': tall }]} data-reveal style={`--d:${i % 2};--c:${v.accent}`}>
+  <div class="pcard-media media">
+    <Img src={p.image} alt={`${p.name}, ${p.location}`} w={1200} ratio={tall ? 1.15 : 0.8} sizes="(max-width: 899px) 100vw, 50vw" />
+    <span class="tag pcard-tag" style={`--dot:${dot}`}>{p.status}</span>
+    <span class="pcard-go" aria-hidden="true"><Arrow dir="up-right" /></span>
+  </div>
+  <div class="pcard-meta">
+    <span>{n !== undefined && <b>{String(n).padStart(2, '0')}</b>}<i style={`background:${v.accent}`}></i>{v.name}</span>
+    <span>{p.year}</span>
+  </div>
+  <h3 class="pcard-name">{p.name}</h3>
+  <p class="pcard-loc">{p.type} · {p.location}</p>
+</a>
+<style>
+  .pcard { position: relative; display: block; color: var(--navy); }
+  .pcard-media { aspect-ratio: 5 / 4; transition: transform 0.7s var(--ease), box-shadow 0.7s var(--ease); }
+  /* card hover lift (design essentials) */
+  .pcard:hover .pcard-media, .pcard:focus-visible .pcard-media { transform: translateY(-8px); box-shadow: 0 24px 48px -24px rgba(14, 28, 74, 0.45); }
+  .pcard--tall .pcard-media { aspect-ratio: 4 / 4.6; }
+  .pcard-media :global(img) { transition: transform 1.4s var(--ease); }
+  .pcard:hover .pcard-media :global(img) { transform: scale(1.04); }
+  .pcard-tag { position: absolute; left: 16px; top: 16px; }
+  .pcard-go {
+    position: absolute; right: 16px; bottom: 16px; width: 52px; height: 52px; border-radius: 50%;
+    display: grid; place-items: center; background: var(--ivory); color: var(--navy);
+    opacity: 0; transform: translateY(10px) scale(0.9); transition: opacity 0.4s, transform 0.6s var(--ease);
+  }
+  .pcard-go :global(svg) { width: 18px; }
+  .pcard:hover .pcard-go, .pcard:focus-visible .pcard-go { opacity: 1; transform: none; }
+  .pcard-meta {
+    display: flex; justify-content: space-between; gap: 16px; margin-top: 18px; padding-bottom: 12px;
+    border-bottom: 1px solid var(--line); font-size: 13px; color: var(--slate);
+  }
+  .pcard-meta span:first-child { display: inline-flex; align-items: center; gap: 10px; font-weight: 600; color: var(--navy); }
+  .pcard-meta b { font-weight: 600; color: var(--slate); margin-right: 6px; font-variant-numeric: tabular-nums; }
+  .pcard-meta i { width: 7px; height: 7px; border-radius: 50%; }
+  .pcard-name {
+    margin-top: 16px; font-family: var(--serif); font-weight: 600; letter-spacing: -0.01em; line-height: 1.02;
+    font-size: clamp(1.6rem, 2.4vw, 2.2rem); transition: color 0.3s;
+  }
+  .pcard:hover .pcard-name { color: var(--maroon); }
+  .pcard-loc { margin-top: 8px; font-size: 15px; color: var(--slate); }
+</style>

@@ -1,0 +1,29 @@
+---
+import Legal from '../layouts/Legal.astro';
+import { site } from '../data/site';
+import { ventures } from '../data/ventures';
+---
+<Legal title="Privacy policy" description="How Gaiwal Group collects, uses and protects personal data submitted through gaiwalgroup.com." updated="December 2026" path="/privacy">
+  <h2>Who we are</h2>
+  <p>This website is operated by Gaiwal Group on behalf of its companies: {ventures.map((v) => v.legal).join(', ')}. In this policy “we”, “us” and “our” refer to Gaiwal Group and these companies.</p>
+  <h2>What we collect</h2>
+  <p>When you use a form on this site we collect the details you enter: your name, phone number, email address, your message and, for job applications, your CV. We also collect basic technical data such as browser type and pages visited, and, only if you accept analytics cookies, anonymised usage statistics through Google Analytics.</p>
+  <h2>How we use it</h2>
+  <ul>
+    <li>To reply to your enquiry, proposal or application.</li>
+    <li>To pass your enquiry to the Gaiwal Group company best placed to help.</li>
+    <li>To keep a record of our correspondence with you.</li>
+    <li>To understand how the website is used and improve it, if you have consented to analytics.</li>
+  </ul>
+  <p>We do not sell your personal data or use it for unrelated marketing.</p>
+  <h2>Legal basis and consent</h2>
+  <p>We process your data with your consent, given when you submit a form, and in accordance with the Digital Personal Data Protection Act, 2023 and other applicable Indian law. You may withdraw consent at any time by writing to us.</p>
+  <h2>How long we keep it</h2>
+  <p>Enquiries are kept for up to three years. Job applications are kept for up to one year unless you ask us to delete them sooner.</p>
+  <h2>Your rights</h2>
+  <p>You may ask to see, correct or delete the personal data we hold about you. Email <a href={`mailto:${site.email}`}>{site.email}</a> and we will respond within 30 days.</p>
+  <h2>Security</h2>
+  <p>The site uses SSL encryption. Submissions are stored in a password-protected administration system with two-factor login and backed up daily.</p>
+  <h2>Contact</h2>
+  <p>Questions about this policy can be sent to <a href={`mailto:${site.email}`}>{site.email}</a>.</p>
+</Legal>

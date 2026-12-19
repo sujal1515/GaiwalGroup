@@ -1,0 +1,100 @@
+---
+import Base from '../layouts/Base.astro';
+import PageIntro from '../components/PageIntro.astro';
+import EnquiryForm from '../components/EnquiryForm.astro';
+import Process from '../components/Process.astro';
+import Arrow from '../components/Arrow.astro';
+import { site, whatsappLink } from '../data/site';
+
+const who = [
+  { t: 'Housing societies', d: 'Old building, repairs piling up? We assess redevelopment, run the tender and protect members’ interests.', v: 'GAJ Infra' },
+  { t: 'Landowners', d: 'Joint development and land partnerships structured fairly, with approvals and engineering handled in-house.', v: 'GAJ Infra · Somtil' },
+  { t: 'Developers', d: 'Approvals, supervision, audits and costing support for your projects from a single, accountable group.', v: 'Somtil · Sucheta · Vaishnavi' },
+  { t: 'Architects & consultants', d: 'Collaborate with us on redevelopment and new-build projects across Mumbai.', v: 'Group-wide' },
+];
+const steps = [
+  { title: 'Share the details', text: 'Use the form or WhatsApp to tell us about the property and what you hope to achieve.' },
+  { title: 'Free first meeting', text: 'A director meets you or your committee to understand the site and your concerns.' },
+  { title: 'Feasibility', text: 'We study the plot, the DC rules and the numbers, and present them plainly.' },
+  { title: 'Proposal', text: 'A written proposal with roles, timelines and what each party gets.' },
+  { title: 'Partnership', text: 'Agreements signed and the right group companies assigned to deliver.' },
+];
+---
+<Base title="Partner With Us" description="Housing societies, landowners and developers: partner with Gaiwal Group on redevelopment, joint development and land partnerships in Mumbai." tone="light">
+  <PageIntro
+    index="04"
+    label="Partner with us"
+    title="Let’s rebuild <em>together.</em>"
+    lead="Whether you lead a housing society, own land or develop property, we’ll tell you honestly what is possible, and then deliver it."
+    meta={[
+      { k: 'First meeting', v: 'Free' },
+      { k: 'Reply within', v: '2 working days' },
+      { k: 'Obligation', v: 'None until you sign' },
+    ]}
+    image="handshake"
+    imageAlt="Two people shaking hands across a table"
+    caption={['Redevelopment · Joint development · Land partnerships', 'Mumbai']}
+  />
+
+  <section class="section">
+    <div class="container">
+      <div class="pw-head">
+        <p class="eyebrow" data-reveal>Who we partner with</p>
+        <h2 class="h2" data-reveal style="--d:1">Built for <em>every side</em> of the table.</h2>
+      </div>
+      <ol class="pw-who" role="list">
+        {who.map((w, i) => (
+          <li data-reveal style={`--d:${i}`}>
+            <span class="pw-n">{String(i + 1).padStart(2, '0')}</span>
+            <h3 class="pw-t">{w.t}</h3>
+            <p class="muted">{w.d}</p>
+            <p class="pw-v">{w.v}</p>
+          </li>
+        ))}
+      </ol>
+    </div>
+  </section>
+
+  <Process steps={steps} eyebrow="What happens next" title="From first call to <em>signed agreement</em>" lead="No obligation until you’re ready. Most first meetings happen within a week of your enquiry." />
+
+  <section class="section section--paper" id="form">
+    <div class="container form-sec">
+      <div class="form-sec-l">
+        <p class="eyebrow" data-reveal>Send a proposal</p>
+        <h2 class="h2 mt-s" data-reveal style="--d:1">Tell us about <em>your property.</em></h2>
+        <p class="muted mt-m" data-reveal style="--d:2">Your details go straight to the Gaiwal Group team. A director will reply within two working days.</p>
+        <nav class="direct" aria-label="Other ways to reach us" data-reveal style="--d:3">
+          <a href={site.phoneHref}><small>Call</small><span>{site.phoneDisplay}</span><Arrow /></a>
+          <a href={whatsappLink('Hello Gaiwal Group, I would like to discuss a partnership.')} target="_blank" rel="noopener"><small>WhatsApp</small><span>Message a director</span><Arrow /></a>
+          <a href={`mailto:${site.email}`}><small>Email</small><span>{site.email}</span><Arrow /></a>
+        </nav>
+      </div>
+      <div class="form-panel" data-reveal style="--d:2">
+        <p class="form-panel-head"><strong>Partnership enquiry</strong><span>Fields marked * are required</span></p>
+        <EnquiryForm variant="partner" />
+      </div>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .pw-head { display: grid; grid-template-columns: 3fr 9fr; gap: 32px; align-items: baseline; margin-bottom: clamp(40px, 5vw, 64px); }
+  .pw-who { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--line); }
+  .pw-who li { display: grid; grid-template-rows: auto auto 1fr auto; gap: 14px; padding: 28px 28px 8px 0; }
+  .pw-who li + li { padding-left: 28px; border-left: 1px solid var(--line); }
+  .pw-n { font-size: 13px; font-weight: 600; color: var(--maroon); font-variant-numeric: tabular-nums; }
+  .pw-t { font-family: var(--serif); font-weight: 600; letter-spacing: -0.01em; line-height: 1.08; font-size: clamp(1.4rem, 2vw, 1.8rem); }
+  .pw-who .muted { line-height: 1.65; }
+  .pw-v { margin-top: 12px; padding-top: 14px; border-top: 1px solid var(--line); font-size: 12px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--navy); }
+  @media (max-width: 1100px) {
+    .pw-who { grid-template-columns: 1fr 1fr; }
+    .pw-who li:nth-child(3) { padding-left: 0; border-left: 0; }
+    .pw-who li:nth-child(n + 3) { border-top: 1px solid var(--line); margin-top: 24px; }
+  }
+  @media (max-width: 899px) {
+    .pw-head { grid-template-columns: 1fr; gap: 12px; }
+    .pw-who { grid-template-columns: 1fr; }
+    .pw-who li, .pw-who li + li, .pw-who li:nth-child(3) { padding: 24px 0; border-left: 0; margin-top: 0; }
+    .pw-who li + li { border-top: 1px solid var(--line); }
+  }
+</style>

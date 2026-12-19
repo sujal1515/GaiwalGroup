@@ -1,0 +1,87 @@
+---
+import Base from '../../layouts/Base.astro';
+import PageHero from '../../components/PageHero.astro';
+import Img from '../../components/Img.astro';
+import Arrow from '../../components/Arrow.astro';
+import { team, partnerTypes } from '../../data/people';
+---
+<Base title="People & Partners" description="The engineers, approvals specialists and advisors of Gaiwal Group, and the partner firms we work with." tone="dark">
+  <PageHero
+    eyebrow="People & Partners"
+    title="The people who <em>do the work</em>"
+    lead="Engineers, approvals specialists, redevelopment managers and advisors — and the partner firms we trust."
+    crumbs={[{ href: '/about', label: 'About' }, { href: '/about/people', label: 'People & Partners' }]}
+  />
+
+  <section class="section">
+    <div class="container">
+      <div class="head-row">
+        <div>
+          <p class="eyebrow" data-reveal>Our team</p>
+          <h2 class="h2 mt-s" data-reveal style="--d:1">Specialists in <em>every company</em></h2>
+        </div>
+        <a href="/careers" class="link-arrow" data-reveal>Join the team <Arrow /></a>
+      </div>
+      <ul role="list" class="team mt-l">
+        {team.map((m, i) => (
+          <li class="member" data-reveal style={`--d:${i % 3}`}>
+            <div class="member-photo media">
+              <Img src={m.image} alt={`${m.role}, ${m.venture}`} w={700} ratio={1.15} sizes="(max-width: 899px) 50vw, 25vw" />
+            </div>
+            <p class="member-name">{m.name}</p>
+            <p class="member-role">{m.role}</p>
+            <p class="member-co">{m.venture}</p>
+          </li>
+        ))}
+      </ul>
+      <p class="muted demo-note">Names and portraits are placeholders until the team’s photographs are supplied.</p>
+    </div>
+  </section>
+
+  <section class="section section--paper">
+    <div class="container">
+      <div class="head-row">
+        <div>
+          <p class="eyebrow" data-reveal>Partners</p>
+          <h2 class="h2 mt-s" data-reveal style="--d:1">Firms we <em>work alongside</em></h2>
+        </div>
+        <p class="muted head-copy" data-reveal style="--d:2">We choose partners the way our clients choose us: on track record, transparency and how they treat people.</p>
+      </div>
+      <ul role="list" class="partners mt-l">
+        {partnerTypes.map((p, i) => (
+          <li class="partner card-lift" data-reveal style={`--d:${i % 3}`}>
+            <span class="partner-n">{String(i + 1).padStart(2, '0')}</span>
+            <h3 class="h3">{p.title}</h3>
+            <p class="muted">{p.text}</p>
+          </li>
+        ))}
+      </ul>
+      <div class="partner-cta mt-l" data-reveal>
+        <p class="h3">Want to work with Gaiwal Group?</p>
+        <a href="/partner" class="btn btn--block-mobile">Become a partner <Arrow /></a>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .team { display: grid; grid-template-columns: repeat(3, 1fr); gap: 48px 32px; }
+  .member-photo { aspect-ratio: 5 / 6; margin-bottom: 20px; }
+  .member-photo :global(img) { filter: grayscale(0.35); transition: filter 0.8s, transform 1.2s var(--ease); }
+  .member:hover .member-photo :global(img) { filter: none; transform: scale(1.04); }
+  .member-name { font-family: var(--serif); font-weight: 600; letter-spacing: -0.01em; font-size: 26px; line-height: 1.1; }
+  .member-role { font-weight: 600; font-size: 15px; margin-top: 6px; }
+  .member-co { font-size: 14px; color: var(--slate); }
+  .demo-note { font-size: 13px; margin-top: 32px; }
+  .head-copy { max-width: 44ch; }
+  .partners { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+  .partner { background: #fff; border: 1px solid var(--line); border-radius: 6px; padding: 32px; display: grid; gap: 12px; align-content: start; }
+  .partner-n { font-size: 13px; font-weight: 600; color: var(--deep-green); letter-spacing: 0.14em; }
+  .partner-cta { display: flex; justify-content: space-between; align-items: center; gap: 24px; flex-wrap: wrap; padding: 36px; background: var(--navy); color: var(--ivory); border-radius: 6px; }
+  .partner-cta .btn { --bg: var(--green); --fg: var(--navy); }
+  @media (max-width: 899px) {
+    .team { grid-template-columns: 1fr 1fr; gap: 32px 16px; }
+    .member-name { font-size: 21px; }
+    .partners { grid-template-columns: 1fr; }
+  }
+</style>

@@ -1,0 +1,326 @@
+---
+// Amenities after the hero: a curved 3D gallery (src/scripts/amenities/gallery.ts) with a short
+// caption, a progress line and arrows. Without WebGL, or with reduced motion, the same photos sit in
+// a swipeable row.
+import { amenities, amenityUrl } from '../data/amenities';
+const n = String(amenities.length).padStart(2, '0');
+---
+<section class="amen" id="amenities" data-amen aria-labelledby="amen-title">
+  <canvas class="amen-canvas" aria-hidden="true"></canvas>
+
+  <div class="amen-head">
+    <p class="amen-k">Amenities</p>
+    <h2 class="amen-title" id="amen-title">Everything a home needs, <span>one floor away.</span></h2>
+    <p class="amen-count" aria-hidden="true"><span data-amen-i>01</span><i></i>{n}</p>
+  </div>
+
+  <ul class="amen-list" role="list">
+    {amenities.map((a, i) => (
+      <li>
+        <figure>
+          <img
+            src={amenityUrl(a.img, 900)}
+            srcset={`${amenityUrl(a.img, 600)} 600w, ${amenityUrl(a.img, 900)} 900w, ${amenityUrl(a.img, 1200)} 1200w`}
+            sizes="(max-width: 899px) 82vw, 40vw"
+            alt={a.name}
+            width="900"
+            height="563"
+            loading="lazy"
+            decoding="async"
+            crossorigin="anonymous"
+          />
+          <figcaption><small>{String(i + 1).padStart(2, '0')}</small>{a.name}</figcaption>
+        </figure>
+      </li>
+    ))}
+  </ul>
+
+  <div class="amen-foot">
+    <div class="amen-cap" aria-live="polite">
+      <p class="amen-name" data-amen-name>{amenities[0].name}</p>
+      <p class="amen-line" data-amen-line>{amenities[0].line}</p>
+    </div>
+    <div class="amen-rail" aria-hidden="true">
+      <i></i>
+      <span class="amen-ticks">
+        {amenities.map((_, i) => <b style={`--x:${i / (amenities.length - 1)}`}></b>)}
+      </span>
+      <em data-amen-mark></em>
+      <i></i>
+    </div>
+    <div class="amen-nav">
+      <button type="button" class="amen-btn" data-amen-prev aria-label="Previous amenity">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+      </button>
+      <button type="button" class="amen-btn" data-amen-next aria-label="Next amenity">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
+      </button>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { amenities, amenityUrl } from '../data/amenities';
+
+  const root = document.querySelector<HTMLElement>('[data-amen]');
+  if (root) {
+    const canvas = root.querySelector<HTMLCanvasElement>('.amen-canvas')!;
+    const elI = root.querySelector<HTMLElement>('[data-amen-i]')!;
+    const elName = root.querySelector<HTMLElement>('[data-amen-name]')!;
+    const elLine = root.querySelector<HTMLElement>('[data-amen-line]')!;
+    const mark = root.querySelector<HTMLElement>('[data-amen-mark]')!;
+    const list = root.querySelector<HTMLElement>('.amen-list')!;
+    const N = amenities.length;
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const conn = (navigator as any).connection;
+    const saveData = !!conn?.saveData || /2g/.test(conn?.effectiveType || '');
+    const mobile = innerWidth < 900 || matchMedia('(pointer: coarse)').matches;
+
+    const show = (i: number) => {
+      elI.textContent = String(i + 1).padStart(2, '0');
+      root.style.setProperty('--amen-p', String(i / (N - 1)));
+      elName.classList.remove('is-in');
+      elLine.classList.remove('is-in');
+      void elName.offsetWidth;
+      elName.textContent = amenities[i].name;
+      elLine.textContent = amenities[i].line;
+      elName.classList.add('is-in');
+      elLine.classList.add('is-in');
+    };
+
+    type G = { next(): void; prev(): void; goTo(i: number): void; setActive(on: boolean): void; setScroll(v: number): void; pause(): void; resume(): void };
+    let g: G | null = null;
+    // without 3D the arrows scroll the row of photos
+    let rowI = 0;
+    const rowGo = (d: number) => {
+      rowI = (rowI + d + N) % N;
+      const li = list.children[rowI] as HTMLElement;
+      list.scrollTo({ left: li.offsetLeft - list.offsetLeft, behavior: reduced ? 'auto' : 'smooth' });
+      show(rowI);
+    };
+    root.querySelector('[data-amen-next]')!.addEventListener('click', () => (g ? g.next() : rowGo(1)));
+    root.querySelector('[data-amen-prev]')!.addEventListener('click', () => (g ? g.prev() : rowGo(-1)));
+    root.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight') (g ? g.next() : rowGo(1));
+      if (e.key === 'ArrowLeft') (g ? g.prev() : rowGo(-1));
+    });
+    root.addEventListener('focusin', () => g?.pause());
+    root.addEventListener('focusout', () => g?.resume());
+
+    if (!reduced && !saveData && 'WebGL2RenderingContext' in window) {
+      let started = false;
+      const io = new IntersectionObserver(
+        ([e]) => {
+          if (e.isIntersecting && !started) {
+            started = true;
+            import('../scripts/amenities/gallery')
+              .then(({ initGallery }) => {
+                g = initGallery(canvas, {
+                  urls: amenities.map((a) => amenityUrl(a.img, 1200)),
+                  names: amenities.map((a) => a.name),
+                  mobile,
+                  onChange: show,
+                });
+                root.classList.add('is-3d');
+                g.setActive(true);
+                new IntersectionObserver(([v]) => g?.setActive(v.isIntersecting && v.intersectionRatio > 0)).observe(root); // an edge that only touches the viewport counts as intersecting
+                const onScroll = () => {
+                  const r = root.getBoundingClientRect();
+                  g?.setScroll(Math.min(1, Math.max(0, 1 - (r.top + r.height * 0.5) / innerHeight)));
+                };
+                addEventListener('scroll', onScroll, { passive: true });
+                onScroll();
+              })
+              .catch(() => {}); // stays on the row of photos
+          }
+        },
+        { rootMargin: '0px 0px -20% 0px' },
+      );
+      io.observe(root);
+    }
+  }
+</script>
+
+<style>
+  .amen {
+    position: relative;
+    height: 100svh;
+    min-height: 680px;
+    max-height: 1100px;
+    overflow: hidden;
+    background: #0a1433;
+    color: var(--ivory);
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+  }
+  .amen-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    opacity: 0;
+    cursor: grab;
+    touch-action: pan-y;
+    transition: opacity 1.2s var(--ease);
+  }
+  .amen-canvas.is-dragging { cursor: grabbing; }
+  .amen.is-3d .amen-canvas { opacity: 1; }
+
+  .amen-head,
+  .amen-foot {
+    position: relative;
+    z-index: 2;
+    padding: 0 clamp(20px, 2.4vw, 36px);
+    pointer-events: none;
+  }
+  .amen-head {
+    padding-top: calc(var(--header-h) + clamp(4px, 2.4vh, 24px));
+    display: grid;
+    grid-template-columns: 160px 1fr auto;
+    align-items: start;
+    gap: 24px;
+  }
+  .amen-k,
+  .amen-count {
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: rgba(250,250,247, 0.6);
+    padding-top: 10px;
+  }
+  .amen-title {
+    font-size: clamp(2rem, 3.6vw, 3.6rem);
+    font-family: var(--serif);
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    line-height: 0.98;
+    max-width: 15ch;
+  }
+  .amen-title span { color: rgba(250,250,247, 0.42); }
+  .amen-count { display: flex; align-items: center; gap: 10px; color: var(--ivory); font-variant-numeric: tabular-nums; }
+  .amen-count i { width: 28px; height: 1px; background: rgba(250,250,247, 0.4); }
+
+  .amen-foot {
+    padding-bottom: clamp(24px, 4.5vh, 44px);
+    display: grid;
+    grid-template-columns: minmax(220px, 1fr) minmax(200px, 1.4fr) auto;
+    align-items: end;
+    gap: 32px;
+  }
+  .amen-name {
+    font-size: clamp(1.5rem, 2.1vw, 2rem);
+    font-family: var(--serif);
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    line-height: 1.05;
+  }
+  .amen-line { margin-top: 6px; font-size: 15px; color: rgba(250,250,247, 0.62); }
+  .amen-name.is-in,
+  .amen-line.is-in { animation: amen-in 0.8s var(--ease) both; }
+  .amen-line.is-in { animation-delay: 0.06s; }
+  @keyframes amen-in {
+    from { opacity: 0; transform: translateY(12px); }
+  }
+
+  /* the reference's hairline with a dot at each end; here a marker travels along it */
+  .amen-rail {
+    position: relative;
+    height: 20px;
+    display: flex;
+    align-items: center;
+    margin-bottom: 14px;
+  }
+  .amen-rail > i {
+    position: relative;
+    z-index: 1;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--ivory);
+    flex: none;
+  }
+  .amen-ticks {
+    position: relative;
+    flex: 1;
+    height: 1px;
+    background: rgba(250,250,247, 0.22);
+  }
+  .amen-ticks b {
+    position: absolute;
+    left: calc(var(--x) * 100%);
+    top: -3px;
+    width: 1px;
+    height: 7px;
+    background: rgba(250,250,247, 0.35);
+  }
+  .amen-rail em {
+    position: absolute;
+    left: calc(7px + var(--amen-p, 0) * (100% - 14px));
+    top: 50%;
+    width: 13px;
+    height: 13px;
+    margin: -6.5px 0 0 -6.5px;
+    border-radius: 50%;
+    border: 1.5px solid var(--green);
+    background: #0a1433;
+    transition: left 0.9s var(--ease);
+  }
+  .amen-nav { display: flex; gap: 8px; pointer-events: auto; }
+  .amen-btn {
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    border: 1.5px solid rgba(250,250,247, 0.5);
+    background: transparent;
+    color: var(--ivory);
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    transition: background 0.3s var(--ease), color 0.3s var(--ease), border-color 0.3s var(--ease);
+  }
+  .amen-btn:hover { background: var(--ivory); color: var(--navy); border-color: var(--ivory); }
+  .amen-btn svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.6; }
+
+  /* the row of photos: the content itself, and the fallback when there is no 3D */
+  .amen-list {
+    position: relative;
+    z-index: 1;
+    align-self: center;
+    display: flex;
+    gap: 18px;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    padding: 0 clamp(20px, 2.4vw, 36px);
+    scrollbar-width: none;
+  }
+  .amen-list::-webkit-scrollbar { display: none; }
+  .amen-list li { flex: 0 0 min(40vw, 620px); scroll-snap-align: start; }
+  .amen-list img { width: 100%; height: auto; aspect-ratio: 16 / 10; object-fit: cover; border-radius: 6px; background: #0a1640; }
+  .amen-list figcaption { display: flex; gap: 10px; margin-top: 10px; font-size: 13px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }
+  .amen-list small { color: rgba(250,250,247, 0.5); }
+  /* with 3D on, the row stays for screen readers only */
+  .amen.is-3d .amen-list {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    padding: 0;
+  }
+
+  @media (max-width: 899px) {
+    .amen { min-height: 620px; max-height: none; }
+    .amen-head { grid-template-columns: 1fr auto; }
+    .amen-k { display: none; }
+    .amen-title { font-size: clamp(1.9rem, 8.4vw, 2.6rem); }
+    .amen-foot { grid-template-columns: 1fr; gap: 16px; } /* arrows sit left, clear of the WhatsApp button */
+    .amen-rail { display: none; }
+    .amen-btn { width: 46px; height: 46px; }
+    .amen-list li { flex-basis: 82vw; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .amen-name.is-in, .amen-line.is-in { animation: none; }
+  }
+</style>

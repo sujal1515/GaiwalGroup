@@ -1,0 +1,297 @@
+---
+import Arrow from './Arrow.astro';
+import { ventures } from '../data/ventures';
+
+// one short tag per company, shown on the caption line like a project's type
+const tags: Record<string, string> = {
+  'gaj-infra': 'Redevelopment',
+  somtil: 'Approvals',
+  'sucheta-commercial': 'Structural audits',
+  'vaishnavi-enterprises': 'Civil engineering',
+  'nripesh-ventures': 'Real estate',
+  'gaiwal-associates': 'Vastu',
+};
+const items = ventures.map((v, i) => ({
+  n: String(i + 1).padStart(2, '0'),
+  name: v.name,
+  promise: v.promise,
+  tag: tags[v.slug] ?? '',
+  slug: v.slug,
+  initials: v.initials,
+}));
+const first = items[0];
+---
+<section class="pr" id="ventures" aria-labelledby="pr-title" data-pr>
+  <div class="container pr-intro">
+    <h2 class="h2" id="pr-title" data-reveal>Six companies, one family, <em>and a promise from each.</em></h2>
+    <div class="pr-cols">
+      <p class="pr-k" data-reveal style="--d:1">Our promises</p>
+      <p class="pr-k" data-reveal style="--d:2">Gaiwal Group<br />Mumbai, Maharashtra</p>
+      <p class="pr-p" data-reveal style="--d:3">
+        Each of our six companies covers one part of a property’s life, from the first feasibility study to the day a family moves in. Each one makes a single promise, and the family name stands behind all six.
+      </p>
+    </div>
+  </div>
+
+  <!-- for screen readers, the whole list at once -->
+  <ol class="sr-only">
+    {items.map((it) => <li>{it.name} ({it.tag}): {it.promise}</li>)}
+  </ol>
+
+  <div class="pr-track">
+    <div class="pr-stage">
+      <!-- the model, centred on the page -->
+      <div class="pr-model" aria-hidden="true">
+        <div class="pr-mono">{items.map((it, i) => <span class:list={{ 'is-on': i === 0 }}>{it.initials}</span>)}</div>
+        <canvas class="pr-canvas"></canvas>
+      </div>
+      <p class="pr-statement" aria-hidden="true">Redevelopment, approvals, engineering, audits, real estate and Vastu: <em>our promises.</em></p>
+
+      <!-- the caption line either side of the model -->
+      <div class="pr-cap" aria-hidden="true">
+        <span class="pr-rule pr-rule--l"></span>
+        <span class="pr-rule pr-rule--r"></span>
+        <div class="pr-cap-l">
+          <p class="pr-count"><span data-pr-n>{first.n}</span> / 06</p>
+          <p class="pr-name" data-pr-name>{first.name}</p>
+        </div>
+        <p class="pr-tag"><span data-pr-tag>{first.tag}</span></p>
+        <p class="pr-promise" data-pr-promise>“{first.promise}”</p>
+      </div>
+      <a class="pr-visit" href={`/ventures/${first.slug}`} data-pr-link>
+        <span>Visit <span data-pr-short>{first.name}</span></span>
+        <i aria-hidden="true"><Arrow /></i>
+      </a>
+
+    </div>
+  </div>
+</section>
+
+<script>
+  import { ventures } from '../data/ventures';
+
+  const root = document.querySelector<HTMLElement>('[data-pr]');
+  if (root) {
+    const track = root.querySelector<HTMLElement>('.pr-track')!;
+    const stage = root.querySelector<HTMLElement>('.pr-stage')!;
+    const canvas = root.querySelector<HTMLCanvasElement>('.pr-canvas')!;
+    const monos = [...root.querySelectorAll<HTMLElement>('.pr-mono span')];
+    const q = (s: string) => root.querySelector<HTMLElement>(s)!;
+    const el = { n: q('[data-pr-n]'), name: q('[data-pr-name]'), tag: q('[data-pr-tag]'), promise: q('[data-pr-promise]'), short: q('[data-pr-short]'), link: q('[data-pr-link]') as HTMLAnchorElement };
+    const tags = ['Redevelopment', 'Approvals', 'Structural audits', 'Civil engineering', 'Real estate', 'Vastu'];
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const mobile = matchMedia('(max-width: 899px)').matches;
+    const V = ventures.length;
+
+    // the scroll, in units: the statement gives way as the first building rises out of the dust, it holds, then five changes and a pause
+    const SHRINK = 1.1, HOLD0 = 0.5, STEP = 1, TAIL = 0.5;
+    const TOTAL = SHRINK + HOLD0 + (V - 1) * STEP + TAIL;
+    track.style.setProperty('--units', String(TOTAL));
+
+    type Engine = { set(s: object): void; run(on: boolean): void };
+    let engine: Engine | null = null;
+    let target = 0, smooth = 0, shown = 0, inView = false, raf = 0, last = 0;
+
+    const clamp = (x: number) => Math.min(1, Math.max(0, x));
+    const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+
+    const show = (i: number) => {
+      if (i === shown) return;
+      shown = i;
+      const v = ventures[i];
+      stage.classList.add('is-swap');
+      monos.forEach((m, k) => m.classList.toggle('is-on', k === i));
+      window.setTimeout(() => {
+        el.n.textContent = String(i + 1).padStart(2, '0');
+        el.name.textContent = v.name;
+        el.tag.textContent = tags[i];
+        el.promise.textContent = `“${v.promise}”`;
+        el.short.textContent = v.name;
+        el.link.href = `/ventures/${v.slug}`;
+        stage.classList.remove('is-swap');
+      }, reduced ? 0 : 200);
+    };
+
+    const measure = () => {
+      const r = track.getBoundingClientRect();
+      const span = r.height - innerHeight;
+      target = span > 0 ? clamp(-r.top / span) : 0;
+    };
+
+    const tick = (now: number) => {
+      raf = requestAnimationFrame(tick);
+      const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
+      last = now;
+      measure();
+      smooth += (target - smooth) * (reduced ? 1 : 1 - Math.exp(-dt * 9));
+      const s = smooth * TOTAL;
+
+      // 1. the statement fades while the particles on the floor gather into the first building
+      const sh = ease(clamp(s / SHRINK));
+      const vw = stage.clientWidth, vh = stage.clientHeight;
+      // the frame the model fits in: centred between the captions (above them on phones)
+      const cw = mobile ? vw * 0.92 : Math.min(vw * 0.42, 700);
+      const ch = mobile ? vh * 0.46 : vh * 0.8;
+      const cy = mobile ? -vh * 0.04 : vh * 0.02;
+      stage.style.setProperty('--sh', sh.toFixed(3));
+      stage.classList.toggle('is-card', sh > 0.7);
+
+      // 2. then each building in turn
+      const u = s - SHRINK - HOLD0;
+      let a = -1, b = 0, mix = sh;
+      if (u > -HOLD0) {
+        a = 0;
+        mix = 1;
+      }
+      if (u > 0) {
+        const k = Math.min(V - 2, Math.floor(u / STEP));
+        const f = (u - k * STEP) / STEP;
+        a = k;
+        b = k + 1;
+        mix = clamp((f - 0.3) / 0.7);
+        if (u >= (V - 1) * STEP) {
+          a = b = V - 1;
+          mix = 1;
+        }
+      }
+      show(Math.max(0, mix > 0.55 ? b : a));
+      engine?.set({ a, b, mix, cw, ch, cy });
+    };
+
+    const start = () => {
+      if (raf) return;
+      last = performance.now();
+      raf = requestAnimationFrame(tick);
+    };
+    const stop = () => {
+      cancelAnimationFrame(raf);
+      raf = 0;
+    };
+
+    new IntersectionObserver(
+      ([e]) => {
+        inView = e.isIntersecting && e.intersectionRatio > 0;
+        if (inView) start();
+        else stop();
+        engine?.run(inView);
+      },
+      { threshold: [0, 0.01] },
+    ).observe(track);
+
+    if ('WebGL2RenderingContext' in window) {
+      const io = new IntersectionObserver(
+        ([e]) => {
+          if (!e.isIntersecting) return;
+          io.disconnect();
+          import('../scripts/promises/particles')
+            .then(({ initPromises }) => {
+              engine = initPromises(canvas, { mobile, reduced });
+              root.classList.add('is-3d');
+              engine.run(inView);
+            })
+            .catch((err) => console.warn('Promises 3D unavailable; showing monograms instead.', err));
+        },
+        { rootMargin: '600px 0px' },
+      );
+      io.observe(root);
+    }
+  }
+</script>
+
+<style>
+  .pr { background: var(--ivory); border-top: 1px solid var(--line); }
+  .pr-intro { padding-block: clamp(80px, 10vw, 140px) clamp(40px, 5vw, 72px); }
+  .pr-intro .h2 { max-width: 18ch; }
+  .pr-cols {
+    margin-top: clamp(40px, 5vw, 72px);
+    display: grid; grid-template-columns: 1fr 1fr 1.4fr; gap: 24px;
+  }
+  .pr-k { font-size: 13px; line-height: 1.5; color: var(--navy); }
+  .pr-p { font-size: 15px; line-height: 1.6; color: var(--slate); max-width: 46ch; }
+
+  /* ---------- the pinned stage ---------- */
+  .pr-track { position: relative; height: calc(100vh + var(--units, 7) * 64vh); }
+  .pr-stage { position: sticky; top: 0; height: 100vh; overflow: hidden; --sh: 0; }
+
+  /* the model fills the stage; the frame it is fitted to is set from the script */
+  .pr-model { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
+  .pr-stage {
+    background:
+      radial-gradient(60% 55% at 50% 52%, rgba(27, 35, 70, 0.05), transparent 70%),
+      var(--ivory);
+  }
+  .pr-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; transition: opacity 1.2s var(--ease); }
+  .pr.is-3d .pr-canvas { opacity: 1; }
+  .pr-mono { position: absolute; inset: 0; display: grid; place-items: center; transition: opacity 0.6s; }
+  .pr.is-3d .pr-mono { opacity: 0; }
+  .pr-mono span {
+    grid-area: 1 / 1; font-family: var(--serif); font-weight: 600; letter-spacing: -0.01em; line-height: 1; color: rgba(27, 35, 70, 0.85);
+    font-size: clamp(5rem, 12vw, 10rem); opacity: 0; transition: opacity 0.5s;
+  }
+  .pr-mono span.is-on { opacity: 1; }
+
+  /* the opening statement, which gives way as the first building rises */
+  .pr-statement {
+    position: absolute; z-index: 2; left: 50%; top: 46%; width: min(92vw, 15em);
+    transform: translate(-50%, calc(-50% - var(--sh) * 60px));
+    opacity: calc(1 - var(--sh) * 2);
+    text-align: center; color: var(--navy); font-family: var(--serif); font-weight: 600; letter-spacing: -0.01em; line-height: 1.08;
+    font-size: clamp(2.2rem, 4.4vw, 4.1rem); text-wrap: balance; pointer-events: none;
+  }
+  .pr-statement em { font-style: italic; color: var(--maroon); }
+
+  /* ---------- the caption line, as in a project index ---------- */
+  .pr-cap {
+    position: absolute; inset: 0; z-index: 1; pointer-events: none;
+    opacity: clamp(0, calc((var(--sh) - 0.6) * 2.5), 1);
+    color: var(--navy);
+  }
+  /* hairlines either side of the model, stopping short of it */
+  .pr-rule { position: absolute; top: 50%; height: 1px; background: rgba(27, 35, 70, 0.16); }
+  .pr-rule--l { left: var(--gutter); right: calc(50% + min(22vw, 360px)); }
+  .pr-rule--r { right: var(--gutter); left: calc(50% + min(22vw, 360px)); }
+  .pr-cap-l { position: absolute; left: var(--gutter); bottom: calc(50% + 18px); }
+  .pr-count { font-size: 12px; font-weight: 600; letter-spacing: 0.1em; color: var(--slate); font-variant-numeric: tabular-nums; }
+  .pr-count span { color: var(--maroon); }
+  .pr-name { margin-top: 8px; font-family: var(--serif); font-weight: 600; letter-spacing: -0.01em; line-height: 1; font-size: clamp(1.6rem, 2.6vw, 2.5rem); }
+  .pr-promise {
+    position: absolute; left: var(--gutter); top: calc(50% + 22px); max-width: min(24ch, calc(32vw - var(--gutter)));
+    font-size: clamp(1rem, 1.35vw, 1.25rem); line-height: 1.4; letter-spacing: -0.01em; color: var(--slate);
+  }
+  .pr-tag { position: absolute; right: var(--gutter); bottom: calc(50% + 16px); }
+  .pr-tag span {
+    display: inline-block; padding: 5px 12px; border: 1px solid rgba(27,35,70, 0.25); border-radius: 999px; background: var(--ivory);
+    font-size: 11px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase;
+  }
+  .pr-visit {
+    position: absolute; z-index: 3; right: var(--gutter); top: calc(50% + 18px);
+    display: inline-flex; align-items: center; gap: 12px; min-height: 44px; font-weight: 600; font-size: 14px; color: var(--navy);
+    opacity: clamp(0, calc((var(--sh) - 0.6) * 2.5), 1);
+    visibility: hidden;
+  }
+  .is-card .pr-visit, .pr-visit:focus-visible { visibility: visible; }
+  .pr-visit i {
+    width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center;
+    background: var(--maroon); color: var(--ivory); transition: transform 0.5s var(--ease);
+  }
+  .pr-visit:hover i, .pr-visit:focus-visible i { transform: translateX(4px); }
+
+  /* names and promises change with a short fade */
+  .pr-cap-l, .pr-promise, .pr-tag span, .pr-visit > span { transition: opacity 0.2s, transform 0.4s var(--ease); }
+  .is-swap :is(.pr-cap-l, .pr-promise, .pr-tag span, .pr-visit > span) { opacity: 0; transform: translateY(6px); }
+
+  @media (max-width: 899px) {
+    .pr-cols { grid-template-columns: 1fr 1fr; }
+    .pr-p { grid-column: 1 / -1; }
+    .pr-track { height: calc(100svh + var(--units, 7) * 58svh); }
+    .pr-stage { height: 100svh; }
+    .pr-rule { display: none; }
+    .pr-cap-l { left: var(--gutter); right: var(--gutter); bottom: auto; top: calc(var(--header-h) + 14px); display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+    .pr-name { margin: 0; font-size: 1.6rem; }
+    .pr-cap-l .pr-count { order: 2; }
+    /* below the card, which ends at 69% of the screen */
+    .pr-tag { left: var(--gutter); right: auto; bottom: auto; top: calc(69svh + 22px); }
+    .pr-promise { left: var(--gutter); right: var(--gutter); max-width: none; top: calc(69svh + 72px); font-size: 1.05rem; }
+    .pr-visit { right: var(--gutter); top: calc(69svh + 12px); }
+  }
+</style>

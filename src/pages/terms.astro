@@ -1,0 +1,22 @@
+---
+import Legal from '../layouts/Legal.astro';
+import { site } from '../data/site';
+---
+<Legal title="Terms of use" description="Terms that apply to your use of gaiwalgroup.com." updated="December 2026" path="/terms">
+  <h2>About these terms</h2>
+  <p>By using gaiwalgroup.com you agree to these terms. If you do not agree, please do not use the site.</p>
+  <h2>Information on this site</h2>
+  <p>Content on this site is for general information about Gaiwal Group and its companies. It is not professional, legal, financial or technical advice for any specific property. Project images may be artist’s impressions and figures may change; please contact us for confirmed details.</p>
+  <h2>No offer</h2>
+  <p>Nothing on this site is an offer to sell property or a binding commitment. Any engagement is subject to a separate written agreement. Where a project is registered under RERA, the registered particulars prevail.</p>
+  <h2>Intellectual property</h2>
+  <p>Text, logos, designs and images on this site belong to Gaiwal Group or are used with permission. You may not copy or reuse them without our written consent.</p>
+  <h2>Links</h2>
+  <p>We are not responsible for the content of external websites linked from this site.</p>
+  <h2>Liability</h2>
+  <p>To the extent permitted by law, Gaiwal Group is not liable for any loss arising from reliance on information on this site.</p>
+  <h2>Governing law</h2>
+  <p>These terms are governed by the laws of India, and the courts at Mumbai have exclusive jurisdiction.</p>
+  <h2>Contact</h2>
+  <p>Questions about these terms: <a href={`mailto:${site.email}`}>{site.email}</a>.</p>
+</Legal>

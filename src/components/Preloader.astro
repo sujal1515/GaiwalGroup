@@ -1,0 +1,219 @@
+---
+// First-visit intro, after the client's reference: a word and a growing dot ("plan." → "build." →
+// "belong."), drafting lines and a one-stroke skyline on drawing paper, then an iris opens onto the
+// hero while the two dots fly up and become the full stop of the logo.
+// Desktop only, once per session, never with reduced motion (see the inline script in Base).
+// Everything that moves is transform/opacity, so it stays smooth while the page loads underneath.
+const SKY =
+  'M0 200 H10 V148 H22 V119 H64 V148 H75 V200 H108 V124 A31 31 0 0 1 170 124 V200 H193 V150 L246 132 V200 H260 V84 H321 V200 H340 V150 L380 132 V200 H406 V134 H419 V98 H466 V134 H479 V200 H497 V173 H513 V158 H570 V173 H586 V200 H611 V158 H651 V136 H655 V158 H695 V200 H728 V165 L799 147 V200 H834 V98 H844 V43 H880 V98 H890 V200 H919 V37 H962 V15 H966 V37 H1009 V200 H1024 V55 L1114 37 V200 H1150 V104 H1193 V82 H1197 V104 H1240 V200 H1266 V36 H1301 V200 H1321 V178 L1416 160 V200 H1451 V108 A36 36 0 0 1 1523 108 V200 H1555 V39 H1600';
+---
+<div class="preloader" aria-hidden="true" data-preloader>
+  <div class="pl-sheet">
+    <span class="pl-x"></span><span class="pl-y"></span>
+    <span class="pl-crop c1"></span><span class="pl-crop c2"></span><span class="pl-crop c3"></span><span class="pl-crop c4"></span>
+    <svg class="pl-sky" viewBox="0 0 1600 202" preserveAspectRatio="xMidYMax slice"><path d={SKY} pathLength="1" /></svg>
+    <p class="pl-meta pl-tl">Gaiwal Group<br />Sheet 00 — Mumbai</p>
+    <p class="pl-meta pl-tr">18.94° N<br />72.82° E</p>
+    <p class="pl-meta pl-bl"><span data-pl-count>000</span> / 100</p>
+    <p class="pl-meta pl-br">Drawn, then built.</p>
+  </div>
+  <span class="pl-iris"></span>
+  <div class="pl-center">
+    <span class="pl-words"><span>plan.</span><span>build.</span><span>belong.</span></span>
+    <span class="pl-dots" data-pl-dots><i></i><i></i></span>
+  </div>
+</div>
+
+<script is:inline>
+  (function () {
+    var d = document.documentElement;
+    if (!d.classList.contains('intro')) return;
+    var t0 = performance.now(), el;
+    (function count(now) {
+      el = el || document.querySelector('[data-pl-count]');
+      var p = Math.min(1, ((now || t0) - t0) / 2300);
+      if (el) el.textContent = String(Math.round(100 * (1 - Math.pow(1 - p, 2.2)))).padStart(3, '0');
+      if (p < 1) requestAnimationFrame(count);
+    })();
+    // aim the two dots at the logo's full stop, then let them fly
+    setTimeout(function () {
+      var dots = document.querySelector('[data-pl-dots]');
+      var target = document.querySelector('.site-header .logo-dot');
+      if (!dots || !target) return;
+      var a = dots.getBoundingClientRect(), b = target.getBoundingClientRect();
+      dots.style.setProperty('--tx', b.left + b.width / 2 - (a.left + a.width / 2) + 'px');
+      dots.style.setProperty('--ty', b.top + b.height / 2 - (a.top + a.height / 2) + 'px');
+      dots.style.setProperty('--ts', String(Math.max(0.15, b.width / 14)));
+      dots.classList.add('is-flying');
+    }, 2650);
+    setTimeout(function () {
+      d.classList.add('intro-done');
+    }, 3900);
+  })();
+</script>
+
+<style>
+  .preloader {
+    position: fixed;
+    inset: 0;
+    z-index: 200;
+    display: none;
+    pointer-events: none;
+    color: var(--navy);
+  }
+  :global(html.intro:not(.intro-done)) .preloader { display: block; }
+
+  .pl-sheet {
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(circle, rgba(27,35,70, 0.09) 0.8px, transparent 1.3px) 0 0 / 16px 16px,
+      #f4f5f0;
+    animation: pl-out 0.01s linear 2.55s forwards;
+  }
+  /* drafting cross-hairs through the centre */
+  .pl-x,
+  .pl-y {
+    position: absolute;
+    background: rgba(27,35,70, 0.16);
+  }
+  .pl-x { left: 0; right: 0; top: 50%; height: 1px; transform: scaleX(0); animation: pl-grow-x 1.4s cubic-bezier(0.65, 0, 0.35, 1) 0.45s forwards; }
+  .pl-y { top: 0; bottom: 0; left: 50%; width: 1px; transform: scaleY(0); animation: pl-grow-y 1.4s cubic-bezier(0.65, 0, 0.35, 1) 0.6s forwards; }
+  /* crop marks at the sheet corners */
+  .pl-crop {
+    position: absolute;
+    width: 22px;
+    height: 22px;
+    border: 0 solid var(--navy);
+    opacity: 0;
+    animation: pl-in 0.6s var(--ease) 0.15s forwards;
+  }
+  .c1 { top: 28px; left: 28px; border-top-width: 1px; border-left-width: 1px; }
+  .c2 { top: 28px; right: 28px; border-top-width: 1px; border-right-width: 1px; }
+  .c3 { bottom: 28px; left: 28px; border-bottom-width: 1px; border-left-width: 1px; }
+  .c4 { bottom: 28px; right: 28px; border-bottom-width: 1px; border-right-width: 1px; }
+  .pl-meta {
+    position: absolute;
+    margin: 0;
+    font-family: var(--mono);
+    font-size: 11px;
+    line-height: 1.6;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: rgba(27,35,70, 0.62);
+    opacity: 0;
+    animation: pl-in 0.7s var(--ease) 0.3s forwards;
+  }
+  .pl-tl { top: 40px; left: 60px; }
+  .pl-tr { top: 40px; right: 60px; text-align: right; }
+  .pl-bl { bottom: 40px; left: 60px; color: var(--navy); }
+  .pl-br { bottom: 40px; right: 60px; }
+  .pl-sky {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 96px;
+    width: 100%;
+    height: 24vh;
+    fill: none;
+    stroke: var(--navy);
+    stroke-width: 1.1;
+    vector-effect: non-scaling-stroke;
+  }
+  .pl-sky path { stroke-dasharray: 1; stroke-dashoffset: 1; animation: pl-draw 2.1s cubic-bezier(0.55, 0, 0.3, 1) 0.25s forwards; }
+
+  /* the iris: a small hole whose shadow is the sheet, scaled open on the compositor */
+  .pl-iris {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 10px;
+    height: 10px;
+    margin: -5px 0 0 -5px;
+    border-radius: 50%;
+    box-shadow: 0 0 0 300vmax #f4f5f0;
+    visibility: hidden;
+    animation: pl-iris 1.15s cubic-bezier(0.7, 0, 0.2, 1) 2.55s forwards;
+  }
+
+  .pl-center {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+    font-family: var(--sans);
+    font-size: 17px;
+    letter-spacing: 0.01em;
+  }
+  .pl-words {
+    position: relative;
+    display: grid;
+    overflow: hidden;
+    height: 1.4em;
+    line-height: 1.4em;
+    min-width: 4.6em;
+    text-align: right;
+    animation: pl-fade 0.35s ease 2.5s forwards;
+  }
+  .pl-words span {
+    grid-area: 1 / 1;
+    transform: translateY(110%);
+  }
+  .pl-words span:nth-child(1) { animation: pl-word 1.05s var(--ease) 0.2s both; }
+  .pl-words span:nth-child(2) { animation: pl-word 1s var(--ease) 1.2s both; }
+  .pl-words span:nth-child(3) { animation: pl-word-last 0.9s var(--ease) 2.05s both; }
+  .pl-dots {
+    display: flex;
+    gap: 6px;
+    animation: pl-turn 0.7s var(--ease) 2.05s both;
+    transition: transform 1s cubic-bezier(0.7, 0, 0.2, 1), opacity 0.4s ease 0.85s;
+  }
+  .pl-dots i {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--navy);
+    transform: scale(0);
+    transition: transform 0.8s cubic-bezier(0.7, 0, 0.2, 1), background 0.6s ease 0.3s;
+  }
+  .pl-dots i:nth-child(1) { animation: pl-pop 0.7s cubic-bezier(0.34, 1.56, 0.64, 1) 0.5s both; }
+  .pl-dots i:nth-child(2) { animation: pl-pop 0.7s cubic-bezier(0.34, 1.56, 0.64, 1) 1.4s both; }
+  .pl-dots.is-flying {
+    animation: none;
+    transform: translate(var(--tx), var(--ty)) rotate(90deg) scale(var(--ts));
+    opacity: 0;
+  }
+  .pl-dots.is-flying i { animation: none; background: var(--green); }
+  .pl-dots.is-flying i:nth-child(1) { transform: translateX(10px); }
+  .pl-dots.is-flying i:nth-child(2) { transform: translateX(-10px); }
+
+  /* the header waits for the dots, and the logo's full stop appears where they land */
+  :global(html.intro .site-header) { animation: pl-header 0.9s var(--ease) 2.85s backwards; }
+  :global(html.intro .site-header .logo-dot) { animation: pl-in 0.2s ease 3.55s backwards; }
+  :global(html.intro .hero-split) { transition-delay: 3s; }
+
+  @keyframes pl-in { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes pl-out { to { opacity: 0; visibility: hidden; } }
+  @keyframes pl-fade { to { opacity: 0; } }
+  @keyframes pl-draw { to { stroke-dashoffset: 0; } }
+  @keyframes pl-grow-x { to { transform: scaleX(1); } }
+  @keyframes pl-grow-y { to { transform: scaleY(1); } }
+  @keyframes pl-pop { from { transform: scale(0); } to { transform: scale(1); } }
+  @keyframes pl-word {
+    0% { transform: translateY(110%); }
+    30%, 75% { transform: translateY(0); }
+    100% { transform: translateY(-110%); }
+  }
+  @keyframes pl-word-last { from { transform: translateY(110%); } to { transform: translateY(0); } }
+  @keyframes pl-turn { to { transform: rotate(90deg); } }
+  @keyframes pl-iris {
+    from { visibility: visible; transform: scale(1); }
+    to { visibility: visible; transform: scale(420); }
+  }
+  @keyframes pl-header { from { opacity: 0; transform: translateY(-30px); } }
+  @media (prefers-reduced-motion: reduce) {
+    .preloader { display: none !important; }
+  }
+</style>

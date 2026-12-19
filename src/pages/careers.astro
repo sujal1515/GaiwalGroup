@@ -1,0 +1,175 @@
+---
+import Base from '../layouts/Base.astro';
+import PageIntro from '../components/PageIntro.astro';
+import EnquiryForm from '../components/EnquiryForm.astro';
+import Img from '../components/Img.astro';
+import Arrow from '../components/Arrow.astro';
+import { roles } from '../data/roles';
+import { site } from '../data/site';
+
+const perks = [
+  { t: 'Real responsibility', d: 'Work on live sites and approvals from your first month, with a senior beside you.' },
+  { t: 'Six companies to grow in', d: 'Move between redevelopment, approvals, engineering and property services as your interests grow.' },
+  { t: 'A family culture', d: 'A close team where directors know your name and your work.' },
+];
+const jsonld = {
+  '@context': 'https://schema.org',
+  '@graph': roles.map((r) => ({
+    '@type': 'JobPosting',
+    title: r.title,
+    description: r.summary,
+    employmentType: 'FULL_TIME',
+    hiringOrganization: { '@type': 'Organization', name: 'Gaiwal Group', sameAs: site.url },
+    jobLocation: { '@type': 'Place', address: { '@type': 'PostalAddress', addressLocality: 'Mumbai', addressCountry: 'IN' } },
+    datePosted: '2026-12-01',
+  })),
+};
+---
+<Base title="Careers" description="Build your career with Gaiwal Group: open roles in civil engineering, approvals, redevelopment and property services in Mumbai." tone="light" jsonld={jsonld}>
+  <PageIntro
+    index="05"
+    label="Careers"
+    title="Build a career <em>that lasts.</em>"
+    lead="Join a family business where engineers, planners and advisors work across six companies on the buildings Mumbai lives in."
+    meta={[
+      { k: 'Open roles', v: String(roles.length).padStart(2, '0') },
+      { k: 'Location', v: 'Mumbai' },
+      { k: 'Companies', v: '06' },
+    ]}
+    image="openOffice"
+    imageAlt="An open-plan office"
+    caption={['Engineering · Approvals · Redevelopment · Property services', 'Mumbai']}
+  />
+
+  <section class="section">
+    <div class="container cr-why">
+      <div class="cr-why-l">
+        <p class="eyebrow" data-reveal>Why Gaiwal Group</p>
+        <h2 class="h2 mt-s" data-reveal style="--d:1">Learn from people who <em>still go to site.</em></h2>
+        <ol class="cr-perks" role="list">
+          {perks.map((p, i) => (
+            <li data-reveal style={`--d:${i + 2}`}>
+              <span class="cr-n">{String(i + 1).padStart(2, '0')}</span>
+              <div>
+                <h3>{p.t}</h3>
+                <p class="muted">{p.d}</p>
+              </div>
+            </li>
+          ))}
+        </ol>
+      </div>
+      <figure class="cr-why-r">
+        <div class="media" data-reveal="mask" data-parallax>
+          <Img src="meeting" alt="Team meeting at the Gaiwal Group office" w={1000} ratio={1.2} sizes="(max-width: 899px) 100vw, 42vw" />
+        </div>
+        <figcaption class="cr-cap"><span>Weekly site review</span><span>Head office</span></figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="section section--paper">
+    <div class="container">
+      <div class="cr-head">
+        <div>
+          <p class="eyebrow" data-reveal>Open positions</p>
+          <h2 class="h2 mt-s" data-reveal style="--d:1">Current <em>openings.</em></h2>
+        </div>
+        <p class="cr-count" data-reveal style="--d:2"><strong>{String(roles.length).padStart(2, '0')}</strong> roles in Mumbai</p>
+      </div>
+      <ul role="list" class="cr-roles">
+        {roles.map((r, i) => (
+          <li data-reveal style={`--d:${i}`}>
+            <details class="cr-role">
+              <summary>
+                <span class="cr-n">{String(i + 1).padStart(2, '0')}</span>
+                <span class="cr-title">{r.title}</span>
+                <span class="cr-facts"><span>{r.venture}</span><span>{r.type}</span><span>{r.experience}</span></span>
+                <span class="cr-plus" aria-hidden="true"></span>
+              </summary>
+              <div class="cr-body">
+                <p>{r.summary}</p>
+                <p class="cr-loc">{r.location}</p>
+                <a href="#apply" class="link-arrow" data-role={r.title}>Apply for this role <Arrow /></a>
+              </div>
+            </details>
+          </li>
+        ))}
+      </ul>
+      <p class="muted cr-note">Openings shown are examples until current roles are confirmed.</p>
+    </div>
+  </section>
+
+  <section class="section" id="apply">
+    <div class="container form-sec">
+      <div class="form-sec-l">
+        <p class="eyebrow" data-reveal>Apply</p>
+        <h2 class="h2 mt-s" data-reveal style="--d:1">Send us <em>your CV.</em></h2>
+        <p class="muted mt-m" data-reveal style="--d:2">Don’t see the right role? Choose “General application” and tell us what you’d like to do. PDF or Word, up to 5 MB.</p>
+        <nav class="direct" aria-label="Other ways to reach us" data-reveal style="--d:3">
+          <a href={`mailto:${site.email}?subject=Career%20enquiry`}><small>Email</small><span>{site.email}</span><Arrow /></a>
+          <a href={site.phoneHref}><small>Call</small><span>{site.phoneDisplay}</span><Arrow /></a>
+        </nav>
+      </div>
+      <div class="form-panel" data-reveal style="--d:2">
+        <p class="form-panel-head"><strong>Job application</strong><span>Fields marked * are required</span></p>
+        <EnquiryForm variant="careers" />
+      </div>
+    </div>
+  </section>
+</Base>
+
+<script>
+  document.querySelectorAll<HTMLAnchorElement>('[data-role]').forEach((a) =>
+    a.addEventListener('click', () => {
+      const sel = document.querySelector<HTMLSelectElement>('#careers-role');
+      if (sel) sel.value = a.dataset.role!;
+    }),
+  );
+</script>
+
+<style>
+  .cr-why { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); gap: clamp(32px, 7vw, 112px); align-items: center; }
+  .cr-perks { margin-top: clamp(32px, 4vw, 56px); border-top: 1px solid var(--line); }
+  .cr-perks li { display: grid; grid-template-columns: 56px 1fr; gap: 16px; padding: 24px 0; border-bottom: 1px solid var(--line); }
+  .cr-perks h3 { font-family: var(--serif); font-weight: 600; letter-spacing: -0.01em; font-size: 1.3rem; line-height: 1.2; }
+  .cr-perks .muted { margin-top: 6px; line-height: 1.6; }
+  .cr-n { font-size: 13px; font-weight: 600; color: var(--maroon); font-variant-numeric: tabular-nums; padding-top: 4px; }
+  .cr-why-r .media { aspect-ratio: 5 / 6; }
+  .cr-cap { display: flex; justify-content: space-between; padding-top: 14px; font-size: 13px; color: var(--slate); }
+
+  .cr-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; flex-wrap: wrap; margin-bottom: clamp(32px, 4vw, 56px); }
+  .cr-count { font-size: 15px; color: var(--slate); }
+  .cr-count strong { font-size: 2.4rem; font-family: var(--serif); font-weight: 600; letter-spacing: -0.01em; color: var(--navy); margin-right: 8px; }
+  .cr-roles { border-top: 1px solid rgba(27,35,70, 0.2); }
+  .cr-role { border-bottom: 1px solid rgba(27,35,70, 0.2); }
+  .cr-role summary {
+    list-style: none; cursor: pointer; display: grid; grid-template-columns: 56px minmax(0, 1fr) auto 48px; gap: 24px; align-items: center;
+    padding: clamp(22px, 2.6vw, 32px) 0; min-height: 44px;
+  }
+  .cr-role summary::-webkit-details-marker { display: none; }
+  .cr-title { font-family: var(--serif); font-weight: 600; letter-spacing: -0.01em; line-height: 1.02; font-size: clamp(1.6rem, 3vw, 2.7rem); transition: color 0.3s, transform 0.6s var(--ease); }
+  .cr-role summary:hover .cr-title { color: var(--maroon); }
+  .cr-role[open] .cr-title { transform: translateX(8px); }
+  .cr-facts { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+  .cr-facts span { padding: 6px 12px; border: 1px solid rgba(27,35,70, 0.18); border-radius: 99px; font-size: 12px; font-weight: 600; color: var(--navy); white-space: nowrap; }
+  .cr-plus { width: 48px; height: 48px; border-radius: 50%; border: 1px solid rgba(27,35,70, 0.2); position: relative; transition: transform 0.4s var(--ease), background 0.3s, color 0.3s; }
+  .cr-plus::before, .cr-plus::after { content: ''; position: absolute; left: 50%; top: 50%; width: 14px; height: 1.5px; background: currentColor; transform: translate(-50%, -50%); }
+  .cr-plus::after { transform: translate(-50%, -50%) rotate(90deg); }
+  .cr-role[open] .cr-plus { transform: rotate(45deg); background: var(--navy); color: var(--ivory); border-color: var(--navy); }
+  .cr-body { padding: 0 0 32px 80px; display: grid; gap: 12px; justify-items: start; max-width: 70ch; color: var(--slate); line-height: 1.65; }
+  .cr-loc { font-size: 13px; }
+  .cr-note { font-size: 13px; margin-top: 24px; }
+
+  @media (max-width: 1100px) {
+    .cr-role summary { grid-template-columns: 40px minmax(0, 1fr) 48px; }
+    .cr-facts { grid-column: 2; grid-row: 2; justify-content: flex-start; }
+    .cr-plus { grid-column: 3; grid-row: 1; }
+  }
+  @media (max-width: 899px) {
+    .cr-why { grid-template-columns: 1fr; }
+    .cr-why-r .media { aspect-ratio: 4 / 3; }
+    .cr-role summary { grid-template-columns: 28px minmax(0, 1fr) 44px; gap: 12px; }
+    .cr-plus { width: 44px; height: 44px; }
+    .cr-body { padding-left: 40px; }
+  }
+</style>

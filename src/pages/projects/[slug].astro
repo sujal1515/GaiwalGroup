@@ -1,0 +1,154 @@
+---
+import Base from '../../layouts/Base.astro';
+import ProjectCard from '../../components/ProjectCard.astro';
+import Img from '../../components/Img.astro';
+import Arrow from '../../components/Arrow.astro';
+import { projects, type Project } from '../../data/projects';
+import { getVenture } from '../../data/ventures';
+import { site, whatsappLink } from '../../data/site';
+import { imgUrl } from '../../data/images';
+
+export function getStaticPaths() {
+  return projects.map((p) => ({ params: { slug: p.slug }, props: { p } }));
+}
+const { p } = Astro.props as { p: Project };
+const v = getVenture(p.venture);
+const idx = projects.indexOf(p);
+const next = projects[(idx + 1) % projects.length];
+const related = projects.filter((x) => x.slug !== p.slug).slice(0, 3);
+const jsonld = {
+  '@context': 'https://schema.org',
+  '@type': 'CreativeWork',
+  name: p.name,
+  description: p.summary,
+  locationCreated: { '@type': 'Place', name: p.location },
+  creator: { '@type': 'Organization', name: v.legal },
+  image: imgUrl(p.image, 1200, 630),
+};
+---
+<Base title={`${p.name} — ${p.type}, ${p.location}`} description={p.summary} tone="dark" accent={v.accent} image={imgUrl(p.image, 1200, 630)} jsonld={jsonld}>
+  <section class="pd-hero on-dark">
+    <div class="pd-media" data-parallax>
+      <Img src={p.image} alt={`${p.name}, ${p.location}`} w={2000} ratio={0.56} eager />
+    </div>
+    <div class="container pd-hero-inner">
+      <nav aria-label="Breadcrumb" class="crumbs hero-fade" style="--i:0">
+        <a href="/">Home</a><span>/</span><a href="/projects">Projects</a><span>/</span><span aria-current="page">{p.name}</span>
+      </nav>
+      <p class="eyebrow hero-fade" style="--i:1">{p.type} · {p.status}</p>
+      <h1 class="h1 pd-title hero-fade" style="--i:2">{p.name}</h1>
+      <p class="lead pd-loc hero-fade" style="--i:3">{p.location}</p>
+    </div>
+  </section>
+
+  <section class="pd-facts">
+    <div class="container">
+      <dl class="facts">
+        <div><dt>Company</dt><dd><a href={`/ventures/${v.slug}`} style={`color:${v.accent}`}>{v.name}</a></dd></div>
+        <div><dt>Status</dt><dd>{p.status}</dd></div>
+        <div><dt>Timeline</dt><dd>{p.year}</dd></div>
+        {p.facts.map((f) => <div><dt>{f.label}</dt><dd>{f.value}</dd></div>)}
+      </dl>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container grid-12">
+      <div class="pd-body">
+        <p class="eyebrow" data-reveal>Overview</p>
+        <p class="h3 pd-summary mt-s" data-reveal style="--d:1">{p.summary}</p>
+        <div class="prose mt-m muted" data-reveal style="--d:2">
+          {p.body.map((b) => <p>{b}</p>)}
+        </div>
+      </div>
+      <aside class="pd-aside" data-reveal style="--d:2">
+        <p class="eyebrow">Highlights</p>
+        <ul role="list" class="hl mt-m">
+          {p.highlights.map((h) => <li>{h}</li>)}
+        </ul>
+        <div class="pd-ask">
+          <p>Interested in a similar project?</p>
+          <a class="btn btn--block-mobile" href="/partner">Talk to us <Arrow /></a>
+          <a class="link-arrow" href={whatsappLink(`Hello, I saw ${p.name} on your website and would like to know more.`)} target="_blank" rel="noopener">WhatsApp <Arrow /></a>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <section class="section--tight">
+    <div class="container pd-gallery">
+      {p.gallery.map((g, i) => (
+        <figure class:list={['media', { wide: i === 0 || i === 3 }]} data-reveal="mask" style={`--d:${i}`}>
+          <Img src={g} alt={`${p.name} — image ${i + 1}`} w={1200} ratio={0.66} sizes="(max-width: 899px) 100vw, 60vw" />
+        </figure>
+      ))}
+    </div>
+    <p class="container muted demo-note">Images shown are placeholders until project photographs and renders are supplied.</p>
+  </section>
+
+  <a href={`/projects/${next.slug}`} class="next on-dark">
+    <div class="next-media"><Img src={next.image} alt="" w={1600} ratio={0.4} /></div>
+    <div class="container next-inner">
+      <p class="eyebrow">Next project</p>
+      <p class="h1">{next.name} <Arrow /></p>
+    </div>
+  </a>
+
+  <section class="section">
+    <div class="container">
+      <div class="head-row">
+        <h2 class="h2">More <em>projects</em></h2>
+        <a href="/projects" class="link-arrow">All projects <Arrow /></a>
+      </div>
+      <div class="rel mt-l">
+        {related.map((r, i) => <ProjectCard p={r} i={i} />)}
+      </div>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .pd-hero { position: relative; min-height: 88vh; display: flex; align-items: flex-end; color: var(--ivory); background: var(--midnight); overflow: hidden; padding: calc(var(--header-h) + 80px) 0 72px; }
+  .pd-media { position: absolute; inset: 0; }
+  .pd-media :global(img) { width: 100%; height: 118%; object-fit: cover; margin-top: -9%; }
+  .pd-hero::after { content: ''; position: absolute; inset: 0; background: linear-gradient(0deg, rgba(14,28,74, 0.9), rgba(14,28,74, 0.15) 60%), linear-gradient(180deg, rgba(14,28,74, 0.55), transparent 25%); }
+  .pd-hero-inner { position: relative; z-index: 1; }
+  .pd-title { margin-top: 18px; }
+  .pd-loc { margin-top: 10px; color: rgba(250,250,247, 0.8); }
+  .crumbs { display: flex; gap: 10px; font-size: 13px; color: rgba(250,250,247, 0.7); margin-bottom: 24px; flex-wrap: wrap; }
+  .crumbs a:hover { color: #fff; }
+  .pd-facts { border-bottom: 1px solid var(--line); background: #fff; }
+  .facts { display: grid; grid-template-columns: repeat(6, 1fr); }
+  .facts > div { padding: 28px 20px 28px 0; border-right: 1px solid var(--line); }
+  .facts > div + div { padding-left: 20px; }
+  .facts > div:last-child { border-right: 0; }
+  .facts dt { font-size: 12px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--slate); }
+  .facts dd { margin: 6px 0 0; font-family: var(--serif); font-weight: 600; letter-spacing: -0.01em; font-size: 26px; line-height: 1.15; }
+  .pd-body { grid-column: 1 / span 7; }
+  .pd-summary { font-size: clamp(1.7rem, 2.6vw, 2.4rem); }
+  .pd-aside { grid-column: 9 / span 4; }
+  .hl li { padding: 14px 0 14px 32px; border-top: 1px solid var(--line); position: relative; }
+  .hl li::before { content: ''; position: absolute; left: 0; top: 22px; width: 16px; height: 8px; border-left: 2px solid var(--accent); border-bottom: 2px solid var(--accent); transform: rotate(-45deg); }
+  .pd-ask { margin-top: 40px; padding: 28px; background: var(--paper); border-radius: 6px; display: grid; gap: 16px; justify-items: start; }
+  .pd-ask p { font-family: var(--serif); font-weight: 600; letter-spacing: -0.01em; font-size: 24px; line-height: 1.2; }
+  .pd-gallery { display: grid; grid-template-columns: 1.5fr 1fr; gap: 20px; }
+  .pd-gallery figure { aspect-ratio: 4 / 3; }
+  .pd-gallery .wide { aspect-ratio: auto; min-height: 100%; }
+  .demo-note { font-size: 13px; margin-top: 16px; }
+  .next { position: relative; display: block; color: var(--ivory); background: var(--navy); overflow: hidden; }
+  .next-media { position: absolute; inset: 0; opacity: 0.35; transition: opacity 0.8s var(--ease), transform 1.4s var(--ease); }
+  .next-media :global(img) { width: 100%; height: 100%; object-fit: cover; }
+  .next:hover .next-media { opacity: 0.55; transform: scale(1.04); }
+  .next-inner { position: relative; padding-block: clamp(72px, 10vw, 140px); }
+  .next .h1 { display: flex; gap: 24px; align-items: center; margin-top: 16px; }
+  .next .h1 :global(svg) { width: 0.6em; height: 0.6em; transition: transform 0.6s var(--ease); }
+  .next:hover .h1 :global(svg) { transform: translateX(12px); }
+  .rel { display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px; }
+  @media (max-width: 899px) {
+    .facts { grid-template-columns: 1fr 1fr; }
+    .facts > div, .facts > div + div { padding: 20px 12px 20px 0; border-right: 0; border-bottom: 1px solid var(--line); }
+    .facts > div:nth-child(even) { padding-left: 16px; border-left: 1px solid var(--line); }
+    .pd-gallery, .rel { grid-template-columns: 1fr; }
+    .pd-ask { justify-items: stretch; }
+  }
+</style>

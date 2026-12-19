@@ -1,0 +1,31 @@
+---
+import Base from './Base.astro';
+import PageHero from '../components/PageHero.astro';
+interface Props { title: string; description: string; updated: string; path: string }
+const { title, description, updated, path } = Astro.props;
+---
+<Base title={title} description={description} tone="dark">
+  <PageHero eyebrow="Legal" title={title} lead={`Last updated ${updated}`} crumbs={[{ href: path, label: title }]} />
+  <section class="section">
+    <div class="container legal">
+      <nav class="legal-nav" aria-label="Legal pages">
+        <a href="/privacy" aria-current={path === '/privacy' ? 'page' : undefined}>Privacy policy</a>
+        <a href="/terms" aria-current={path === '/terms' ? 'page' : undefined}>Terms of use</a>
+        <a href="/cookies" aria-current={path === '/cookies' ? 'page' : undefined}>Cookie policy</a>
+      </nav>
+      <article class="prose legal-body"><slot /></article>
+    </div>
+  </section>
+</Base>
+<style>
+  .legal { display: grid; grid-template-columns: 240px 1fr; gap: 64px; }
+  .legal-nav { display: grid; gap: 4px; align-content: start; position: sticky; top: calc(var(--header-h) + 24px); }
+  .legal-nav a { min-height: 44px; display: flex; align-items: center; padding: 0 16px; border-left: 2px solid var(--line); color: var(--slate); font-weight: 600; font-size: 15px; }
+  .legal-nav a[aria-current='page'] { border-color: var(--navy); color: var(--navy); }
+  .legal-body { max-width: 72ch; color: #262e48; }
+  .legal-body :global(h2:first-child) { margin-top: 0; }
+  @media (max-width: 899px) {
+    .legal { grid-template-columns: 1fr; gap: 32px; }
+    .legal-nav { position: static; }
+  }
+</style>

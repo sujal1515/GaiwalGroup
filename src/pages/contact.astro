@@ -1,0 +1,107 @@
+---
+import Base from '../layouts/Base.astro';
+import PageIntro from '../components/PageIntro.astro';
+import EnquiryForm from '../components/EnquiryForm.astro';
+import Arrow from '../components/Arrow.astro';
+import { site, whatsappLink } from '../data/site';
+import { ventures } from '../data/ventures';
+
+const mapSrc = `https://www.google.com/maps?q=${encodeURIComponent(site.mapQuery)}&output=embed`;
+---
+<Base title="Contact us" description="Contact Gaiwal Group in Mumbai by phone, WhatsApp or email, or send an enquiry to any of our six companies." tone="light">
+  <PageIntro
+    index="06"
+    label="Contact"
+    title="Let’s <em>talk.</em>"
+    lead="Call, WhatsApp or write to us. Every enquiry reaches the Gaiwal Group team and is passed to the right company."
+    meta={[
+      { k: 'Office hours', v: site.hours },
+      { k: 'Reply within', v: '1 working day' },
+    ]}
+  >
+    <div class="ct-quick hero-fade" style="--i:5">
+      <a href={site.phoneHref}><small>Call</small><span>{site.phoneDisplay}</span><i aria-hidden="true"><Arrow /></i></a>
+      <a href={whatsappLink()} target="_blank" rel="noopener"><small>WhatsApp</small><span>Chat with us</span><i aria-hidden="true"><Arrow /></i></a>
+      <a href={`mailto:${site.email}`}><small>Email</small><span>{site.email}</span><i aria-hidden="true"><Arrow /></i></a>
+    </div>
+  </PageIntro>
+
+  <section class="section">
+    <div class="container form-sec">
+      <div class="form-sec-l">
+        <p class="eyebrow" data-reveal>Send an enquiry</p>
+        <h2 class="h2 mt-s" data-reveal style="--d:1">How can we <em>help?</em></h2>
+        <div class="ct-office" data-reveal style="--d:2">
+          <p class="ct-k">Head office</p>
+          <address>{site.address.map((l) => <>{l}<br /></>)}</address>
+          <p class="ct-hours">{site.hours}</p>
+        </div>
+        <div class="ct-map media" data-reveal style="--d:3">
+          <iframe title="Map showing the Gaiwal Group office" src={mapSrc} loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+        </div>
+      </div>
+      <div class="form-panel" data-reveal style="--d:2">
+        <p class="form-panel-head"><strong>General enquiry</strong><span>Fields marked * are required</span></p>
+        <EnquiryForm variant="contact" />
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--paper">
+    <div class="container">
+      <div class="ct-head">
+        <p class="eyebrow" data-reveal>Company emails</p>
+        <h2 class="h2" data-reveal style="--d:1">Write to a <em>company directly.</em></h2>
+      </div>
+      <ul role="list" class="ct-reg">
+        {ventures.map((v, i) => (
+          <li data-reveal style={`--d:${i % 3};--c:${v.accent}`}>
+            <span class="ct-n">{String(i + 1).padStart(2, '0')}</span>
+            <span class="ct-name"><i></i>{v.name}</span>
+            <span class="ct-legal">{v.legal}</span>
+            <a href={`mailto:${v.email}`}>{v.email}<Arrow /></a>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .ct-quick { margin-top: clamp(40px, 5vw, 64px); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  .ct-quick a { display: grid; grid-template-columns: 1fr 44px; grid-template-rows: auto auto; gap: 8px 16px; align-items: end; padding: 28px 28px 28px 0; color: var(--navy); }
+  .ct-quick a + a { padding-left: 28px; border-left: 1px solid var(--line); }
+  .ct-quick small { font-size: 12px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--maroon); }
+  .ct-quick span { grid-column: 1; font-family: var(--serif); font-weight: 600; letter-spacing: -0.01em; font-size: clamp(1.3rem, 2vw, 1.9rem); line-height: 1.1; overflow-wrap: anywhere; }
+  .ct-quick i { grid-column: 2; grid-row: 1 / span 2; width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line); display: grid; place-items: center; transition: background 0.4s, color 0.4s, transform 0.5s var(--ease); }
+  .ct-quick i :global(svg) { width: 16px; }
+  .ct-quick a:hover i { background: var(--navy); color: var(--ivory); transform: rotate(-45deg); }
+
+  .ct-office { margin-top: 32px; padding: 28px; background: var(--maroon); color: var(--ivory); border-radius: 6px; display: grid; gap: 12px; }
+  .ct-k { font-size: 12px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--green); }
+  .ct-office address { font-style: normal; font-family: var(--serif); font-weight: 600; letter-spacing: -0.01em; font-size: clamp(1.3rem, 1.9vw, 1.7rem); line-height: 1.25; }
+  .ct-hours { font-size: 14px; color: rgba(250,250,247, 0.78); }
+  .ct-map { margin-top: 16px; aspect-ratio: 4 / 3; }
+  .ct-map iframe { width: 100%; height: 100%; border: 0; filter: grayscale(0.7) sepia(0.15) contrast(1.05); }
+
+  .ct-head { display: grid; grid-template-columns: 3fr 9fr; gap: 32px; align-items: baseline; margin-bottom: clamp(40px, 5vw, 64px); }
+  .ct-reg { border-top: 1px solid rgba(27,35,70, 0.2); }
+  .ct-reg li { display: grid; grid-template-columns: 56px minmax(0, 3fr) minmax(0, 3fr) minmax(0, 3fr); gap: 24px; align-items: center; padding: 22px 0; border-bottom: 1px solid rgba(27,35,70, 0.2); }
+  .ct-n { font-size: 13px; font-weight: 600; color: var(--slate); font-variant-numeric: tabular-nums; }
+  .ct-name { display: inline-flex; align-items: center; gap: 12px; font-family: var(--serif); font-weight: 600; letter-spacing: -0.01em; font-size: clamp(1.2rem, 1.7vw, 1.5rem); }
+  .ct-name i { width: 8px; height: 8px; border-radius: 50%; background: var(--c); flex: none; }
+  .ct-legal { font-size: 14px; color: var(--slate); }
+  .ct-reg a { justify-self: end; display: inline-flex; align-items: center; gap: 10px; min-height: 44px; font-weight: 600; font-size: 15px; color: var(--navy); overflow-wrap: anywhere; transition: color 0.3s; }
+  .ct-reg a :global(svg) { width: 15px; flex: none; transition: transform 0.4s var(--ease); }
+  .ct-reg a:hover { color: var(--c); }
+  .ct-reg a:hover :global(svg) { transform: translateX(4px); }
+
+  @media (max-width: 899px) {
+    .ct-quick { grid-template-columns: 1fr; }
+    .ct-quick a, .ct-quick a + a { padding: 22px 0; border-left: 0; }
+    .ct-quick a + a { border-top: 1px solid var(--line); }
+    .ct-head { grid-template-columns: 1fr; gap: 12px; }
+    .ct-reg li { grid-template-columns: 32px minmax(0, 1fr); gap: 4px 12px; }
+    .ct-legal, .ct-reg a { grid-column: 2; justify-self: start; }
+  }
+</style>

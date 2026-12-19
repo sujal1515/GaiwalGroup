@@ -1,0 +1,27 @@
+---
+import Base from '../layouts/Base.astro';
+import Arrow from '../components/Arrow.astro';
+---
+<Base title="Page not found" tone="dark">
+  <section class="nf on-dark">
+    <div class="container">
+      <p class="eyebrow">Error 404</p>
+      <h1 class="display mt-s">This plot is <em>still empty.</em></h1>
+      <p class="lead mt-m">The page you were looking for has moved or does not exist.</p>
+      <div class="btn-row mt-l">
+        <a href="/" class="btn btn--green">Back to home <Arrow /></a>
+        <a href="/contact" class="btn btn--ghost-light">Contact us</a>
+      </div>
+    </div>
+  </section>
+</Base>
+<style>
+  .nf {
+    min-height: 100vh; display: flex; align-items: center; color: var(--ivory);
+    background: linear-gradient(rgba(143, 179, 255, 0.08) 1px, transparent 1px) 0 0 / 48px 48px,
+      linear-gradient(90deg, rgba(143, 179, 255, 0.08) 1px, transparent 1px) 0 0 / 48px 48px, var(--midnight);
+    padding-top: var(--header-h);
+  }
+  .nf em { color: var(--green); }
+  .nf .lead { color: rgba(250,250,247, 0.8); }
+</style>

@@ -1,0 +1,208 @@
+---
+import Base from '../../layouts/Base.astro';
+import PageIntro from '../../components/PageIntro.astro';
+import Img from '../../components/Img.astro';
+import Arrow from '../../components/Arrow.astro';
+import { ventures } from '../../data/ventures';
+import { values } from '../../data/people';
+
+// DEMO chapters: replace with the family's real history and dates.
+const chapters = [
+  { k: 'The beginning', t: 'A family practice', d: 'The Gaiwal family began advising neighbours and local societies on land, approvals and construction in Mumbai.' },
+  { k: 'Growing with Mumbai', t: 'From advice to delivery', d: 'As the city rebuilt its older housing stock, the practice took on redevelopment and engineering work of its own.' },
+  { k: 'Six companies', t: 'Specialists under one roof', d: 'Each area of expertise became its own company, so every client gets a dedicated team with the group behind it.' },
+  { k: 'Today', t: 'The next generation', d: 'A new generation of the family now works alongside the founders, carrying the same standards into new projects.' },
+];
+---
+<Base title="About us" description="Gaiwal Group is a family-led Mumbai real estate group. Learn our story, our values and how our six companies work together." tone="light">
+  <PageIntro
+    index="02"
+    label="About"
+    title="A family business, <em>built on trust.</em>"
+    lead="We are a Mumbai family that has spent decades helping societies, landowners and families make the right decisions about property."
+    meta={[
+      { k: 'Based in', v: 'Mumbai' },
+      { k: 'Companies', v: '06' },
+      { k: 'Led by', v: 'The Gaiwal family' },
+    ]}
+    image="skyline2"
+    imageAlt="Mumbai skyline"
+    caption={['Mumbai, Maharashtra', 'Six companies, one family name']}
+  />
+
+  <!-- story: one large statement, then the detail in two columns -->
+  <section class="section ab-story">
+    <div class="container">
+      <p class="eyebrow" data-reveal>Our story</p>
+      <p class="ab-statement mt-m" data-reveal style="--d:1">
+        It started with neighbours asking the family for advice: was this agreement fair, could this building be saved, <em>what would the rules allow?</em>
+      </p>
+      <div class="ab-cols">
+        <p class="muted" data-reveal style="--d:2">The answers turned into a practice, and the practice into a group. Today Gaiwal Group brings together redevelopment, approvals, engineering, audits, brokerage and Vastu, each run as its own company, each with the same family name behind it.</p>
+        <p class="muted" data-reveal style="--d:3">We still work the way we started. We explain things plainly, we put agreements in writing, and we stay involved long after the paperwork is done.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- chapters as an index -->
+  <section class="section section--paper">
+    <div class="container">
+      <div class="ab-head">
+        <p class="eyebrow" data-reveal>How we grew</p>
+        <h2 class="h2" data-reveal style="--d:1">Four chapters, <em>one family.</em></h2>
+      </div>
+      <ol class="ab-chapters" role="list">
+        {chapters.map((c, i) => (
+          <li data-reveal style={`--d:${i}`}>
+            <span class="ab-n">{String(i + 1).padStart(2, '0')}</span>
+            <span class="ab-k">{c.k}</span>
+            <h3 class="ab-t">{c.t}</h3>
+            <p class="muted">{c.d}</p>
+          </li>
+        ))}
+      </ol>
+    </div>
+  </section>
+
+  <!-- the group: a register of the six companies -->
+  <section class="section">
+    <div class="container">
+      <div class="ab-head">
+        <p class="eyebrow" data-reveal>How the group fits together</p>
+        <div>
+          <h2 class="h2" data-reveal style="--d:1">One family, <em>six specialists.</em></h2>
+          <p class="muted mt-s ab-note" data-reveal style="--d:2">Every company has its own legal entity, team and email address. Enquiries reach the group, and the right company picks them up.</p>
+        </div>
+      </div>
+      <ul class="ab-reg" role="list">
+        <li class="ab-reg-parent" data-reveal>
+          <span class="ab-badge ab-badge--group">G</span>
+          <span class="ab-reg-name">Gaiwal Group</span>
+          <span class="ab-reg-what">The family holding the six companies together</span>
+          <span class="ab-reg-legal">Mumbai, Maharashtra</span>
+          <span></span>
+        </li>
+        {ventures.map((v, i) => (
+          <li data-reveal style={`--d:${i % 3};--c:${v.accent}`}>
+            <a href={`/ventures/${v.slug}`}>
+              <span class="ab-badge">{v.initials}</span>
+              <span class="ab-reg-name">{v.name}</span>
+              <span class="ab-reg-what">{v.oneLine}</span>
+              <span class="ab-reg-legal">{v.legal}</span>
+              <span class="ab-go" aria-hidden="true"><Arrow /></span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+
+  <!-- values -->
+  <section class="section section--dark">
+    <div class="container">
+      <div class="ab-head">
+        <p class="eyebrow" data-reveal>What we stand for</p>
+        <h2 class="h2" data-reveal style="--d:1">Four values we <em>work by.</em></h2>
+      </div>
+      <div class="ab-values">
+        {values.map((v, i) => (
+          <div data-reveal style={`--d:${i}`}>
+            <span class="ab-vn">{String(i + 1).padStart(2, '0')}</span>
+            <h3 class="ab-vt">{v.title}</h3>
+            <p class="muted">{v.text}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- onward -->
+  <section class="section">
+    <div class="container ab-next">
+      <a href="/about/leadership" class="ab-link" data-reveal>
+        <div class="media ab-link-media"><Img src="p6" alt="" w={1000} ratio={0.7} sizes="(max-width: 899px) 100vw, 50vw" /></div>
+        <div class="ab-link-row"><span><small>Leadership</small>Meet the directors</span><i aria-hidden="true"><Arrow /></i></div>
+      </a>
+      <a href="/about/people" class="ab-link" data-reveal style="--d:1">
+        <div class="media ab-link-media"><Img src="team" alt="" w={1000} ratio={0.7} sizes="(max-width: 899px) 100vw, 50vw" /></div>
+        <div class="ab-link-row"><span><small>People & partners</small>Our team and partner firms</span><i aria-hidden="true"><Arrow /></i></div>
+      </a>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .ab-statement {
+    font-family: var(--serif); font-weight: 600; letter-spacing: -0.01em; line-height: 1.06; color: var(--navy);
+    font-size: clamp(2rem, 4.4vw, 4rem); max-width: 22ch; text-wrap: balance;
+  }
+  .ab-statement em { color: var(--maroon); }
+  .ab-cols { margin-top: clamp(40px, 5vw, 72px); margin-left: auto; width: min(100%, 760px); display: grid; grid-template-columns: 1fr 1fr; gap: 32px; padding-top: 24px; border-top: 1px solid var(--line); line-height: 1.7; }
+
+  .ab-head { display: grid; grid-template-columns: 3fr 9fr; gap: 32px; align-items: baseline; margin-bottom: clamp(40px, 5vw, 64px); }
+  .ab-note { max-width: 52ch; }
+
+  .ab-chapters { border-top: 1px solid rgba(27,35,70, 0.2); }
+  .ab-chapters li {
+    display: grid; grid-template-columns: 3fr 3fr 6fr; grid-template-areas: 'n t d' 'k t d'; gap: 4px 32px;
+    padding: 32px 0; border-bottom: 1px solid rgba(27,35,70, 0.2); align-items: start;
+  }
+  .ab-n { grid-area: n; font-size: 13px; font-weight: 600; color: var(--maroon); font-variant-numeric: tabular-nums; }
+  .ab-k { grid-area: k; font-size: 13px; color: var(--slate); }
+  .ab-t { grid-area: t; font-family: var(--serif); font-weight: 600; letter-spacing: -0.01em; line-height: 1.02; font-size: clamp(1.6rem, 2.6vw, 2.4rem); }
+  .ab-chapters .muted { grid-area: d; max-width: 46ch; line-height: 1.65; padding-top: 4px; }
+
+  .ab-reg { border-top: 1px solid var(--line); }
+  .ab-reg li > a, .ab-reg-parent {
+    display: grid; grid-template-columns: 56px minmax(0, 3fr) minmax(0, 4fr) minmax(0, 3fr) 44px; gap: 24px; align-items: center;
+    padding: 22px 0; border-bottom: 1px solid var(--line); color: var(--navy);
+  }
+  .ab-reg-parent { background: linear-gradient(90deg, rgba(62,107,31, 0.05), transparent 70%); }
+  .ab-badge { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 700; letter-spacing: 0.02em; color: #fff; background: var(--c); }
+  .ab-badge--group { background: var(--navy); font-size: 15px; }
+  .ab-reg-name { font-family: var(--serif); font-weight: 600; letter-spacing: -0.01em; font-size: clamp(1.2rem, 1.7vw, 1.55rem); line-height: 1.1; transition: color 0.3s; }
+  .ab-reg-what { font-size: 15px; color: var(--slate); line-height: 1.5; }
+  .ab-reg-legal { font-size: 13px; color: var(--slate); }
+  .ab-go { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line); display: grid; place-items: center; transition: background 0.4s, color 0.4s, border-color 0.4s, transform 0.5s var(--ease); }
+  .ab-go :global(svg) { width: 16px; }
+  .ab-reg a:hover .ab-reg-name { color: var(--c); }
+  .ab-reg a:hover .ab-go, .ab-reg a:focus-visible .ab-go { background: var(--c); border-color: var(--c); color: #fff; transform: translateX(4px); }
+
+  .ab-values { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--line-light); }
+  .ab-values > div { padding: 32px 28px 8px 0; display: grid; gap: 14px; align-content: start; }
+  .ab-values > div + div { padding-left: 28px; border-left: 1px solid var(--line-light); }
+  .ab-vn { font-size: 13px; font-weight: 600; color: var(--green); font-variant-numeric: tabular-nums; }
+  .ab-vt { font-family: var(--serif); font-weight: 600; letter-spacing: -0.01em; font-size: clamp(1.4rem, 2vw, 1.8rem); line-height: 1.1; }
+
+  .ab-next { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; }
+  .ab-link { display: block; color: var(--navy); }
+  .ab-link-media { aspect-ratio: 16 / 11; }
+  .ab-link-media :global(img) { transition: transform 1.4s var(--ease); }
+  .ab-link:hover .ab-link-media :global(img) { transform: scale(1.04); }
+  .ab-link-row { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 18px 0; border-bottom: 1px solid var(--line); }
+  .ab-link-row span { display: grid; gap: 6px; font-family: var(--serif); font-weight: 600; letter-spacing: -0.01em; font-size: clamp(1.4rem, 2vw, 1.9rem); line-height: 1.1; }
+  .ab-link-row small { font-size: 12px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--maroon); }
+  .ab-link-row i { width: 48px; height: 48px; border-radius: 50%; border: 1px solid var(--line); display: grid; place-items: center; flex: none; transition: background 0.4s, color 0.4s, transform 0.5s var(--ease); }
+  .ab-link-row i :global(svg) { width: 18px; }
+  .ab-link:hover .ab-link-row i { background: var(--navy); color: var(--ivory); transform: translateX(4px); }
+
+  @media (max-width: 1100px) {
+    .ab-reg li > a, .ab-reg-parent { grid-template-columns: 56px minmax(0, 1fr) 44px; }
+    .ab-reg-what, .ab-reg-legal { grid-column: 2; }
+    .ab-reg-parent > span:last-child { display: none; }
+    .ab-go { grid-column: 3; grid-row: 1; }
+    .ab-values { grid-template-columns: 1fr 1fr; }
+    .ab-values > div:nth-child(3) { padding-left: 0; border-left: 0; }
+    .ab-values > div:nth-child(n + 3) { border-top: 1px solid var(--line-light); margin-top: 24px; }
+  }
+  @media (max-width: 899px) {
+    .ab-cols { grid-template-columns: 1fr; gap: 16px; }
+    .ab-head { grid-template-columns: 1fr; gap: 12px; }
+    .ab-chapters li { grid-template-columns: 1fr; grid-template-areas: 'n' 't' 'k' 'd'; gap: 8px; padding: 28px 0; }
+    .ab-reg li > a, .ab-reg-parent { grid-template-columns: 48px minmax(0, 1fr) 40px; gap: 4px 14px; padding: 20px 0; }
+    .ab-reg-what, .ab-reg-legal { font-size: 13px; }
+    .ab-values { grid-template-columns: 1fr; }
+    .ab-values > div, .ab-values > div + div, .ab-values > div:nth-child(3) { padding: 24px 0; border-left: 0; border-top: 1px solid var(--line-light); margin-top: 0; }
+    .ab-next { grid-template-columns: 1fr; }
+  }
+</style>

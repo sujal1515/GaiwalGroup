@@ -1,0 +1,457 @@
+---
+// The home page story: a pinned 3D scene, one day on Mumbai's bay at the sea link, played as you scroll.
+import Arrow from './Arrow.astro';
+import { site } from '../data/site';
+import { getVenture } from '../data/ventures';
+
+type Chapter = {
+  label: string;
+  time: string;
+  when: string;
+  title: string;
+  text: string;
+  ventures?: string[];
+};
+
+const chapters: Chapter[] = [
+  {
+    label: 'Morning',
+    time: '07:10',
+    when: 'Bandra headland',
+    title: 'Mumbai is built on the water’s edge. <em>So is our story.</em>',
+    text: 'Seven islands, joined by people who refused to stop building. Follow the sea link across the bay to see how the six Gaiwal companies carry a project from the first survey to the keys.',
+  },
+  {
+    label: 'The ground',
+    time: '09:05',
+    when: 'At the waterline',
+    title: 'Every project begins with the ground, <em>and the people on it.</em>',
+    text: 'Gaiwal Associates reads every site before a line is drawn and sets each plan to the cardinal directions. GAJ Infra sits with every member of a housing society, from consent to agreements.',
+    ventures: ['gaiwal-associates', 'gaj-infra'],
+  },
+  {
+    label: 'The engineering',
+    time: '12:10',
+    when: 'Pylon, 156 m',
+    title: 'Every cable checked. <em>Every load accounted for.</em>',
+    text: 'Vaishnavi Enterprises engineers the structure from the first sketch. Sucheta Commercial estimates, supervises and audits it, so what is built matches what was designed.',
+    ventures: ['vaishnavi-enterprises', 'sucheta-commercial'],
+  },
+  {
+    label: 'Across the bay',
+    time: '14:40',
+    when: 'Bridge to the city',
+    title: 'Approved, delivered <em>and made home.</em>',
+    text: 'Somtil carries the drawings through every approval, NOC and certificate. Nripesh Ventures finds each family the right home, then shapes the interiors so it feels like theirs from the first night.',
+    ventures: ['somtil', 'nripesh-ventures'],
+  },
+  {
+    label: 'The city',
+    time: '17:20',
+    when: 'Worli sea face',
+    title: 'Six companies. One family. <em>Every step of the way.</em>',
+    text: 'Most property journeys need five different firms. Ours already work together, under one name you can hold to account.',
+  },
+];
+
+const sides = ['left', 'right', 'left', 'right', 'center'];
+const total = String(chapters.length - 1).padStart(2, '0');
+---
+<section class="story" id="story" data-story data-side="left" style={`--n:${chapters.length}`} aria-label="The Gaiwal story">
+  <div class="story-stage">
+    <div class="story-poster" aria-hidden="true"></div>
+    <canvas class="story-canvas" aria-hidden="true"></canvas>
+    <div class="story-shade shade-left" aria-hidden="true"></div>
+    <div class="story-shade shade-right" aria-hidden="true"></div>
+    <div class="story-shade shade-center" aria-hidden="true"></div>
+    <div class="story-frame" aria-hidden="true"></div>
+
+    <div class="story-chapters container on-dark">
+      {chapters.map((c, i) => (
+        <article class:list={['chap', `chap--${sides[i]}`, i === 0 && 'is-active']} data-chap={i} data-side={sides[i]} data-time={c.time}>
+          {(
+            <>
+              <h2 class="chap-title chap-title--h2">
+                <span class="chap-mask"><span set:html={c.title} /></span>
+              </h2>
+              <p class="chap-text">{c.text}</p>
+              {c.ventures ? (
+                <ul class="chap-ventures" aria-label="Led by">
+                  {c.ventures.map((slug) => {
+                    const v = getVenture(slug);
+                    return (
+                      <li>
+                        <a href={`/ventures/${v.slug}`} style={`--vc:${v.accent}`}>
+                          <span class="cv-led">Led by</span>
+                          <span class="cv-name">{v.name}</span>
+                          <Arrow />
+                        </a>
+                      </li>
+                    );
+                  })}
+                </ul>
+              ) : i === chapters.length - 1 ? (
+                <div class="btn-row chap-cta">
+                  <a class="btn btn--green" href="#ventures">Meet the six ventures <Arrow dir="down" /></a>
+                  <a class="btn btn--ghost-light" href="/contact">Start a conversation</a>
+                </div>
+              ) : null}
+            </>
+          )}
+        </article>
+      ))}
+    </div>
+
+    <div class="story-hud on-dark" aria-hidden="true">
+      <p class="story-scroll"><span class="scroll-line"></span>Scroll to explore</p>
+    </div>
+
+
+  </div>
+</section>
+
+<script>
+  const root = document.querySelector<HTMLElement>('[data-story]');
+  if (root) {
+    const chaps = [...root.querySelectorAll<HTMLElement>('[data-chap]')];
+    const N = chaps.length;
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const conn = (navigator as any).connection;
+    const saveData = !!conn?.saveData || /2g/.test(conn?.effectiveType || '');
+    // a cheap capability check; creating a real context here would cost hundreds of ms on slow devices
+    const webgl = 'WebGL2RenderingContext' in window;
+    const live = !reduced && !saveData && webgl;
+    if (!live) root.classList.add('is-static');
+
+    let story: { setProgress(p: number): void; setPointer(x: number, y: number): void; setActive(on: boolean): void; jump?(p: number): void } | null = null;
+    let p = 0;
+    let cur = 0;
+
+    const progress = () => {
+      const r = root.getBoundingClientRect();
+      const total = r.height - window.innerHeight;
+      return total > 0 ? Math.min(1, Math.max(0, -r.top / total)) : 0;
+    };
+
+    const update = () => {
+      p = progress();
+      story?.setProgress(p);
+      const i = Math.min(N - 1, Math.floor(p * N + 0.0001));
+      if (i !== cur) {
+        chaps[cur]?.classList.remove('is-active');
+        chaps[i].classList.add('is-active');
+        root.dataset.side = chaps[i].dataset.side || 'left';
+        cur = i;
+      }
+      root.classList.toggle('is-started', p > 0.01);
+    };
+    window.addEventListener('scroll', update, { passive: true });
+    window.addEventListener('resize', update);
+    update();
+
+
+    if (live) {
+      const canvas = root.querySelector<HTMLCanvasElement>('.story-canvas')!;
+      const start = () =>
+        import('../scripts/story/engine').then(async (m) => {
+          story = await m.initStory(canvas, {
+            mobile: window.innerWidth < 900 || matchMedia('(pointer: coarse)').matches,
+            onReady: () => root.classList.add('is-3d'),
+          });
+          story.jump?.(progress());
+          new IntersectionObserver(([e]) => story?.setActive(e.isIntersecting && e.intersectionRatio > 0)).observe(root);
+          window.addEventListener(
+            'pointermove',
+            (e) => story?.setPointer((e.clientX / window.innerWidth) * 2 - 1, (e.clientY / window.innerHeight) * 2 - 1),
+            { passive: true },
+          );
+        }).catch(() => {}); // no WebGL after all: the rendered poster stays
+      // build the city once the visitor heads toward it (the rendered poster shows until then)
+      let started = false;
+      const io = new IntersectionObserver(
+        ([e]) => {
+          if (!e.isIntersecting || started) return;
+          started = true;
+          io.disconnect();
+          'requestIdleCallback' in window ? (window as any).requestIdleCallback(start, { timeout: 600 }) : setTimeout(start, 60);
+        },
+        { rootMargin: '0px 0px -25% 0px' },
+      );
+      const arm = () => io.observe(root);
+      if (document.readyState === 'complete') arm();
+      else window.addEventListener('load', arm, { once: true });
+    }
+  }
+</script>
+
+<style>
+  .story {
+    position: relative;
+    height: calc(var(--n) * 100svh);
+    background: #0b1430;
+  }
+  .story-stage {
+    position: sticky;
+    top: 0;
+    height: 100svh;
+    overflow: hidden;
+  }
+  .story-canvas,
+  .story-poster,
+  .story-shade {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .story-canvas {
+    display: block;
+    opacity: 0;
+    transition: opacity 1.6s var(--ease);
+  }
+  .story.is-3d .story-canvas { opacity: 1; }
+  .story-poster {
+    background:
+      radial-gradient(120% 70% at 75% 72%, rgba(255, 170, 110, 0.55), transparent 60%),
+      linear-gradient(180deg, #1a2550 0%, #6f6a8a 42%, #d9a088 66%, #2a3350 67%, #0b1430 100%);
+    background-size: cover;
+    background-position: center;
+    transition: opacity 1.6s var(--ease);
+  }
+  .story-poster::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: url('/story-poster.webp') center / cover no-repeat;
+  }
+  .story.is-3d .story-poster { opacity: 0; }
+  .story-shade {
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 1.4s var(--ease);
+  }
+  .shade-left {
+    background:
+      linear-gradient(90deg, rgba(6, 9, 20, 0.78) 0%, rgba(6, 9, 20, 0.42) 34%, transparent 58%),
+      linear-gradient(0deg, rgba(6, 9, 20, 0.5) 0%, transparent 26%),
+      linear-gradient(180deg, rgba(6, 9, 20, 0.5) 0%, transparent 16%);
+  }
+  .shade-right {
+    background:
+      linear-gradient(270deg, rgba(6, 9, 20, 0.78) 0%, rgba(6, 9, 20, 0.42) 34%, transparent 58%),
+      linear-gradient(0deg, rgba(6, 9, 20, 0.5) 0%, transparent 26%),
+      linear-gradient(180deg, rgba(6, 9, 20, 0.5) 0%, transparent 16%);
+  }
+  .shade-center {
+    background:
+      linear-gradient(0deg, rgba(6, 9, 20, 0.86) 0%, rgba(6, 9, 20, 0.4) 40%, transparent 66%),
+      linear-gradient(180deg, rgba(6, 9, 20, 0.5) 0%, transparent 16%);
+  }
+  .story[data-side='left'] .shade-left,
+  .story[data-side='right'] .shade-right,
+  .story[data-side='center'] .shade-center { opacity: 1; }
+  /* a hairline inset frame, like a viewfinder */
+  .story-frame {
+    position: absolute;
+    inset: calc(var(--header-h, 84px) + 8px) calc(var(--gutter, 64px) - 24px) 92px;
+    border: 1px solid rgba(250,250,247, 0.1);
+    pointer-events: none;
+  }
+
+  /* ---------- chapters ---------- */
+  .story-chapters {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+  .chap {
+    position: absolute;
+    top: 50%;
+    width: min(520px, calc(100% - 2 * var(--gutter, 64px)));
+    transform: translateY(-44%);
+    pointer-events: none;
+    visibility: hidden;
+    transition: visibility 0s linear 0.8s;
+  }
+  .chap--left { left: calc(var(--gutter, 64px) + 12px); }
+  .chap--right { right: calc(var(--gutter, 64px) + 12px); }
+  .chap--center {
+    top: auto;
+    bottom: 150px;
+    left: 50%;
+    width: min(820px, calc(100% - 2 * var(--gutter, 64px)));
+    transform: translateX(-50%);
+    text-align: center;
+  }
+  .chap.is-active {
+    pointer-events: auto;
+    visibility: visible;
+    transition: none;
+  }
+  .chap--intro { width: min(720px, calc(100% - 2 * var(--gutter, 64px))); }
+  .chap-title {
+    margin-top: 22px;
+    color: var(--ivory);
+  }
+  .chap-title--h2 {
+    font-family: var(--serif); font-weight: 600; letter-spacing: -0.01em;
+    font-weight: 400;
+    font-size: clamp(34px, 3.7vw, 56px);
+    line-height: 1.08;
+    letter-spacing: -0.02em;
+  }
+  .chap--center .chap-title--h2 { font-size: clamp(36px, 4.4vw, 66px); }
+  .chap-title :global(em) { color: var(--green); font-style: normal; }
+  .chap-text {
+    margin-top: 22px;
+    color: rgba(250,250,247, 0.8);
+    max-width: 44ch;
+    font-size: 17px;
+    font-weight: 300;
+    line-height: 1.75;
+  }
+  .chap--center .chap-text { margin-inline: auto; max-width: 56ch; }
+  .chap--intro .chap-text { font-size: clamp(17px, 1.3vw, 19px); max-width: 50ch; }
+  .chap .btn-row { margin-top: 34px; }
+  .chap--center .btn-row { justify-content: center; }
+  .chap-ventures {
+    list-style: none;
+    margin: 30px 0 0;
+    padding: 0;
+    max-width: 400px;
+    border-top: 1px solid rgba(250,250,247, 0.18);
+  }
+  .chap-ventures li { border-bottom: 1px solid rgba(250,250,247, 0.18); }
+  .chap-ventures a {
+    display: flex;
+    align-items: baseline;
+    gap: 16px;
+    min-height: 54px;
+    padding: 16px 2px 14px;
+    color: var(--ivory);
+    transition: color 0.4s var(--ease), padding 0.5s var(--ease);
+  }
+  .cv-led {
+    flex: none;
+    width: 64px;
+    font-size: 10.5px;
+    font-weight: 500;
+    letter-spacing: 0.28em;
+    text-transform: uppercase;
+    color: rgba(250,250,247, 0.5);
+  }
+  .cv-name { font-family: var(--serif); font-weight: 600; letter-spacing: -0.01em; font-size: 21px; line-height: 1.1; flex: 1; }
+  .chap-ventures a:hover { color: var(--green); padding-left: 8px; }
+  .chap-ventures :global(svg) { width: 16px; align-self: center; transition: transform 0.4s var(--ease); }
+  .chap-ventures a:hover :global(svg) { transform: translateX(4px); }
+
+  /* chapter transitions: masked title rise, the rest fades up with a soft blur */
+  .chap:not(.chap--intro) > * {
+    opacity: 0;
+    transform: translateY(22px);
+    filter: blur(6px);
+    transition: opacity 0.6s var(--ease), transform 0.8s var(--ease), filter 0.6s var(--ease);
+  }
+  .chap:not(.chap--intro).is-active > * {
+    opacity: 1;
+    transform: none;
+    filter: none;
+    transition-duration: 1.1s, 1.3s, 1s;
+  }
+  .chap.is-active > :nth-child(2) { transition-delay: 0.1s; }
+  .chap.is-active > :nth-child(3) { transition-delay: 0.22s; }
+  .chap.is-active > :nth-child(4) { transition-delay: 0.34s; }
+  .chap.is-active > :nth-child(5) { transition-delay: 0.44s; }
+  .chap-mask { display: block; overflow: hidden; padding-bottom: 0.1em; }
+  .chap-mask > span { display: block; transform: translateY(105%); transition: transform 1.2s var(--ease) 0.12s; }
+  .chap.is-active .chap-mask > span { transform: none; }
+  .chap--intro { transition: opacity 0.7s var(--ease), filter 0.7s var(--ease), visibility 0s linear 0.7s; }
+  .chap--intro:not(.is-active) { opacity: 0; filter: blur(8px); }
+
+  /* ---------- HUD ---------- */
+  .story-hud {
+    position: absolute;
+    right: var(--gutter, 64px);
+    top: calc(var(--header-h, 84px) + 30px);
+    text-align: right;
+    pointer-events: none;
+  }
+  .story-scroll {
+    position: absolute;
+    left: 50%;
+    bottom: 96px;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 12px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: rgba(250,250,247, 0.7);
+    white-space: nowrap;
+    transition: opacity 0.6s var(--ease);
+  }
+  .story.is-started .story-scroll { opacity: 0; }
+  .scroll-line {
+    width: 44px;
+    height: 1px;
+    background: rgba(250,250,247, 0.35);
+    position: relative;
+    overflow: hidden;
+  }
+  .scroll-line::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--green);
+    animation: scroll-line 2.2s var(--ease) infinite;
+  }
+  @keyframes scroll-line {
+    0% { transform: translateX(-100%); }
+    60%, 100% { transform: translateX(100%); }
+  }
+
+
+  /* ---------- static fallback (reduced motion, no WebGL, Save-Data) ---------- */
+  .story.is-static { height: auto; }
+  .story.is-static .story-stage { position: relative; height: auto; overflow: visible; }
+  .story.is-static .story-poster,
+  .story.is-static .story-shade { position: absolute; }
+  .story.is-static .story-frame,
+  .story.is-static .story-canvas,
+  .story.is-static .story-hud { display: none; }
+  .story.is-static .story-chapters { position: relative; padding: calc(var(--header-h) + 60px) 0 80px; }
+  .story.is-static .chap {
+    position: relative;
+    inset: auto;
+    transform: none;
+    visibility: visible;
+    pointer-events: auto;
+    margin: 0 0 96px;
+    left: auto;
+  }
+  .story.is-static .chap > *,
+  .story.is-static .chap-mask > span { opacity: 1 !important; transform: none !important; filter: none !important; }
+  .story.is-static .shade-left { opacity: 1; }
+  .story.is-static .chap--center { text-align: left; }
+
+  @media (max-width: 899px) {
+    .story-shade { opacity: 0 !important; }
+    .shade-center { opacity: 1 !important; }
+    .story-frame { display: none; }
+    .chap,
+    .chap--left,
+    .chap--right,
+    .chap--center { left: 20px; right: auto; width: calc(100% - 40px); top: auto; bottom: 64px; transform: none; text-align: left; }
+    .chap--center .btn-row { justify-content: flex-start; }
+    .chap-title--h2,
+    .chap--center .chap-title--h2 { font-size: clamp(29px, 8vw, 38px); }
+    .chap-text { font-size: 15.5px; margin-top: 14px; }
+    .chap-ventures { margin-top: 18px; }
+    .chap-ventures a { min-height: 48px; padding: 12px 2px 10px; }
+    .cv-name { font-size: 19px; }
+    .story-hud { left: 20px; right: 20px; top: calc(var(--header-h) + 12px); bottom: auto; text-align: left; }
+    .story-scroll { display: none; }
+    .chap--intro .btn-row { margin-top: 22px; }
+  }
+</style>

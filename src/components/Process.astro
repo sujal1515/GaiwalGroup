@@ -1,0 +1,112 @@
+---
+interface Props {
+  steps: { title: string; text: string }[];
+  eyebrow?: string;
+  title?: string;
+  lead?: string;
+  accent?: string;
+  bg?: string;
+}
+const {
+  steps,
+  eyebrow = 'How we work',
+  title = 'One clear path, <em>start to finish</em>',
+  lead = 'Every engagement follows the same steps, so you always know where things stand and what comes next.',
+  accent = 'var(--green)',
+  bg = 'var(--navy)',
+} = Astro.props;
+const pad = (n: number) => String(n + 1).padStart(2, '0');
+---
+<section class="process" data-stepper style={`--pc:${accent};--pbg:${bg}`}>
+  <div class="process-pin" data-step-pin>
+    <div class="container process-grid">
+      <div class="process-head">
+        <p class="eyebrow">{eyebrow}</p>
+        <h2 class="h2 mt-s" set:html={title} />
+        <p class="muted mt-m process-lead">{lead}</p>
+      </div>
+
+      <div class="process-stage">
+        <div class="process-tabs" role="tablist" aria-label="Process steps" style={`--n:${steps.length}`}>
+          {steps.map((s, i) => (
+            <button role="tab" class="ptab" data-step-tab aria-selected={i === 0 ? 'true' : 'false'}>
+              <span class="ptab-n">{pad(i)}</span>
+              <span class="ptab-t">{s.title}</span>
+            </button>
+          ))}
+        </div>
+        <div class="process-bar"><span data-step-bar></span></div>
+
+        <div class="process-track" data-step-track>
+          {steps.map((s, i) => (
+            <article class="pstep" data-step>
+              <span class="pstep-n" aria-hidden="true" data-n={pad(i)}></span>
+              <div>
+                <p class="pstep-k">Step {i + 1} of {steps.length}</p>
+                <h3 class="h3">{s.title}</h3>
+                <p class="pstep-t">{s.text}</p>
+              </div>
+            </article>
+          ))}
+        </div>
+        <p class="process-swipe">Swipe to see each step</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .process { background: var(--pbg); color: var(--ivory); overflow: hidden; }
+  .process .eyebrow, .process :global(em) { color: var(--pc); }
+  .process .muted { color: rgba(250,250,247, 0.7); }
+  .process-pin { min-height: 100vh; display: flex; align-items: center; padding-block: 120px; }
+  .process-grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 64px; align-items: center; }
+  .process-lead { max-width: 40ch; }
+  .process-tabs { display: grid; grid-template-columns: repeat(var(--n, 5), 1fr); grid-auto-flow: column; gap: 8px; }
+  .ptab {
+    text-align: left; display: grid; gap: 6px; padding: 12px 0; min-height: 44px;
+    color: rgba(250,250,247, 0.66); transition: color 0.4s;
+  }
+  .ptab:hover, .ptab.is-active, .ptab.is-done { color: var(--ivory); }
+  .ptab-n { font-size: 12px; font-weight: 600; letter-spacing: 0.14em; }
+  .ptab.is-active .ptab-n { color: var(--pc); }
+  .ptab-t { font-size: 14px; font-weight: 600; line-height: 1.3; }
+  .process-bar { height: 2px; background: rgba(250,250,247, 0.14); margin-top: 8px; }
+  .process-bar span { display: block; height: 100%; background: var(--pc); transform-origin: left; transform: scaleX(0.2); transition: transform 0.8s var(--ease); }
+  .process-track { display: grid; margin-top: 56px; min-height: 260px; }
+  .pstep {
+    grid-area: 1 / 1; display: grid; grid-template-columns: auto 1fr; gap: 40px; align-items: start;
+    opacity: 0; transform: translateY(30px); transition: opacity 0.7s var(--ease), transform 0.9s var(--ease); pointer-events: none;
+    background: var(--pbg);
+  }
+  .pstep.is-active { opacity: 1; transform: none; pointer-events: auto; }
+  .pstep-n {
+    font-family: var(--serif); font-weight: 600; letter-spacing: -0.01em; font-size: clamp(120px, 14vw, 200px); line-height: 0.8;
+    color: transparent; -webkit-text-stroke: 1px var(--pc);
+  }
+  .pstep-n::before { content: attr(data-n); }
+  .pstep-k { font-size: 12px; letter-spacing: 0.18em; text-transform: uppercase; color: rgba(250,250,247, 0.7); font-weight: 600; margin-bottom: 12px; }
+  .pstep .h3 { font-size: clamp(2rem, 3vw, 2.8rem); }
+  .pstep-t { margin-top: 16px; font-size: 18px; color: rgba(250,250,247, 0.78); max-width: 38ch; }
+  .process-swipe { display: none; }
+
+  @media (max-width: 899px) {
+    .process-pin { min-height: 0; padding-block: 88px; }
+    .process-grid { grid-template-columns: minmax(0, 1fr); gap: 40px; }
+    .process-tabs { display: flex; overflow-x: auto; scrollbar-width: none; gap: 20px; }
+    .ptab { flex: none; }
+    .ptab-t { display: none; }
+    .process-track {
+      display: flex; overflow-x: auto; scroll-snap-type: x mandatory; gap: 14px; margin-top: 28px;
+      margin-inline: calc(var(--gutter) * -1); padding-inline: var(--gutter); scrollbar-width: none; min-height: 0;
+    }
+    .process-track::-webkit-scrollbar { display: none; }
+    .pstep {
+      flex: 0 0 86%; scroll-snap-align: center; opacity: 1; transform: none; pointer-events: auto;
+      grid-template-columns: 1fr; gap: 16px; padding: 28px; border: 1px solid var(--line-light); border-radius: 6px;
+      background: color-mix(in srgb, var(--pbg) 94%, white);
+    }
+    .pstep-n { font-size: 72px; }
+    .process-swipe { display: block; font-size: 13px; color: rgba(250,250,247, 0.55); margin-top: 16px; }
+  }
+</style>

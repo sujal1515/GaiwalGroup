@@ -1,0 +1,270 @@
+---
+// A slim bar: wordmark left; a "Contact us" pill and a round menu key right. Every link lives in the
+// full-screen menu the key opens.
+import Logo from './Logo.astro';
+import { ventures } from '../data/ventures';
+import { site, whatsappLink } from '../data/site';
+
+const path = Astro.url.pathname.replace(/\/$/, '') || '/';
+const is = (p: string) => (p === '/' ? path === '/' : path.startsWith(p));
+const links = [
+  { href: '/', label: 'Home' },
+  { href: '/about', label: 'About' },
+  { href: '/projects', label: 'Projects' },
+  { href: '/partner', label: 'Partner with us' },
+  { href: '/careers', label: 'Careers' },
+  { href: '/contact', label: 'Contact' },
+];
+const more = [
+  { href: '/about/leadership', label: 'Leadership' },
+  { href: '/about/people', label: 'People & partners' },
+];
+---
+<header class="site-header" data-header>
+  <div class="bar">
+    <a class="logo" href="/" aria-label="Gaiwal Group — home"><Logo /></a>
+    <div class="bar-end">
+      <a class="pill" href="/contact">Contact us</a>
+      <button class="key" aria-expanded="false" aria-controls="site-menu" aria-label="Open menu" data-menu-toggle>
+        <span></span><span></span>
+      </button>
+    </div>
+  </div>
+
+  <div class="menu" id="site-menu" data-mobile-menu aria-hidden="true">
+    <div class="menu-inner">
+      <nav class="menu-main" aria-label="Main">
+        <ul role="list">
+          {links.map((l, i) => (
+            <li style={`--i:${i}`}>
+              <a href={l.href} class:list={[{ 'is-current': is(l.href) && (l.href !== '/' || path === '/') }]}>
+                <small>{String(i + 1).padStart(2, '0')}</small><span>{l.label}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+
+      <div class="menu-side">
+        <div class="menu-col" style="--i:2">
+          <p class="menu-k">Our companies</p>
+          <ul role="list" class="menu-ventures">
+            {ventures.map((v) => (
+              <li><a href={`/ventures/${v.slug}`}><i style={`background:${v.accent}`}></i>{v.name}</a></li>
+            ))}
+          </ul>
+        </div>
+        <div class="menu-col" style="--i:3">
+          <p class="menu-k">The group</p>
+          <ul role="list" class="menu-ventures">
+            {more.map((m) => <li><a href={m.href}>{m.label}</a></li>)}
+          </ul>
+        </div>
+        <div class="menu-col menu-contact" style="--i:4">
+          <p class="menu-k">Talk to us</p>
+          <a href={site.phoneHref}>{site.phoneDisplay}</a>
+          <a href={`mailto:${site.email}`}>{site.email}</a>
+          <a href={whatsappLink()} target="_blank" rel="noopener">WhatsApp</a>
+          <p class="menu-addr">{site.address.join(', ')}</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<style>
+  .site-header {
+    position: fixed;
+    inset: 0 0 auto 0;
+    z-index: 100;
+    color: var(--header-fg, var(--navy));
+    --bar-bg: transparent;
+    --bar-line: transparent;
+    --pill-bg: var(--maroon);
+    --pill-fg: var(--ivory);
+    transition: transform 0.7s var(--ease), color 0.4s var(--ease);
+  }
+  :global(body[data-tone='dark']) .site-header {
+    --header-fg: var(--ivory);
+    --pill-bg: var(--ivory);
+    --pill-fg: var(--maroon);
+    --logo-accent: var(--green);
+  }
+  :global(body) .site-header.is-scrolled,
+  :global(body) .site-header.menu-open {
+    --header-fg: var(--navy);
+    --pill-bg: var(--maroon);
+    --pill-fg: var(--ivory);
+    --logo-accent: var(--deep-green);
+  }
+  :global(body) .site-header.is-scrolled {
+    --bar-bg: rgba(240,242,236, 0.86);
+    --bar-line: rgba(27,35,70, 0.09);
+  }
+  .site-header.is-hidden { transform: translateY(-100%); }
+
+  .bar {
+    position: relative;
+    z-index: 2;
+    height: var(--header-h);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 clamp(18px, 2vw, 28px);
+    background: var(--bar-bg);
+    border-bottom: 1px solid var(--bar-line);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    transition: background 0.4s var(--ease), border-color 0.4s var(--ease);
+  }
+  .site-header:not(.is-scrolled) .bar { backdrop-filter: none; -webkit-backdrop-filter: none; }
+  .site-header.menu-open .bar { background: transparent; border-color: transparent; backdrop-filter: none; }
+  .logo { display: inline-flex; color: inherit; padding: 6px 0; }
+  .bar-end { display: flex; align-items: center; gap: 8px; }
+
+  .pill {
+    height: 46px;
+    display: inline-flex;
+    align-items: center;
+    padding: 0 22px;
+    border-radius: 999px;
+    background: var(--pill-bg);
+    color: var(--pill-fg);
+    font-size: 16px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    transition: background 0.4s var(--ease), color 0.4s var(--ease), transform 0.4s var(--ease);
+  }
+  .pill:hover { transform: translateY(-1px); }
+
+  .key {
+    position: relative;
+    width: 48px;
+    height: 46px;
+    border-radius: 999px;
+    border: 1.5px solid currentColor;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+    transition: background 0.3s var(--ease);
+  }
+  .key:hover { background: color-mix(in srgb, currentColor 8%, transparent); }
+  .key span {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 20px;
+    height: 1.5px;
+    margin-left: -10px;
+    background: currentColor;
+    border-radius: 2px;
+    transition: transform 0.5s var(--ease);
+  }
+  .key span:first-child { transform: translateY(-3.5px); }
+  .key span:last-child { transform: translateY(3.5px); }
+  .key[aria-expanded='true'] span:first-child { transform: rotate(45deg); }
+  .key[aria-expanded='true'] span:last-child { transform: rotate(-45deg); }
+
+  /* ---------- full-screen menu ---------- */
+  .menu {
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+    background: #eceee8;
+    color: var(--navy);
+    clip-path: inset(0 0 100% 0);
+    visibility: hidden;
+    transition: clip-path 0.8s var(--ease), visibility 0s linear 0.8s;
+    overflow-y: auto;
+  }
+  .menu.is-open {
+    clip-path: inset(0 0 0 0);
+    visibility: visible;
+    transition: clip-path 0.8s var(--ease), visibility 0s;
+  }
+  .menu-inner {
+    min-height: 100%;
+    display: grid;
+    grid-template-columns: 1.25fr 1fr;
+    gap: 48px;
+    align-items: end;
+    padding: calc(var(--header-h) + 40px) clamp(18px, 2vw, 28px) clamp(28px, 4vw, 48px);
+  }
+  .menu-main ul { display: grid; gap: 0; }
+  .menu-main li { overflow: hidden; border-bottom: 1px solid rgba(27,35,70, 0.1); }
+  .menu-main a {
+    display: flex;
+    align-items: baseline;
+    gap: 18px;
+    padding: 6px 0 8px;
+    font-size: clamp(2.4rem, 5.6vw, 5.4rem);
+    font-family: var(--serif);
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    line-height: 1;
+    transform: translateY(105%);
+    transition: transform 0.9s var(--ease), color 0.3s;
+  }
+  .menu-main small {
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    color: var(--slate);
+    min-width: 22px;
+  }
+  .menu-main a span { transition: transform 0.5s var(--ease); }
+  .menu-main a:hover span,
+  .menu-main a:focus-visible span { transform: translateX(12px); }
+  .menu-main a.is-current span { color: var(--deep-green); }
+  .menu.is-open .menu-main a { transform: none; transition-delay: calc(0.18s + var(--i) * 0.05s); }
+
+  .menu-side {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 40px 32px;
+    padding-bottom: 10px;
+  }
+  .menu-col {
+    opacity: 0;
+    transform: translateY(16px);
+    transition: opacity 0.6s var(--ease), transform 0.8s var(--ease);
+  }
+  .menu.is-open .menu-col { opacity: 1; transform: none; transition-delay: calc(0.3s + var(--i) * 0.06s); }
+  .menu-k {
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--slate);
+    margin-bottom: 14px;
+  }
+  .menu-ventures { display: grid; gap: 6px; }
+  .menu-ventures a,
+  .menu-contact a {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 18px;
+    font-weight: 500;
+    letter-spacing: -0.02em;
+  }
+  .menu-ventures a:hover,
+  .menu-contact a:hover { color: var(--deep-green); }
+  .menu-ventures i { width: 8px; height: 8px; border-radius: 50%; }
+  .menu-contact { display: grid; gap: 6px; align-content: start; }
+  .menu-addr { font-size: 14px; color: var(--slate); margin-top: 8px; }
+
+  @media (max-width: 899px) {
+    .pill { height: 42px; padding: 0 16px; font-size: 15px; }
+    .key { width: 44px; height: 42px; }
+    .menu-inner { grid-template-columns: 1fr; align-items: start; gap: 36px; }
+    .menu-main a { font-size: clamp(2.2rem, 10vw, 3.2rem); padding: 4px 0 6px; }
+    .menu-side { grid-template-columns: 1fr; gap: 28px; }
+  }
+  @media (max-width: 380px) {
+    .pill { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .menu, .menu-main a, .menu-col { transition: none; }
+  }
+</style>

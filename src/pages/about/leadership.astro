@@ -1,0 +1,56 @@
+---
+import Base from '../../layouts/Base.astro';
+import PageHero from '../../components/PageHero.astro';
+import Img from '../../components/Img.astro';
+import Arrow from '../../components/Arrow.astro';
+import { leadership } from '../../data/people';
+---
+<Base title="Leadership" description="Meet the directors of Gaiwal Group, the Mumbai family business behind six real estate companies." tone="dark">
+  <PageHero
+    eyebrow="Leadership"
+    title="The family <em>behind the name</em>"
+    lead="Gaiwal Group is led by the family that founded it. Our directors are personally involved in the work we take on."
+    crumbs={[{ href: '/about', label: 'About' }, { href: '/about/leadership', label: 'Leadership' }]}
+  />
+
+  <section class="section">
+    <div class="container leaders">
+      {leadership.map((l, i) => (
+        <article class:list={['leader', { flip: i % 2 === 1 }]}>
+          <div class="leader-photo media" data-reveal="mask" data-parallax>
+            <Img src={l.image} alt={`Portrait of ${l.name}`} w={900} ratio={1.2} sizes="(max-width: 899px) 100vw, 40vw" />
+          </div>
+          <div class="leader-text">
+            <p class="eyebrow" data-reveal>{l.role}</p>
+            <h2 class="h1 mt-s" data-reveal style="--d:1">{l.name}</h2>
+            <p class="lead muted mt-m" data-reveal style="--d:2">{l.bio}</p>
+          </div>
+        </article>
+      ))}
+    </div>
+  </section>
+
+  <section class="section section--dark">
+    <div class="container quote-wrap">
+      <p class="eyebrow" data-reveal>From the directors</p>
+      <blockquote class="quote" data-reveal style="--d:1">
+        “A society hands us the place its families have lived in for decades. The least we owe them is honest advice, a fair agreement and a building that lasts.”
+      </blockquote>
+      <a href="/partner" class="btn btn--green mt-l" data-reveal style="--d:2">Discuss a project with us <Arrow /></a>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .leaders { display: grid; gap: clamp(80px, 10vw, 140px); }
+  .leader { display: grid; grid-template-columns: 5fr 6fr; gap: clamp(32px, 6vw, 96px); align-items: center; }
+  .leader.flip .leader-photo { order: 2; }
+  .leader-photo { aspect-ratio: 5 / 6; }
+  .quote-wrap { max-width: 980px; }
+  .quote { font-family: var(--serif); font-weight: 600; letter-spacing: -0.01em; font-size: clamp(1.9rem, 3.6vw, 3.2rem); line-height: 1.2; font-style: normal; margin-top: 24px; }
+  @media (max-width: 899px) {
+    .leader { grid-template-columns: 1fr; }
+    .leader.flip .leader-photo { order: 0; }
+    .quote-wrap .btn { width: 100%; }
+  }
+</style>

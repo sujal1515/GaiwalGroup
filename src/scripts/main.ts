@@ -1,0 +1,285 @@
+// Site-wide behaviour: reveals, header, menus, counters, tilt, forms, cookies.
+// Smooth scroll, parallax and the pinned stepper live in ./motion and load on desktop only.
+import type { Stepper } from './motion';
+
+const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+const desktop = window.matchMedia('(min-width: 900px)');
+const getLenis = () => (window as any).__lenis as { stop(): void; start(): void; scrollTo(y: number): void } | undefined;
+const steppers: Stepper[] = [];
+
+/* ---------- first-paint intro ---------- */
+requestAnimationFrame(() => document.body.classList.add('is-loaded'));
+
+/* ---------- reveal on scroll ---------- */
+const revealIO = new IntersectionObserver(
+  (entries) => {
+    for (const e of entries) {
+      if (e.isIntersecting) {
+        e.target.classList.add('is-in');
+        revealIO.unobserve(e.target);
+      }
+    }
+  },
+  { rootMargin: '0px 0px -8% 0px', threshold: 0.08 },
+);
+document.querySelectorAll('[data-reveal]').forEach((el) => revealIO.observe(el));
+document.querySelectorAll('[data-split]').forEach((el) => {
+  const io = new IntersectionObserver(([e]) => {
+    if (e.isIntersecting) {
+      el.classList.add('split-ready');
+      io.disconnect();
+    }
+  });
+  io.observe(el);
+});
+
+/* ---------- header ---------- */
+const header = document.querySelector<HTMLElement>('[data-header]');
+let lastY = 0;
+const onScroll = () => {
+  const y = window.scrollY;
+  header?.classList.toggle('is-scrolled', y > 40);
+  const menuOpen = header?.classList.contains('menu-open');
+  header?.classList.toggle('is-hidden', !menuOpen && y > 400 && y > lastY + 2);
+  if (y < lastY - 2) header?.classList.remove('is-hidden');
+  lastY = y;
+};
+window.addEventListener('scroll', onScroll, { passive: true });
+onScroll();
+
+/* desktop dropdowns: hover + click + keyboard */
+const menus = [...document.querySelectorAll<HTMLElement>('[data-menu]')];
+const closeAll = (except?: HTMLElement) => {
+  menus.forEach((m) => {
+    if (m === except) return;
+    m.classList.remove('is-open');
+    m.querySelector('button')?.setAttribute('aria-expanded', 'false');
+  });
+  header?.classList.toggle('is-open-dd', !!except);
+};
+menus.forEach((m) => {
+  const btn = m.querySelector('button')!;
+  let timer: number | undefined;
+  const open = () => {
+    clearTimeout(timer);
+    closeAll(m);
+    m.classList.add('is-open');
+    btn.setAttribute('aria-expanded', 'true');
+  };
+  const close = () => {
+    timer = window.setTimeout(() => {
+      m.classList.remove('is-open');
+      btn.setAttribute('aria-expanded', 'false');
+      if (!menus.some((x) => x.classList.contains('is-open'))) header?.classList.remove('is-open-dd');
+    }, 140);
+  };
+  if (finePointer) {
+    m.addEventListener('mouseenter', open);
+    m.addEventListener('mouseleave', close);
+  }
+  btn.addEventListener('click', () => (m.classList.contains('is-open') ? close() : open()));
+  m.addEventListener('focusout', (e) => {
+    if (!m.contains(e.relatedTarget as Node)) close();
+  });
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    closeAll();
+    setMobile(false);
+  }
+});
+
+/* mobile menu */
+const toggle = document.querySelector<HTMLButtonElement>('[data-menu-toggle]');
+const mobile = document.querySelector<HTMLElement>('[data-mobile-menu]');
+function setMobile(open: boolean) {
+  if (!toggle || !mobile) return;
+  toggle.setAttribute('aria-expanded', String(open));
+  toggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+  mobile.classList.toggle('is-open', open);
+  mobile.setAttribute('aria-hidden', String(!open));
+  header?.classList.toggle('menu-open', open);
+  document.documentElement.style.overflow = open ? 'hidden' : '';
+  open ? getLenis()?.stop() : getLenis()?.start();
+}
+toggle?.addEventListener('click', () => setMobile(toggle.getAttribute('aria-expanded') !== 'true'));
+desktop.addEventListener('change', () => setMobile(false));
+
+/* ---------- counters ---------- */
+const countIO = new IntersectionObserver(
+  (entries) => {
+    for (const e of entries) {
+      if (!e.isIntersecting) continue;
+      const el = e.target as HTMLElement;
+      countIO.unobserve(el);
+      const to = parseFloat(el.dataset.count || '0');
+      const dec = parseInt(el.dataset.decimals || '0', 10);
+      if (reduced) {
+        el.textContent = to.toFixed(dec);
+        continue;
+      }
+      const t0 = performance.now();
+      const dur = 2200;
+      const tick = (now: number) => {
+        const p = Math.min(1, (now - t0) / dur);
+        el.textContent = (to * (1 - Math.pow(1 - p, 3))).toFixed(dec);
+        if (p < 1) requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    }
+  },
+  { threshold: 0.6 },
+);
+document.querySelectorAll('[data-count]').forEach((el) => countIO.observe(el));
+
+/* ---------- 3D tilt cards ---------- */
+if (finePointer && !reduced) {
+  document.querySelectorAll<HTMLElement>('[data-tilt]').forEach((card) => {
+    const max = 7;
+    card.addEventListener('pointermove', (e) => {
+      const r = card.getBoundingClientRect();
+      const x = (e.clientX - r.left) / r.width - 0.5;
+      const y = (e.clientY - r.top) / r.height - 0.5;
+      card.style.setProperty('--rx', `${(-y * max).toFixed(2)}deg`);
+      card.style.setProperty('--ry', `${(x * max).toFixed(2)}deg`);
+      card.style.setProperty('--mx', `${((x + 0.5) * 100).toFixed(1)}%`);
+      card.style.setProperty('--my', `${((y + 0.5) * 100).toFixed(1)}%`);
+    });
+    card.addEventListener('pointerleave', () => {
+      card.style.setProperty('--rx', '0deg');
+      card.style.setProperty('--ry', '0deg');
+    });
+  });
+}
+
+/* ---------- process stepper ---------- */
+document.querySelectorAll<HTMLElement>('[data-stepper]').forEach((root) => {
+  const steps = [...root.querySelectorAll<HTMLElement>('[data-step]')];
+  const tabs = [...root.querySelectorAll<HTMLButtonElement>('[data-step-tab]')];
+  const bar = root.querySelector<HTMLElement>('[data-step-bar]');
+  const track = root.querySelector<HTMLElement>('[data-step-track]');
+  const n = steps.length;
+  let current = -1;
+  const set = (i: number) => {
+    if (i === current) return;
+    current = i;
+    steps.forEach((s, k) => s.classList.toggle('is-active', k === i));
+    tabs.forEach((t, k) => {
+      t.classList.toggle('is-active', k === i);
+      t.classList.toggle('is-done', k < i);
+      t.setAttribute('aria-selected', String(k === i));
+    });
+    if (bar) bar.style.transform = `scaleX(${(i + 1) / n})`;
+  };
+  set(0);
+
+  // mobile: swipeable track updates the active dot
+  track?.addEventListener(
+    'scroll',
+    () => {
+      if (desktop.matches) return;
+      const w = track.scrollWidth / n;
+      set(Math.min(n - 1, Math.round(track.scrollLeft / w)));
+    },
+    { passive: true },
+  );
+
+  // desktop: ./motion pins the section and advances steps with scroll, and fills in `range`
+  const stepper: Stepper = { pinEl: root.querySelector<HTMLElement>('[data-step-pin]') || root, n, set };
+  steppers.push(stepper);
+
+  tabs.forEach((t, k) =>
+    t.addEventListener('click', () => {
+      if (!desktop.matches && track) {
+        track.scrollTo({ left: (track.scrollWidth / n) * k, behavior: reduced ? 'auto' : 'smooth' });
+      } else if (stepper.range) {
+        const { start, end } = stepper.range;
+        const y = start + ((end - start) * (k + 0.5)) / n;
+        const lenis = getLenis();
+        lenis ? lenis.scrollTo(y) : window.scrollTo({ top: y });
+      } else set(k);
+    }),
+  );
+});
+
+/* ---------- desktop motion (lazy) ---------- */
+if (!reduced) {
+  let motionLoaded = false;
+  const loadMotion = () => {
+    if (motionLoaded) return;
+    motionLoaded = true;
+    import('./motion').then((m) => m.initMotion(steppers));
+  };
+  if (desktop.matches) loadMotion();
+  else desktop.addEventListener('change', (e) => e.matches && loadMotion());
+}
+
+/* ---------- forms (front-end only; the CMS will receive and email these) ---------- */
+document.querySelectorAll<HTMLFormElement>('form[data-form]').forEach((form) => {
+  const status = form.querySelector<HTMLElement>('.form-status');
+  const showError = (input: HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement, msg: string) => {
+    input.setAttribute('aria-invalid', msg ? 'true' : 'false');
+    const err = form.querySelector<HTMLElement>(`#${input.id}-err`);
+    if (err) err.textContent = msg;
+  };
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    let ok = true;
+    let first: HTMLElement | null = null;
+    form.querySelectorAll<HTMLInputElement>('input, textarea, select').forEach((input) => {
+      if (input.classList.contains('hp-input') || input.type === 'hidden') return;
+      let msg = '';
+      if (input.required && !input.value.trim() && input.type !== 'checkbox') msg = 'This field is required.';
+      else if (input.type === 'checkbox' && input.required && !input.checked) msg = 'Please accept to continue.';
+      else if (input.type === 'email' && input.value && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(input.value)) msg = 'Enter a valid email address.';
+      else if (input.type === 'tel' && input.value && input.value.replace(/\D/g, '').length < 10) msg = 'Enter a valid phone number.';
+      else if (input.type === 'file' && input.files?.[0]) {
+        const f = input.files[0];
+        if (f.size > 5 * 1024 * 1024) msg = 'File must be 5 MB or smaller.';
+        else if (!/\.(pdf|docx?)$/i.test(f.name)) msg = 'Upload a PDF or Word file.';
+      }
+      showError(input, msg);
+      if (msg) {
+        ok = false;
+        first ??= input;
+      }
+    });
+    const hp = form.querySelector<HTMLInputElement>('.hp-input');
+    if (hp && hp.value) return; // bot
+    if (!ok) {
+      (first as HTMLElement | null)?.focus();
+      if (status) {
+        status.className = 'form-status is-err';
+        status.textContent = 'Please check the highlighted fields.';
+      }
+      return;
+    }
+    const btn = form.querySelector<HTMLButtonElement>('button[type="submit"]');
+    btn?.setAttribute('disabled', '');
+    setTimeout(() => {
+      form.reset();
+      btn?.removeAttribute('disabled');
+      if (status) {
+        status.className = 'form-status is-ok';
+        status.textContent = form.dataset.success || 'Thank you. We have received your message and will reply within one working day.';
+        status.focus();
+      }
+    }, 700);
+  });
+});
+
+/* ---------- cookie banner ---------- */
+const cookie = document.querySelector<HTMLElement>('[data-cookie]');
+const KEY = 'gg-consent';
+if (cookie) {
+  if (!localStorage.getItem(KEY)) cookie.hidden = false;
+  cookie.querySelectorAll<HTMLButtonElement>('[data-cookie-choice]').forEach((b) =>
+    b.addEventListener('click', () => {
+      localStorage.setItem(KEY, b.dataset.cookieChoice!);
+      cookie.hidden = true;
+      // GA4 loads here only when the choice is "all".
+    }),
+  );
+  document.querySelectorAll('[data-cookie-open]').forEach((b) => b.addEventListener('click', () => (cookie.hidden = false)));
+}

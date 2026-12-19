@@ -1,0 +1,135 @@
+---
+import Base from '../../layouts/Base.astro';
+import PageIntro from '../../components/PageIntro.astro';
+import ProjectCard from '../../components/ProjectCard.astro';
+import Arrow from '../../components/Arrow.astro';
+import { projects } from '../../data/projects';
+import { ventures } from '../../data/ventures';
+
+const statuses = ['Ongoing', 'Completed', 'Upcoming'] as const;
+const usedVentures = ventures.filter((v) => projects.some((p) => p.venture === v.slug));
+const count = (s: string) => projects.filter((p) => p.status === s).length;
+---
+<Base title="Projects" description="Society redevelopment, joint development, approvals and structural work by the Gaiwal Group companies across Mumbai." tone="light">
+  <PageIntro
+    index="03"
+    label="Projects"
+    title="Buildings we have <em>studied, approved and rebuilt.</em>"
+    lead="A selection of work across the group, from redeveloped societies to approvals and structural repairs."
+    meta={[
+      { k: 'Projects shown', v: String(projects.length).padStart(2, '0') },
+      { k: 'Ongoing', v: String(count('Ongoing')).padStart(2, '0') },
+      { k: 'Completed', v: String(count('Completed')).padStart(2, '0') },
+    ]}
+  />
+
+  <section class="pj">
+    <div class="container">
+      <!-- filters: status as text tabs, companies as a second row -->
+      <div class="pj-filters" role="group" aria-label="Filter projects" data-filters>
+        <div class="pj-tabs">
+          <button class="pj-tab is-active" data-filter="all" aria-pressed="true">All<sup>{projects.length}</sup></button>
+          {statuses.map((s) => (
+            <button class="pj-tab" data-filter={`status:${s}`} aria-pressed="false">{s}<sup>{count(s)}</sup></button>
+          ))}
+        </div>
+        <div class="pj-ventures">
+          {usedVentures.map((v) => (
+            <button class="pj-chip" data-filter={`venture:${v.slug}`} aria-pressed="false" style={`--c:${v.accent}`}><i></i>{v.name}</button>
+          ))}
+        </div>
+      </div>
+
+      <h2 class="sr-only">All projects</h2>
+      <ul role="list" class="pj-grid" data-plist>
+        {projects.map((p, i) => (
+          <li data-status={p.status} data-venture={p.venture}><ProjectCard p={p} i={i} n={i + 1} tall={i % 4 === 0 || i % 4 === 3} /></li>
+        ))}
+      </ul>
+      <p class="pj-empty muted" data-empty hidden>No projects match this filter yet.</p>
+    </div>
+  </section>
+
+  <section class="pj-cta">
+    <div class="container pj-cta-in">
+      <p class="eyebrow" data-reveal>Have a property in mind?</p>
+      <h2 class="pj-cta-t" data-reveal style="--d:1">Your building could be <em>next.</em></h2>
+      <a class="btn" href="/partner" data-reveal style="--d:2">Partner with us <Arrow /></a>
+    </div>
+  </section>
+</Base>
+
+<script>
+  const root = document.querySelector<HTMLElement>('[data-filters]');
+  const items = [...document.querySelectorAll<HTMLElement>('[data-plist] > li')];
+  const empty = document.querySelector<HTMLElement>('[data-empty]');
+  root?.addEventListener('click', (e) => {
+    const btn = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-filter]');
+    if (!btn) return;
+    root.querySelectorAll('[data-filter]').forEach((b) => {
+      b.classList.toggle('is-active', b === btn);
+      b.setAttribute('aria-pressed', String(b === btn));
+    });
+    const [key, val] = btn.dataset.filter!.split(':');
+    let shown = 0;
+    items.forEach((li) => {
+      const show = key === 'all' || li.dataset[key] === val;
+      li.hidden = !show;
+      if (show) {
+        shown++;
+        li.querySelector('[data-reveal]')?.classList.add('is-in');
+      }
+    });
+    if (empty) empty.hidden = shown > 0;
+  });
+</script>
+
+<style>
+  .pj { padding-block: clamp(24px, 3vw, 40px) clamp(80px, 10vw, 140px); }
+  .pj-filters {
+    position: sticky; top: calc(var(--header-h) + 8px); z-index: 5;
+    display: flex; justify-content: space-between; align-items: center; gap: 16px 32px; flex-wrap: wrap;
+    padding: 14px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
+    background: color-mix(in srgb, var(--ivory) 92%, transparent); backdrop-filter: blur(10px);
+  }
+  .pj-tabs { display: flex; gap: clamp(16px, 2.4vw, 36px); }
+  .pj-tab {
+    position: relative; min-height: 44px; font-weight: 600; letter-spacing: -0.005em; font-size: clamp(1.05rem, 1.4vw, 1.3rem);
+    color: var(--slate); transition: color 0.3s;
+  }
+  .pj-tab sup { font-size: 11px; font-weight: 600; margin-left: 4px; letter-spacing: 0; }
+  .pj-tab::after { content: ''; position: absolute; left: 0; right: 0; bottom: 4px; height: 2px; background: var(--maroon); transform: scaleX(0); transform-origin: left; transition: transform 0.5s var(--ease); }
+  .pj-tab:hover, .pj-tab.is-active { color: var(--navy); }
+  .pj-tab.is-active::after { transform: scaleX(1); }
+  .pj-ventures { display: flex; gap: 8px; flex-wrap: wrap; }
+  .pj-chip {
+    min-height: 38px; padding: 0 14px; border-radius: 99px; border: 1px solid var(--line);
+    font-size: 13px; font-weight: 600; display: inline-flex; gap: 8px; align-items: center; color: var(--navy);
+    transition: background 0.3s, color 0.3s, border-color 0.3s;
+  }
+  .pj-chip i { width: 7px; height: 7px; border-radius: 50%; background: var(--c); }
+  .pj-chip:hover { border-color: var(--c); }
+  .pj-chip.is-active { background: var(--c); border-color: var(--c); color: #fff; }
+  .pj-chip.is-active i { background: #fff; }
+
+  /* two columns, the right one set lower: an editorial rhythm rather than a uniform grid */
+  .pj-grid { margin-top: clamp(40px, 5vw, 72px); display: grid; grid-template-columns: 1fr 1fr; gap: clamp(56px, 7vw, 104px) clamp(32px, 4vw, 64px); }
+  .pj-grid > li:nth-child(even) { margin-top: clamp(0px, 9vw, 140px); }
+  .pj-grid > li[hidden] { display: none; }
+  .pj-empty { margin-top: 32px; }
+
+  .pj-cta { background: var(--paper); padding-block: clamp(80px, 10vw, 140px); text-align: center; }
+  .pj-cta-in { display: grid; justify-items: center; gap: 24px; }
+  .pj-cta-t { font-family: var(--serif); font-weight: 600; letter-spacing: -0.01em; line-height: 0.95; font-size: clamp(2.6rem, 6.6vw, 6rem); max-width: 14ch; color: var(--navy); }
+  .pj-cta-t em { color: var(--maroon); }
+
+  @media (max-width: 899px) {
+    .pj-filters { position: static; display: grid; gap: 12px; }
+    .pj-tabs { overflow-x: auto; scrollbar-width: none; }
+    .pj-tab { flex: none; }
+    .pj-ventures { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: calc(var(--gutter) * -1); padding-inline: var(--gutter); }
+    .pj-chip { flex: none; }
+    .pj-grid { grid-template-columns: 1fr; gap: 56px; }
+    .pj-grid > li:nth-child(even) { margin-top: 0; }
+  }
+</style>

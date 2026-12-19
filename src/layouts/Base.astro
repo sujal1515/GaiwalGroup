@@ -1,0 +1,162 @@
+---
+import '@fontsource/manrope/latin-400.css';
+import '@fontsource/manrope/latin-500.css';
+import '@fontsource/manrope/latin-600.css';
+import '@fontsource/manrope/latin-700.css';
+import '@fontsource/cormorant-garamond/latin-500.css';
+import '@fontsource/cormorant-garamond/latin-600.css';
+import '@fontsource/cormorant-garamond/latin-600-italic.css';
+import '../styles/global.css';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import Preloader from '../components/Preloader.astro';
+import { site, whatsappLink } from '../data/site';
+import { ventures } from '../data/ventures';
+
+interface Props {
+  title?: string;
+  description?: string;
+  tone?: 'dark' | 'light'; // colour of the area under the header at the top of the page
+  accent?: string;
+  accentBright?: string;
+  accentDeep?: string;
+  image?: string;
+  jsonld?: Record<string, unknown>;
+}
+const {
+  title,
+  description = site.intro,
+  tone = 'light',
+  accent,
+  accentBright,
+  accentDeep,
+  image = 'https://images.unsplash.com/photo-1574362848149-11496d93a7c7?auto=format&fit=crop&w=1200&h=630&q=70',
+  jsonld,
+} = Astro.props;
+
+const fullTitle = title ? `${title} | Gaiwal Group` : `Gaiwal Group — ${site.headline}`;
+const canonical = new URL(Astro.url.pathname, Astro.site).href;
+const accentStyle = [
+  accent && `--accent:${accent}`,
+  accentBright && `--accent-bright:${accentBright}`,
+  accentDeep && `--accent-deep:${accentDeep}`,
+]
+  .filter(Boolean)
+  .join(';');
+
+const org = {
+  '@context': 'https://schema.org',
+  '@type': 'Organization',
+  name: 'Gaiwal Group',
+  url: site.url,
+  email: site.email,
+  telephone: site.phoneDisplay,
+  logo: `${site.url}/favicon.svg`,
+  address: { '@type': 'PostalAddress', addressLocality: 'Mumbai', addressRegion: 'Maharashtra', addressCountry: 'IN' },
+  subOrganization: ventures.map((v) => ({
+    '@type': 'Organization',
+    name: v.legal,
+    alternateName: v.name,
+    url: `${site.url}/ventures/${v.slug}`,
+    email: v.email,
+  })),
+};
+---
+<!doctype html>
+<html lang="en-IN" class="no-js">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta name="theme-color" content="#1b2346" />
+    <link rel="preconnect" href="https://images.unsplash.com" crossorigin />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Gaiwal Group" />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={image} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script is:inline>
+      (function () {
+        var d = document.documentElement;
+        d.classList.replace('no-js', 'js');
+        // first-visit intro: desktop only, once per session, never with reduced motion
+        try {
+          if (!sessionStorage.getItem('gw-intro') && matchMedia('(min-width: 900px) and (prefers-reduced-motion: no-preference)').matches) {
+            d.classList.add('intro');
+            sessionStorage.setItem('gw-intro', '1');
+          }
+        } catch (e) {}
+      })();
+    </script>
+    <script type="application/ld+json" set:html={JSON.stringify(org)} />
+    {jsonld && <script type="application/ld+json" set:html={JSON.stringify(jsonld)} />}
+  </head>
+  <body data-tone={tone} style={accentStyle || undefined}>
+    <Preloader />
+    <a href="#main" class="skip-link">Skip to content</a>
+    <Header />
+    <main id="main">
+      <slot />
+    </main>
+    <Footer />
+
+    <a class="wa-float" href={whatsappLink()} target="_blank" rel="noopener" aria-label="Chat with us on WhatsApp">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" d="M16 3a13 13 0 0 0-11.2 19.6L3 29l6.6-1.7A13 13 0 1 0 16 3Zm0 23.7a10.7 10.7 0 0 1-5.5-1.5l-.4-.2-3.9 1 1-3.8-.2-.4A10.7 10.7 0 1 1 16 26.7Zm5.9-8c-.3-.2-1.9-1-2.2-1s-.5-.2-.7.2l-1 1.2c-.2.2-.4.2-.7 0a8.8 8.8 0 0 1-4.4-3.8c-.3-.6.3-.5 1-1.7.1-.2 0-.4 0-.6l-1-2.4c-.3-.6-.5-.5-.7-.5h-.6a1.2 1.2 0 0 0-.9.4 3.7 3.7 0 0 0-1.1 2.7 6.4 6.4 0 0 0 1.3 3.4 14.7 14.7 0 0 0 5.7 5c2.1.9 2.9 1 4 .8a3.4 3.4 0 0 0 2.2-1.6 2.8 2.8 0 0 0 .2-1.6c0-.2-.3-.3-.6-.5Z"/></svg>
+    </a>
+
+    <div class="cookie" data-cookie role="dialog" aria-live="polite" aria-label="Cookie preferences" hidden>
+      <p>We use essential cookies to run this site and, with your consent, analytics cookies to improve it. <a href="/cookies">Cookie policy</a></p>
+      <div class="cookie-actions">
+        <button class="btn btn--ghost" data-cookie-choice="essential">Essential only</button>
+        <button class="btn" data-cookie-choice="all">Accept all</button>
+      </div>
+    </div>
+    <!-- show the banner with the first paint (not seconds later, when it would count as the page's largest paint) -->
+    <script is:inline>try{if(!localStorage.getItem('gg-consent'))document.querySelector('[data-cookie]').hidden=false}catch(e){}</script>
+
+    <style>
+      .wa-float {
+        position: fixed;
+        right: 16px;
+        bottom: 16px;
+        z-index: 90;
+        width: 56px;
+        height: 56px;
+        border-radius: 50%;
+        display: none;
+        place-items: center;
+        background: #1fa855;
+        color: #fff;
+        box-shadow: 0 12px 30px -8px rgba(0, 0, 0, 0.4);
+      }
+      .wa-float svg { width: 30px; height: 30px; }
+      @media (max-width: 899px) { .wa-float { display: grid; } }
+      .cookie {
+        position: fixed;
+        left: 16px;
+        bottom: 16px;
+        z-index: 95;
+        width: min(460px, calc(100vw - 32px));
+        background: var(--ivory);
+        color: var(--navy);
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        padding: 22px;
+        box-shadow: 0 30px 60px -20px rgba(14,28,74, 0.4);
+        font-size: 14px;
+      }
+      .cookie a { text-decoration: underline; }
+      .cookie-actions { display: flex; gap: 10px; margin-top: 16px; }
+      .cookie-actions .btn { flex: 1; min-height: 46px; padding: 0 14px; font-size: 14px; }
+      @media (max-width: 899px) { .cookie { bottom: 84px; } }
+    </style>
+    <script>
+      import '../scripts/main';
+    </script>
+  </body>
+</html>

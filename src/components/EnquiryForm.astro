@@ -1,0 +1,128 @@
+---
+import Arrow from './Arrow.astro';
+import { ventures } from '../data/ventures';
+import { roles } from '../data/roles';
+interface Props { variant?: 'contact' | 'partner' | 'careers'; preset?: string; id?: string }
+const { variant = 'contact', preset, id = variant } = Astro.props;
+const f = (name: string) => `${id}-${name}`;
+const success = {
+  contact: 'Thank you. Your enquiry has reached the Gaiwal Group team and we will reply within one working day.',
+  partner: 'Thank you. A director will review your proposal and contact you within two working days.',
+  careers: 'Thank you for applying. We have received your details and CV and will be in touch if there is a fit.',
+}[variant];
+---
+<form class="form" data-form novalidate data-success={success} action="#" method="post" enctype={variant === 'careers' ? 'multipart/form-data' : undefined}>
+  <input type="hidden" name="form" value={variant} />
+  <div class="hp" aria-hidden="true">
+    <label for={f('website')}>Leave this empty</label>
+    <input class="hp-input" id={f('website')} name="website" tabindex="-1" autocomplete="off" />
+  </div>
+
+  <div class="form-row">
+    <div class="field">
+      <label for={f('name')}>Full name *</label>
+      <input id={f('name')} name="name" autocomplete="name" required />
+      <p class="error" id={`${f('name')}-err`} aria-live="polite"></p>
+    </div>
+    {variant === 'partner' ? (
+      <div class="field">
+        <label for={f('org')}>Society / company</label>
+        <input id={f('org')} name="organisation" autocomplete="organization" />
+      </div>
+    ) : (
+      <div class="field">
+        <label for={f('phone')}>Phone *</label>
+        <input id={f('phone')} name="phone" type="tel" autocomplete="tel" inputmode="tel" required />
+        <p class="error" id={`${f('phone')}-err`} aria-live="polite"></p>
+      </div>
+    )}
+  </div>
+
+  <div class="form-row">
+    <div class="field">
+      <label for={f('email')}>Email *</label>
+      <input id={f('email')} name="email" type="email" autocomplete="email" required />
+      <p class="error" id={`${f('email')}-err`} aria-live="polite"></p>
+    </div>
+    {variant === 'partner' && (
+      <div class="field">
+        <label for={f('phone')}>Phone *</label>
+        <input id={f('phone')} name="phone" type="tel" autocomplete="tel" inputmode="tel" required />
+        <p class="error" id={`${f('phone')}-err`} aria-live="polite"></p>
+      </div>
+    )}
+    {variant === 'contact' && (
+      <div class="field">
+        <label for={f('topic')}>I’m interested in</label>
+        <select id={f('topic')} name="topic">
+          <option value="general">General enquiry</option>
+          {ventures.map((v) => <option value={v.slug} selected={preset === v.slug}>{v.name} — {v.oneLine.split(',')[0]}</option>)}
+        </select>
+      </div>
+    )}
+    {variant === 'careers' && (
+      <div class="field">
+        <label for={f('role')}>Position *</label>
+        <select id={f('role')} name="role" required>
+          <option value="">Select a position</option>
+          {roles.map((r) => <option value={r.title} selected={preset === r.title}>{r.title}</option>)}
+          <option value="general">General application</option>
+        </select>
+        <p class="error" id={`${f('role')}-err`} aria-live="polite"></p>
+      </div>
+    )}
+  </div>
+
+  {variant === 'partner' && (
+    <div class="form-row">
+      <div class="field">
+        <label for={f('type')}>I am a *</label>
+        <select id={f('type')} name="partner_type" required>
+          <option value="">Select one</option>
+          <option>Housing society</option>
+          <option>Landowner</option>
+          <option>Developer</option>
+          <option>Architect or consultant</option>
+          <option>Investor</option>
+          <option>Other</option>
+        </select>
+        <p class="error" id={`${f('type')}-err`} aria-live="polite"></p>
+      </div>
+      <div class="field">
+        <label for={f('loc')}>Property location</label>
+        <input id={f('loc')} name="location" placeholder="e.g. Andheri West" />
+      </div>
+    </div>
+  )}
+
+  {variant === 'careers' && (
+    <div class="form-row">
+      <div class="field">
+        <label for={f('exp')}>Years of experience</label>
+        <input id={f('exp')} name="experience" inputmode="numeric" />
+      </div>
+      <div class="field">
+        <label for={f('cv')}>CV (PDF or Word, max 5 MB) *</label>
+        <input id={f('cv')} name="cv" type="file" accept=".pdf,.doc,.docx" required />
+        <p class="error" id={`${f('cv')}-err`} aria-live="polite"></p>
+      </div>
+    </div>
+  )}
+
+  <div class="field">
+    <label for={f('msg')}>{variant === 'partner' ? 'Tell us about the property or proposal' : variant === 'careers' ? 'Anything you’d like us to know' : 'Message *'}</label>
+    <textarea id={f('msg')} name="message" required={variant === 'contact'}></textarea>
+    <p class="error" id={`${f('msg')}-err`} aria-live="polite"></p>
+  </div>
+
+  <label class="consent">
+    <input type="checkbox" id={f('consent')} name="consent" required />
+    <span>I agree that Gaiwal Group may store these details to respond to me, as described in the <a href="/privacy">privacy policy</a>.</span>
+  </label>
+  <p class="error" id={`${f('consent')}-err`} aria-live="polite" style="color:#b3261e;font-size:13px"></p>
+
+  <div>
+    <button type="submit" class="btn btn--block-mobile">{variant === 'careers' ? 'Submit application' : variant === 'partner' ? 'Send proposal' : 'Send enquiry'} <Arrow /></button>
+  </div>
+  <p class="form-status" role="status" tabindex="-1"></p>
+</form>

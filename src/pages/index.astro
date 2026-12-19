@@ -1,0 +1,257 @@
+---
+import Base from '../layouts/Base.astro';
+import Hero from '../components/Hero.astro';
+import Amenities from '../components/Amenities.astro';
+import Story from '../components/Story.astro';
+import Promises from '../components/Promises.astro';
+import { getVenture } from '../data/ventures';
+import Gallery from '../components/Gallery.astro';
+import Img from '../components/Img.astro';
+import Arrow from '../components/Arrow.astro';
+import { projects } from '../data/projects';
+import { leadership } from '../data/people';
+import { stats } from '../data/site';
+
+const featured = projects.slice(0, 4);
+const statusDot = { Completed: '#3e6b1f', Ongoing: '#2f5fd0', Upcoming: '#a4532a' } as const;
+---
+<Base tone="light" description="Gaiwal Group is a family-led Mumbai real estate group with six sister companies: redevelopment, approvals, engineering, audits, brokerage and Vastu.">
+  <Hero />
+  <Amenities />
+  <Story />
+
+  <!-- Legacy -->
+  <section class="section legacy">
+    <div class="container">
+      <div class="grid-12">
+        <div class="legacy-l">
+          <p class="eyebrow" data-reveal>Our legacy</p>
+          <h2 class="h2 mt-s" data-reveal style="--d:1">
+            A family name on every agreement, <em>and every building.</em>
+          </h2>
+        </div>
+        <div class="legacy-r">
+          <p class="lead" data-reveal style="--d:2">
+            What began as one family’s practice in Mumbai is now six companies working side by side. Together they cover the whole life of a property — from the first feasibility study to the day a family moves in.
+          </p>
+          <p class="muted mt-m" data-reveal style="--d:3">
+            Societies, landowners and buyers come to us for straight advice and stay because we are still here years after handover.
+          </p>
+          <a href="/about" class="link-arrow mt-m" data-reveal style="--d:4">Read our story <Arrow /></a>
+        </div>
+      </div>
+
+      <dl class="stats">
+        {stats.map((s, i) => (
+          <div class="stat" data-reveal style={`--d:${i}`}>
+            <dt class="sr-only">{s.label}</dt>
+            <dd>
+              <span class="stat-n"><span data-count={s.value} data-decimals={s.decimals ?? 0}>0</span>{s.suffix}</span>
+              <span class="stat-l" aria-hidden="true">{s.label}</span>
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </div>
+  </section>
+
+  <Promises />
+
+  <!-- Selected projects: an index of names beside one large image -->
+  <section class="section sp" data-sp>
+    <div class="container">
+      <div class="sp-head">
+        <div>
+          <p class="eyebrow" data-reveal>Selected projects</p>
+          <h2 class="h2 mt-s" data-reveal style="--d:1">Homes rebuilt, <em>families returned.</em></h2>
+        </div>
+        <div class="sp-intro" data-reveal style="--d:2">
+          <p class="muted">Redevelopments, approvals and structural work from across the group, each followed from the first survey to the keys.</p>
+          <a href="/projects" class="link-arrow">All {projects.length} projects <Arrow /></a>
+        </div>
+      </div>
+
+      <div class="sp-body">
+        <div class="sp-media" aria-hidden="true" data-reveal="mask">
+          {featured.map((p, i) => (
+            <div class:list={['sp-img', { 'is-on': i === 0 }]}>
+              <Img src={p.image} alt="" w={1200} ratio={1.2} sizes="(max-width: 899px) 100vw, 50vw" />
+            </div>
+          ))}
+          <p class="sp-media-cap"><span data-sp-cap>{featured[0].location}</span><span>{featured[0].year}</span></p>
+        </div>
+
+        <ol class="sp-list" role="list">
+          {featured.map((p, i) => {
+            const v = getVenture(p.venture);
+            return (
+              <li data-reveal style={`--d:${i}`}>
+                <a href={`/projects/${p.slug}`} class:list={['sp-row', { 'is-on': i === 0 }]} data-i={i} data-loc={p.location} data-year={p.year}>
+                  <span class="sp-thumb media"><Img src={p.image} alt={`${p.name}, ${p.location}`} w={900} ratio={0.62} sizes="100vw" /></span>
+                  <span class="sp-n">{String(i + 1).padStart(2, '0')}</span>
+                  <span class="sp-main">
+                    <span class="sp-name">{p.name}</span>
+                    <span class="sp-meta"><i style={`background:${v.accent}`}></i>{v.name} · {p.type}</span>
+                  </span>
+                  <span class="sp-status" style={`--dot:${statusDot[p.status]}`}>{p.status}</span>
+                  <span class="sp-go" aria-hidden="true"><Arrow dir="up-right" /></span>
+                </a>
+              </li>
+            );
+          })}
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <Gallery
+    rows={[
+      ['towersGroup', 'siteAerial', 'interior1', 'aptFacade', 'blueprintHands', 'buildingSky'],
+      ['interior2', 'towerUp', 'siteWorkers', 'whiteBuilding', 'interior3', 'reflections'],
+    ]}
+  />
+
+  <!-- Leadership teaser -->
+  <section class="section section--paper">
+    <div class="container grid-12 lead-grid">
+      <div class="lead-media media" data-reveal="mask" data-parallax>
+        <Img src="gateway" alt="Gateway of India, Mumbai" w={1200} ratio={1.15} sizes="(max-width: 899px) 100vw, 45vw" />
+      </div>
+      <div class="lead-text">
+        <p class="eyebrow" data-reveal>Leadership</p>
+        <h2 class="h2 mt-s" data-reveal style="--d:1">Led by the <em>Gaiwal family</em></h2>
+        <p class="muted mt-m" data-reveal style="--d:2">
+          The group is run by the family that founded it. Directors are personally involved in every redevelopment and every partnership we take on.
+        </p>
+        <ul role="list" class="leaders mt-l">
+          {leadership.map((l, i) => (
+            <li data-reveal style={`--d:${i + 3}`}>
+              <div class="leader-img"><Img src={l.image} alt={`${l.name}, ${l.role}`} w={240} ratio={1} sizes="96px" /></div>
+              <div>
+                <p class="leader-name">{l.name}</p>
+                <p class="leader-role">{l.role}</p>
+              </div>
+            </li>
+          ))}
+        </ul>
+        <a href="/about/leadership" class="link-arrow mt-m" data-reveal style="--d:5">Meet the leadership <Arrow /></a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Partner CTA -->
+  <section class="partner-cta section--tight">
+    <div class="container pc-inner">
+      <div>
+        <p class="eyebrow" data-reveal>Partner with us</p>
+        <h2 class="h2 mt-s" data-reveal style="--d:1">Own land or lead a society?</h2>
+        <p class="muted mt-s" data-reveal style="--d:2">Tell us about your property. A director will call you back within two working days.</p>
+      </div>
+      <div class="btn-row" data-reveal style="--d:3">
+        <a href="/partner" class="btn btn--green">Start a partnership <Arrow /></a>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<script>
+  // hovering or focusing a project shows its picture
+  const sp = document.querySelector<HTMLElement>('[data-sp]');
+  if (sp) {
+    const rows = [...sp.querySelectorAll<HTMLAnchorElement>('.sp-row')];
+    const imgs = [...sp.querySelectorAll<HTMLElement>('.sp-img')];
+    const cap = sp.querySelector<HTMLElement>('[data-sp-cap]');
+    const year = cap?.nextElementSibling as HTMLElement | null;
+    const set = (i: number) => {
+      rows.forEach((r, k) => r.classList.toggle('is-on', k === i));
+      imgs.forEach((m, k) => m.classList.toggle('is-on', k === i));
+      if (cap) cap.textContent = rows[i].dataset.loc!;
+      if (year) year.textContent = rows[i].dataset.year!;
+    };
+    rows.forEach((r, i) => {
+      r.addEventListener('pointerenter', () => set(i));
+      r.addEventListener('focus', () => set(i));
+    });
+  }
+</script>
+
+<style>
+  .legacy-l { grid-column: 1 / span 6; }
+  .legacy-r { grid-column: 8 / span 5; padding-top: 44px; }
+  .legacy-r .link-arrow { display: inline-flex; }
+  .stats {
+    display: grid; grid-template-columns: repeat(4, 1fr); margin-top: clamp(64px, 8vw, 120px);
+    border-top: 1px solid var(--line);
+  }
+  .stat { padding: 36px 28px 0 0; border-right: 1px solid var(--line); margin: 0; }
+  .stat:last-child { border-right: 0; }
+  .stat + .stat { padding-left: 28px; }
+  .stat dd { margin: 0; display: grid; gap: 8px; }
+  .stat-n { font-family: var(--serif); font-weight: 600; letter-spacing: -0.01em; font-size: clamp(3rem, 5.5vw, 5rem); line-height: 1; color: var(--navy); }
+  .stat-l { font-size: 14px; color: var(--slate); font-weight: 500; }
+
+
+  .sp-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 32px 64px; flex-wrap: wrap; }
+  .sp-intro { max-width: 40ch; display: grid; gap: 16px; justify-items: start; }
+  .sp-body { margin-top: clamp(40px, 5vw, 72px); display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(32px, 5vw, 80px); align-items: start; }
+  .sp-media { position: sticky; top: calc(var(--header-h) + 24px); }
+  .sp-media::before { content: ''; display: block; aspect-ratio: 4 / 4.8; border-radius: var(--radius); background: #e2e6dd; }
+  .sp-img { position: absolute; inset: 0 0 auto; aspect-ratio: 4 / 4.8; overflow: hidden; border-radius: var(--radius); opacity: 0; transition: opacity 0.7s var(--ease); }
+  .sp-img :global(img) { width: 100%; height: 100%; object-fit: cover; transform: scale(1.06); transition: transform 1.6s var(--ease); }
+  .sp-img.is-on { opacity: 1; }
+  .sp-img.is-on :global(img) { transform: none; }
+  .sp-media-cap { display: flex; justify-content: space-between; padding-top: 14px; font-size: 13px; color: var(--slate); }
+
+  .sp-list { border-top: 1px solid var(--line); }
+  .sp-row {
+    display: grid; grid-template-columns: 48px minmax(0, 1fr) auto 44px; gap: 20px; align-items: center;
+    padding: clamp(22px, 2.6vw, 34px) 0; border-bottom: 1px solid var(--line); color: var(--navy);
+  }
+  .sp-thumb { display: none; }
+  .sp-n { align-self: start; padding-top: 0.7em; font-size: 13px; font-weight: 600; color: var(--slate); font-variant-numeric: tabular-nums; transition: color 0.3s; }
+  .sp-main { display: grid; gap: 10px; min-width: 0; }
+  .sp-name { font-family: var(--serif); font-weight: 600; letter-spacing: -0.01em; line-height: 0.98; font-size: clamp(2rem, 3.6vw, 3.4rem); transition: transform 0.6s var(--ease), color 0.3s; }
+  .sp-meta { display: inline-flex; align-items: center; gap: 10px; font-size: 14px; color: var(--slate); }
+  .sp-meta i { width: 7px; height: 7px; border-radius: 50%; flex: none; }
+  .sp-status { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--slate); }
+  .sp-status::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--dot); }
+  .sp-go { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line); display: grid; place-items: center; transition: background 0.4s, color 0.4s, border-color 0.4s, transform 0.5s var(--ease); }
+  .sp-go :global(svg) { width: 16px; }
+  .sp-row.is-on .sp-n { color: var(--maroon); }
+  .sp-row.is-on .sp-name { transform: translateX(10px); }
+  .sp-row:hover .sp-name { color: var(--maroon); }
+  .sp-row:hover .sp-go, .sp-row:focus-visible .sp-go { background: var(--navy); color: var(--ivory); border-color: var(--navy); transform: rotate(45deg); }
+
+  .lead-grid { align-items: center; }
+  .lead-media { grid-column: 1 / span 5; aspect-ratio: 4 / 4.6; }
+  .lead-text { grid-column: 7 / span 6; }
+  .lead-text .link-arrow { display: inline-flex; }
+  .leaders { display: grid; gap: 16px; }
+  .leaders li { display: flex; align-items: center; gap: 20px; padding: 16px; background: var(--ivory); border: 1px solid var(--line); border-radius: 6px; }
+  .leader-img { width: 72px; height: 72px; border-radius: 50%; overflow: hidden; flex: none; }
+  .leader-img :global(img) { width: 100%; height: 100%; object-fit: cover; }
+  .leader-name { font-family: var(--serif); font-weight: 600; letter-spacing: -0.01em; font-size: 24px; line-height: 1.1; }
+  .leader-role { font-size: 14px; color: var(--slate); }
+
+  .partner-cta { background: var(--green); }
+  .partner-cta .eyebrow { color: var(--navy); }
+  .partner-cta .muted { color: #18234c; }
+  .partner-cta .btn--green { --bg: var(--navy); --fg: var(--ivory); }
+  .pc-inner { display: flex; justify-content: space-between; align-items: flex-end; gap: 32px; flex-wrap: wrap; }
+
+  @media (max-width: 899px) {
+    .legacy-r { padding-top: 0; }
+    .stats { grid-template-columns: 1fr 1fr; }
+    .stat, .stat + .stat { padding: 28px 16px 28px 0; border-right: 0; border-bottom: 1px solid var(--line); }
+    .stat:nth-child(even) { padding-left: 16px; border-left: 1px solid var(--line); }
+    .sp-body { grid-template-columns: 1fr; }
+    .sp-media { display: none; }
+    .sp-row { grid-template-columns: 32px minmax(0, 1fr) 40px; gap: 12px 14px; padding: 24px 0 28px; }
+    .sp-thumb { display: block; grid-column: 1 / -1; aspect-ratio: 16 / 10; margin-bottom: 8px; }
+    .sp-status { grid-column: 2; grid-row: 3; }
+    .sp-go { grid-column: 3; grid-row: 2; width: 40px; height: 40px; }
+    .sp-row.is-on .sp-name { transform: none; }
+    .lead-media { aspect-ratio: 4 / 3; }
+    .pc-inner .btn-row { width: 100%; }
+  }
+</style>

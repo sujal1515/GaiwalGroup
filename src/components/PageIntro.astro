@@ -1,0 +1,97 @@
+---
+/**
+ * The opening of a main page, set like the menu: crumbs and the page's index number, a very large
+ * title, then a hairline over three columns (label, lead, key facts). An optional wide image follows
+ * with a caption line.
+ */
+import Img from './Img.astro';
+interface Props {
+  index: string; // '02', as in the menu
+  label: string; // 'About'
+  title: string; // may contain <em>
+  lead: string;
+  meta?: { k: string; v: string }[];
+  image?: string;
+  imageAlt?: string;
+  caption?: [string, string];
+}
+const { index, label, title, lead, meta = [], image, imageAlt = '', caption } = Astro.props;
+---
+<section class="pi">
+  <div class="container">
+    <div class="pi-top hero-fade" style="--i:0">
+      <nav aria-label="Breadcrumb" class="pi-crumbs">
+        <a href="/">Home</a><span aria-hidden="true">/</span><span aria-current="page">{label}</span>
+      </nav>
+      <p class="pi-index"><span>{index}</span> / 06</p>
+    </div>
+
+    <h1 class="pi-title hero-rise" style="--i:1" set:html={title} />
+
+    <div class="pi-row">
+      <p class="pi-label hero-fade" style="--i:2">{label}</p>
+      <p class="pi-lead hero-fade" style="--i:3">{lead}</p>
+      {meta.length > 0 && (
+        <dl class="pi-meta hero-fade" style="--i:4">
+          {meta.map((m) => (
+            <div><dt>{m.k}</dt><dd>{m.v}</dd></div>
+          ))}
+        </dl>
+      )}
+    </div>
+    <slot />
+  </div>
+
+  {image && (
+    <figure class="container pi-figure hero-fade" style="--i:5">
+      <div class="pi-media media" data-parallax>
+        <Img src={image} alt={imageAlt} w={2000} ratio={0.46} eager sizes="(max-width: 1440px) 100vw, 1440px" />
+      </div>
+      {caption && (
+        <figcaption class="pi-cap"><span>{caption[0]}</span><span>{caption[1]}</span></figcaption>
+      )}
+    </figure>
+  )}
+</section>
+
+<style>
+  .pi { background: var(--ivory); padding: calc(var(--header-h) + clamp(40px, 6vw, 88px)) 0 clamp(24px, 3vw, 48px); }
+  .pi-top { display: flex; justify-content: space-between; align-items: center; gap: 16px; font-size: 13px; color: var(--slate); }
+  .pi-crumbs { display: flex; gap: 10px; align-items: center; }
+  .pi-crumbs a { min-height: 24px; display: inline-flex; align-items: center; transition: color 0.3s; }
+  .pi-crumbs a:hover { color: var(--navy); }
+  .pi-crumbs [aria-current] { color: var(--navy); }
+  .pi-index { font-weight: 600; letter-spacing: 0.08em; font-variant-numeric: tabular-nums; }
+  .pi-index span { color: var(--maroon); }
+
+  .pi-title {
+    margin-top: clamp(32px, 5vw, 64px);
+    font-family: var(--serif); font-weight: 600; letter-spacing: -0.01em; line-height: 0.92;
+    font-size: clamp(3rem, 8.2vw, 7.6rem); max-width: 13ch; color: var(--navy);
+    text-wrap: balance;
+  }
+  .pi-title :global(em) { color: var(--maroon); }
+
+  .pi-row {
+    margin-top: clamp(40px, 5vw, 72px); padding-top: 24px; border-top: 1px solid var(--line);
+    display: grid; grid-template-columns: 3fr 5fr 4fr; gap: 32px; align-items: start;
+  }
+  .pi-label { font-size: 12px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--maroon); padding-top: 6px; }
+  .pi-lead { font-size: clamp(1.1rem, 1.45vw, 1.3rem); line-height: 1.55; color: var(--navy); max-width: 40ch; }
+  .pi-meta { margin: 0; display: grid; gap: 0; }
+  .pi-meta div { display: flex; justify-content: space-between; gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+  .pi-meta div:first-child { padding-top: 4px; }
+  .pi-meta dt { color: var(--slate); }
+  .pi-meta dd { margin: 0; font-weight: 600; color: var(--navy); text-align: right; }
+
+  .pi-figure { margin-top: clamp(48px, 6vw, 88px); }
+  .pi-media { aspect-ratio: 2.2 / 1; }
+  .pi-media :global(img) { height: 118%; margin-top: -9%; }
+  .pi-cap { display: flex; justify-content: space-between; gap: 16px; padding-top: 14px; font-size: 13px; color: var(--slate); }
+
+  @media (max-width: 899px) {
+    .pi-row { grid-template-columns: 1fr; gap: 20px; }
+    .pi-label { padding-top: 0; }
+    .pi-media { aspect-ratio: 4 / 3; }
+  }
+</style>
