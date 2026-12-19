@@ -212,8 +212,18 @@ const first = items[0];
 
   .pr-card {
     position: absolute; inset: 0; z-index: 2;
-    background: radial-gradient(120% 90% at 50% 38%, #141c3a 0%, #070d22 55%, #060b1c 100%);
+    background: radial-gradient(120% 90% at 50% 38%, #141c3a 0%, #0a1230 55%, #060b1c 100%);
     will-change: clip-path;
+  }
+  /* the card's edges catch the light like a deep frame: a lit top, a shadowed base and inner walls */
+  .pr-card::after {
+    content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 1;
+    background:
+      linear-gradient(180deg, rgba(255, 255, 255, 0.07), transparent 14%),
+      linear-gradient(0deg, rgba(0, 0, 0, 0.35), transparent 22%),
+      linear-gradient(90deg, rgba(0, 0, 0, 0.28), transparent 12%, transparent 88%, rgba(0, 0, 0, 0.28));
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), inset 0 0 0 1px rgba(255, 255, 255, 0.05), inset 0 -30px 60px rgba(0, 0, 0, 0.35);
+    opacity: var(--sh);
   }
   .pr-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; transition: opacity 1.2s var(--ease); }
   .pr.is-3d .pr-canvas { opacity: 1; }

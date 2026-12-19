@@ -21,13 +21,13 @@ const SKINS: Partial<Record<MatKey, { tex?: string; scale?: number; color?: stri
   sandstone: { tex: 'white_sandstone_blocks_02', scale: 3.5, rough: 0.8, normal: 0.9 },
   tiles: { tex: 'rectangular_facade_tiles', scale: 2.4, rough: 0.55, normal: 0.8 },
   brick: { tex: 'red_brick_03', scale: 2.2, rough: 0.9, normal: 1 },
-  cedar: { tex: 'japanese_cedar_planks', scale: 2.2, color: '#b49a80', rough: 0.62, normal: 0.6 },
+  cedar: { tex: 'japanese_cedar_planks', scale: 2.2, color: '#9c8a78', rough: 0.7, normal: 0.6 },
   concrete: { tex: 'concrete_wall_008', scale: 3.5, color: '#c9cacb', rough: 0.9, normal: 0.8 },
   marble: { tex: 'marble_01', scale: 2.5, rough: 0.22, normal: 0.3 },
   planter: { tex: 'concrete_wall_008', scale: 2, color: '#8d8a84', rough: 0.9 },
-  glass: { color: '#7f9099', rough: 0.05, metal: 1 },
-  glassDark: { color: '#2b3a44', rough: 0.08, metal: 1 },
-  bronze: { color: '#6e5437', rough: 0.32, metal: 0.92 },
+  glass: { color: '#8a9aa3', rough: 0.04, metal: 1 },
+  glassDark: { color: '#33424c', rough: 0.06, metal: 1 },
+  bronze: { color: '#5b4c3e', rough: 0.42, metal: 0.85 },
   metal: { color: '#3a3d40', rough: 0.4, metal: 0.85 },
   leaf: { color: '#55703a', rough: 0.85 },
   trunk: { color: '#6a5a4a', rough: 0.9 },
@@ -43,15 +43,16 @@ export async function initSkyline(canvas: HTMLCanvasElement, opts: Opts) {
   const dpr = Math.min(window.devicePixelRatio, opts.mobile ? 1.25 : strong ? 1.75 : 1);
   renderer.setPixelRatio(dpr);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.toneMapping = THREE.NeutralToneMapping;
-  renderer.toneMappingExposure = 1.0;
+  // filmic response: deeper shadows and soft highlights, the way a camera sees a city
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.05;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.setClearColor(PAPER);
 
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(30, 1, 1, 4000);
-  scene.fog = new THREE.Fog('#e6e9e3', 520, 2000);
+  scene.fog = new THREE.Fog('#ccd7e0', 520, 2200);
 
   /* ---------- the render line (screen space, device pixels) ---------- */
   const split = { value: 0 };
@@ -77,7 +78,7 @@ export async function initSkyline(canvas: HTMLCanvasElement, opts: Opts) {
       hdr.dispose();
     });
 
-  const sun = new THREE.DirectionalLight('#ffe7c9', 2.6);
+  const sun = new THREE.DirectionalLight('#fff1de', 3.0);
   sun.position.set(-230, 170, 210);
   sun.castShadow = true;
   sun.shadow.mapSize.setScalar(strong ? 4096 : 2048);
@@ -87,6 +88,7 @@ export async function initSkyline(canvas: HTMLCanvasElement, opts: Opts) {
   sun.shadow.normalBias = 0.6;
   scene.add(sun, sun.target);
   scene.add(new THREE.HemisphereLight('#dfe9f5', '#b9ab95', 0.55));
+
 
   /* ---------- materials ---------- */
   const loader = new THREE.TextureLoader();
@@ -116,25 +118,40 @@ export async function initSkyline(canvas: HTMLCanvasElement, opts: Opts) {
         p.normalMap = tex(`${s.tex}_nor`, false);
         p.normalScale = new THREE.Vector2(s.normal ?? 1, s.normal ?? 1);
       }
-      if (key === 'glass' || key === 'glassDark') p.envMapIntensity = 1.25;
+      if (key === 'glass' || key === 'glassDark') p.envMapIntensity = 1.6;
       m = new THREE.MeshStandardMaterial(p);
     }
-    groundShade(m);
+    groundShade(m, key === 'glass' || key === 'glassDark');
     matCache.set(id, m);
     return m;
   };
   /** built side only, plus the soft darkening every real facade has near the street */
-  function groundShade(m: THREE.Material) {
+  function groundShade(m: THREE.Material, glass = false) {
     m.onBeforeCompile = (s) => {
       s.uniforms.uSplit = split;
-      s.vertexShader = 'varying float vWY;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n  vWY = (modelMatrix * vec4(transformed, 1.0)).y;');
-      s.fragmentShader =
-        'uniform float uSplit;\nvarying float vWY;\n' +
+      s.vertexShader = 'varying vec3 vWP;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n  vWP = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+      let f =
+        'uniform float uSplit;\nvarying vec3 vWP;\nfloat paneHash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }\n' +
         s.fragmentShader
           .replace('void main() {', 'void main() {\n  if (gl_FragCoord.x > uSplit) discard;')
-          .replace('#include <color_fragment>', '#include <color_fragment>\n  diffuseColor.rgb *= mix(0.6, 1.0, smoothstep(0.2, 9.0, vWY));');
+          .replace('#include <color_fragment>', '#include <color_fragment>\n  diffuseColor.rgb *= mix(0.6, 1.0, smoothstep(0.2, 9.0, vWP.y));');
+      if (glass)
+        // each 1.5 m x 3.4 m pane is set very slightly differently, so reflections break up pane by pane;
+        // a thin dark joint frames every pane
+        f = f.replace(
+          '#include <roughnessmap_fragment>',
+          `#include <roughnessmap_fragment>
+  vec2 pc = vec2((vWP.x + vWP.z) / 1.5, vWP.y / 3.4);
+  float ph = paneHash(floor(pc));
+  roughnessFactor = clamp(roughnessFactor + (ph - 0.5) * 0.07, 0.02, 0.2);
+  diffuseColor.rgb *= 0.82 + 0.36 * ph;
+  vec2 jf = abs(fract(pc) - 0.5);
+  float joint = smoothstep(0.47, 0.49, max(jf.x * 1.0, jf.y));
+  diffuseColor.rgb *= 1.0 - joint * 0.55;`,
+        );
+      s.fragmentShader = f;
     };
-    m.customProgramCacheKey = () => 'real';
+    m.customProgramCacheKey = () => (glass ? 'realGlass' : 'real');
   }
   const paperMat = clip(new THREE.MeshBasicMaterial({ color: PAPER, fog: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }), -1);
   const inkMat = clip(new THREE.LineBasicMaterial({ color: INK, transparent: true, opacity: 0.82, fog: false, toneMapped: false }), -1);
@@ -371,7 +388,7 @@ export async function initSkyline(canvas: HTMLCanvasElement, opts: Opts) {
     x.putImageData(img, 0, 0);
     const t = new THREE.CanvasTexture(c);
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
-    t.repeat.set(3000 / 26, 1500 / 26);
+    t.repeat.set(3000 / 70, 1500 / 70);
     return t;
   })();
   {
@@ -379,12 +396,12 @@ export async function initSkyline(canvas: HTMLCanvasElement, opts: Opts) {
     seaG.rotateX(-Math.PI / 2);
     const sea = new THREE.Mesh(
       seaG,
-      clip(new THREE.MeshStandardMaterial({ color: '#3f5a66', roughness: 0.1, metalness: 0.15, normalMap: waterNor, normalScale: new THREE.Vector2(0.35, 0.35), envMapIntensity: 1.1 }), 1),
+      clip(new THREE.MeshStandardMaterial({ color: '#1f2f38', roughness: 0.17, metalness: 0.3, normalMap: waterNor, normalScale: new THREE.Vector2(0.09, 0.09), envMapIntensity: 1.35 }), 1),
     );
     sea.position.set(0, -1.3, 47 + 750);
     sea.receiveShadow = true;
     scene.add(sea);
-    moving.push({ t: waterNor, tile: 26 * 1.6 }); // the sea drifts slower than the street: it is far away
+    moving.push({ t: waterNor, tile: 70 * 1.6 }); // the sea drifts slower than the street: it is far away
     const wall = new THREE.Mesh(new THREE.BoxGeometry(3000, 1.55, 0.7), clip(new THREE.MeshStandardMaterial({ color: '#b9b6ae', roughness: 0.9 }), 1));
     wall.position.set(0, -0.55, 47.2);
     scene.add(wall);
@@ -520,20 +537,17 @@ export async function initSkyline(canvas: HTMLCanvasElement, opts: Opts) {
           vec2 px = gl_FragCoord.xy;
           float y = vUv.y;
           // built: a clear, slightly hazy Mumbai morning
-          vec3 top = vec3(0.56, 0.65, 0.74), mid = vec3(0.8, 0.81, 0.8), hor = vec3(0.95, 0.89, 0.8); // warm coastal haze
+          vec3 top = vec3(0.30, 0.48, 0.72), mid = vec3(0.58, 0.72, 0.87), hor = vec3(0.83, 0.87, 0.90); // clear sky, pale coastal haze at the horizon
           float t = clamp((y - uHorizon) / (1.0 - uHorizon), 0.0, 1.0);
-          vec3 sky = mix(hor, mid, smoothstep(0.0, 0.35, t));
-          sky = mix(sky, top, smoothstep(0.3, 1.0, t));
-          // drawn: drafting paper with a fine dot grid
-          vec3 paper = vec3(0.949, 0.918, 0.867);
-          vec2 g = mod(px, 14.0) - 7.0;
-          float dotv = 1.0 - smoothstep(0.6, 1.4, length(g));
-          vec2 big = abs(mod(px, 140.0) - 70.0);
-          float grid = 1.0 - smoothstep(0.0, 1.0, min(big.x, big.y) - 69.0);
-          paper = mix(paper, vec3(0.353, 0.094, 0.133), dotv * 0.1 + grid * 0.0);
+          vec3 sky = mix(hor, mid, smoothstep(0.0, 0.3, t));
+          sky = mix(sky, top, smoothstep(0.25, 1.0, t));
+          // a soft brightening toward the sun, up and to the left
+          sky += vec3(0.10, 0.08, 0.05) * smoothstep(0.9, 0.0, length((px / uRes) - vec2(0.05, 1.0)));
+          // drawn: plain drafting paper
+          vec3 paper = vec3(0.957, 0.961, 0.941);
           vec3 col = px.x < uSplit ? sky : paper;
           // the render line itself
-          col = mix(col, vec3(0.353, 0.094, 0.133), (1.0 - smoothstep(0.0, 1.2, abs(px.x - uSplit))) * 0.6);
+          col = mix(col, vec3(0.106, 0.137, 0.275), (1.0 - smoothstep(0.0, 1.2, abs(px.x - uSplit))) * 0.6);
           gl_FragColor = vec4(col, 1.0);
           #include <colorspace_fragment>
         }`,

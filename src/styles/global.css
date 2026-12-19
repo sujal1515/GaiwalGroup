@@ -725,3 +725,27 @@ html.intro { --intro: 3s; }
 @media (prefers-reduced-motion: reduce) {
   .pcard-media, .ab-link .media, .vcard, .lift { transition: none !important; transform: none !important; }
 }
+
+/* ---------- ⁕ marks in place of small dots ----------
+   One drawn mark (eight rounded petals) everywhere a small coloured dot used to sit: the colour
+   still comes from each element's background, the mask gives it the ⁕ shape. */
+:root {
+  --mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cg stroke='%23000' stroke-width='3.1' stroke-linecap='round'%3E%3Cpath d='M10 2.2v15.6M2.2 10h15.6M4.5 4.5l11 11M15.5 4.5l-11 11'/%3E%3C/g%3E%3C/svg%3E");
+}
+.f-ventures i,
+.menu-ventures i,
+.pcard-meta i,
+.ct-name i,
+.sp-meta i,
+.pj-chip i,
+.amen-rail > i,
+.f-rule span,
+.tag::before,
+.sp-status::before {
+  width: 11px !important;
+  height: 11px !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  -webkit-mask: var(--mark) center / contain no-repeat;
+  mask: var(--mark) center / contain no-repeat;
+}

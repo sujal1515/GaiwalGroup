@@ -152,16 +152,53 @@ export function initPromises(canvas: HTMLCanvasElement, o: { mobile: boolean; re
   cloud.frustumCulled = false;
   turn.add(cloud);
 
-  // a sparse field of floor points running out to the horizon, for scale and perspective
-  const fl: number[] = [];
-  for (let x = -24; x <= 24; x += 0.8)
-    for (let z = -24; z <= 24; z += 0.8) {
-      const r = Math.hypot(x, z);
-      if (r > 5 && r < 24) fl.push(x, 0, z);
+  // the room the building stands in: a floor grid and three walls that fall away into shadow,
+  // so the card reads as a real space with depth rather than a flat panel
+  scene.fog = new THREE.Fog('#0a1230', 26, 70);
+  const room = new THREE.Group();
+  scene.add(room);
+  {
+    const S = 15, step = 1.5;
+    const grid = (pts: number[], ax: (a: number, b: number) => number[]) => {
+      for (let a = -S; a <= S + 1e-6; a += step) pts.push(...ax(a, -S), ...ax(a, S));
+    };
+    const floorPts: number[] = [];
+    grid(floorPts, (a, b) => [a, 0, b]);
+    grid(floorPts, (a, b) => [b, 0, a]);
+    const wallPts: number[] = [];
+    // back wall (z = -S) and the two side walls, 14 units tall
+    const H = 14;
+    for (let a = -S; a <= S + 1e-6; a += step) wallPts.push(a, 0, -S, a, H, -S);
+    for (let y = 0; y <= H + 1e-6; y += step) wallPts.push(-S, y, -S, S, y, -S);
+    for (const x of [-S, S]) {
+      for (let z = -S; z <= S + 1e-6; z += step) wallPts.push(x, 0, z, x, H, z);
+      for (let y = 0; y <= H + 1e-6; y += step) wallPts.push(x, y, -S, x, y, S);
     }
-  const floorMat = new THREE.PointsMaterial({ color: '#d9c7b0', size: 1.6 * pr, sizeAttenuation: false, transparent: true, opacity: 0.22, depthWrite: false });
-  const floor = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(fl, 3)), floorMat);
-  turn.add(floor);
+    const lines = (pts: number[], opacity: number) =>
+      new THREE.LineSegments(
+        new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(pts, 3)),
+        new THREE.LineBasicMaterial({ color: '#c8d3f0', transparent: true, opacity, depthWrite: false, fog: true }),
+      );
+    room.add(lines(floorPts, 0.24), lines(wallPts, 0.13));
+    // the room's corners, a touch brighter so the box reads at a glance
+    const S2 = S, cornerPts = [-S2, 0, -S2, S2, 0, -S2, -S2, 0, -S2, -S2, H, -S2, S2, 0, -S2, S2, H, -S2, -S2, 0, -S2, -S2, 0, S2, S2, 0, -S2, S2, 0, S2];
+    room.add(lines(cornerPts, 0.4));
+    // soft wall and floor tones: lighter where the light falls, darker into the corners
+    const shade = (w: number, h: number, c: string, o: number) => new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, depthWrite: false, fog: true }));
+    const back = shade(2 * S, H, '#22306a', 0.6);
+    back.position.set(0, H / 2, -S - 0.01);
+    const fl = shade(2 * S, 2 * S, '#16214a', 0.5);
+    fl.rotation.x = -Math.PI / 2;
+    fl.position.y = -0.01;
+    const lw = shade(2 * S, H, '#101a40', 0.6);
+    lw.rotation.y = Math.PI / 2;
+    lw.position.set(-S - 0.01, H / 2, 0);
+    const rw = lw.clone();
+    rw.rotation.y = -Math.PI / 2;
+    rw.position.x = S + 0.01;
+    [back, fl, lw, rw].forEach((m) => (m.renderOrder = -2));
+    room.add(back, fl, lw, rw);
+  }
 
   let pair = [-1, -1];
   const setPair = (a: number, b: number) => {
