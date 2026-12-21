@@ -1,26 +1,34 @@
 ---
-// First-visit intro, after the client's reference: a word and a growing dot ("plan." → "build." →
-// "belong."), drafting lines and a one-stroke skyline on drawing paper, then an iris opens onto the
-// hero while the two dots fly up and become the full stop of the logo.
-// Desktop only, once per session, never with reduced motion (see the inline script in Base).
-// Everything that moves is transform/opacity, so it stays smooth while the page loads underneath.
-const SKY =
-  'M0 200 H10 V148 H22 V119 H64 V148 H75 V200 H108 V124 A31 31 0 0 1 170 124 V200 H193 V150 L246 132 V200 H260 V84 H321 V200 H340 V150 L380 132 V200 H406 V134 H419 V98 H466 V134 H479 V200 H497 V173 H513 V158 H570 V173 H586 V200 H611 V158 H651 V136 H655 V158 H695 V200 H728 V165 L799 147 V200 H834 V98 H844 V43 H880 V98 H890 V200 H919 V37 H962 V15 H966 V37 H1009 V200 H1024 V55 L1114 37 V200 H1150 V104 H1193 V82 H1197 V104 H1240 V200 H1266 V36 H1301 V200 H1321 V178 L1416 160 V200 H1451 V108 A36 36 0 0 1 1523 108 V200 H1555 V39 H1600';
+// Loader: the official symbol on ivory, calm and simple. It plays on every refresh and on arrival from
+// outside the site, on every device; clicking between pages skips it (see the inline script in Base).
+// Never with reduced motion.
+//
+// In: the arc of the G sweeps round, the elephant rises into it and comes alive (trunk and tusk
+// flowing, eye blinking, see GaiwalMark); a faint ripple breathes out behind it; a hairline beneath
+// fills with the page's real loading progress, and the tagline settles in.
+// Out: the elephant lifts its trunk, the symbol glides up into the header logo, and the paper lifts
+// away like a curtain with a soft curved edge, while the page's own entrance plays underneath.
+// Interactive (Dec 2026): a drafting grid of dots gathers toward the cursor or finger; a tap sends a
+// ripple through it and the elephant raises its trunk; the symbol tilts toward the pointer under a soft
+// light; a counter shows the real progress. The grid is drawn only when the pointer moves or a ripple
+// runs, so it costs nothing while the page loads on its own.
+// Only transform, opacity and clip-path animate. Its state lives on the loader element, not on <html>:
+// switching classes on <html> restyles the whole page and cost ~300 ms of blocking time on phones.
+import GaiwalMark from './GaiwalMark.astro';
 ---
 <div class="preloader" aria-hidden="true" data-preloader>
-  <div class="pl-sheet">
-    <span class="pl-x"></span><span class="pl-y"></span>
-    <span class="pl-crop c1"></span><span class="pl-crop c2"></span><span class="pl-crop c3"></span><span class="pl-crop c4"></span>
-    <svg class="pl-sky" viewBox="0 0 1600 202" preserveAspectRatio="xMidYMax slice"><path d={SKY} pathLength="1" /></svg>
-    <p class="pl-meta pl-tl">Gaiwal Group<br />Sheet 00 — Mumbai</p>
-    <p class="pl-meta pl-tr">18.94° N<br />72.82° E</p>
-    <p class="pl-meta pl-bl"><span data-pl-count>000</span> / 100</p>
-    <p class="pl-meta pl-br">Drawn, then built.</p>
-  </div>
-  <span class="pl-iris"></span>
+  <div class="pl-sheet"></div>
+  <canvas class="pl-field" data-pl-field></canvas>
   <div class="pl-center">
-    <span class="pl-words"><span>plan.</span><span>build.</span><span>belong.</span></span>
-    <span class="pl-dots" data-pl-dots><i></i><i></i></span>
+    <div class="pl-mark-box" data-pl-tilt>
+      <span class="pl-ripple"></span>
+      <span class="pl-ripple pl-ripple--2"></span>
+      <div class="pl-fly" data-pl-fly>
+        <GaiwalMark size={0} reach={1400} label="" class="pl-mark" />
+      </div>
+    </div>
+    <span class="pl-meter"><span class="pl-line"><i data-pl-bar></i></span><b class="pl-pct" data-pl-pct>0</b></span>
+    <p class="pl-tag">A legacy built on trust</p>
   </div>
 </div>
 
@@ -28,27 +36,145 @@ const SKY =
   (function () {
     var d = document.documentElement;
     if (!d.classList.contains('intro')) return;
-    var t0 = performance.now(), el;
-    (function count(now) {
-      el = el || document.querySelector('[data-pl-count]');
-      var p = Math.min(1, ((now || t0) - t0) / 2300);
-      if (el) el.textContent = String(Math.round(100 * (1 - Math.pow(1 - p, 2.2)))).padStart(3, '0');
-      if (p < 1) requestAnimationFrame(count);
-    })();
-    // aim the two dots at the logo's full stop, then let them fly
-    setTimeout(function () {
-      var dots = document.querySelector('[data-pl-dots]');
-      var target = document.querySelector('.site-header .logo-dot');
-      if (!dots || !target) return;
-      var a = dots.getBoundingClientRect(), b = target.getBoundingClientRect();
-      dots.style.setProperty('--tx', b.left + b.width / 2 - (a.left + a.width / 2) + 'px');
-      dots.style.setProperty('--ty', b.top + b.height / 2 - (a.top + a.height / 2) + 'px');
-      dots.style.setProperty('--ts', String(Math.max(0.15, b.width / 14)));
-      dots.classList.add('is-flying');
-    }, 2650);
-    setTimeout(function () {
-      d.classList.add('intro-done');
-    }, 3900);
+    var root = document.querySelector('[data-preloader]');
+    var fly = root.querySelector('[data-pl-fly]');
+    var bar = root.querySelector('[data-pl-bar]');
+    var pct = root.querySelector('[data-pl-pct]');
+    var tilt = root.querySelector('[data-pl-tilt]');
+    var cv = root.querySelector('[data-pl-field]');
+    var t0 = performance.now();
+    var MIN = 2400, MAX = 6500; // long enough for the symbol to assemble; never hold the page hostage
+    var shown = 0, target = 10, lastP = -1, leaving = false;
+    var mark = function () { return fly.querySelector('svg'); };
+
+    // real progress: parsed -> fonts -> every resource loaded
+    var bump = function (v) { if (v > target) target = v; };
+    if (document.readyState !== 'loading') bump(45);
+    document.addEventListener('DOMContentLoaded', function () { bump(45); });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { bump(75); });
+    var loaded = document.readyState === 'complete';
+    addEventListener('load', function () { loaded = true; bump(100); });
+
+    // the page stays put underneath while the loader is up
+    var hold = function (e) { if (!leaving) e.preventDefault(); };
+    var keys = function (e) { if (!leaving && /^(ArrowUp|ArrowDown|PageUp|PageDown|Home|End| )$/.test(e.key)) e.preventDefault(); };
+    addEventListener('wheel', hold, { passive: false });
+    addEventListener('touchmove', hold, { passive: false });
+    addEventListener('keydown', keys);
+
+    /* ---- the dot field: a drafting grid that answers the pointer ---- */
+    var cx = cv.getContext('2d'), W = 0, H = 0, dpr = Math.min(devicePixelRatio || 1, 2), GAP = 26;
+    var px = -9999, py = -9999, waves = [], queued = false;
+    var size = function () {
+      W = innerWidth; H = innerHeight;
+      cv.width = W * dpr; cv.height = H * dpr;
+      cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+    var draw = function (now) {
+      queued = false;
+      cx.clearRect(0, 0, W, H);
+      waves = waves.filter(function (w) { return now - w.t < 1400; });
+      var R = 170, ox = (W % GAP) / 2, oy = (H % GAP) / 2, ccx = W / 2, ccy = H * 0.46;
+      for (var y = oy; y < H; y += GAP) {
+        for (var x = ox; x < W; x += GAP) {
+          var dx = px - x, dy = py - y, d = Math.sqrt(dx * dx + dy * dy);
+          var k = d < R ? 1 - d / R : 0; k = k * k * (3 - 2 * k);
+          // drawn toward the pointer, like filings to a magnet
+          var mx = x + (d > 0 ? dx / d : 0) * k * 9, my = y + (d > 0 ? dy / d : 0) * k * 9, ring = 0;
+          for (var i = 0; i < waves.length; i++) {
+            var w = waves[i], age = (now - w.t) / 1400, wr = age * Math.max(W, H) * 0.7;
+            var wd = Math.sqrt((x - w.x) * (x - w.x) + (y - w.y) * (y - w.y));
+            var band = Math.max(0, 1 - Math.abs(wd - wr) / 46) * (1 - age);
+            if (band > 0 && wd > 0) { mx += ((x - w.x) / wd) * band * 7; my += ((y - w.y) / wd) * band * 7; ring = Math.max(ring, band); }
+          }
+          // the grid clears around the symbol and its line, so they sit on plain paper
+          var cd = Math.sqrt((x - ccx) * (x - ccx) + (y - ccy) * (y - ccy) * 1.6), clear = Math.min(1, Math.max(0, (cd - 120) / 90));
+          if (clear <= 0) continue;
+          var r = (0.85 + k * 1.6 + ring * 1.2) * (0.5 + clear * 0.5), glow = Math.max(k, ring) * clear;
+          cx.fillStyle = glow > 0.02 ? 'rgba(' + Math.round(17 + 45 * glow) + ',' + Math.round(32 + 75 * glow) + ',' + Math.round(89 - 58 * glow) + ',' + (0.14 + glow * 0.5) + ')' : 'rgba(17,32,89,' + (0.13 * clear).toFixed(3) + ')';
+          cx.beginPath(); cx.arc(mx, my, r, 0, 6.2832); cx.fill();
+        }
+      }
+      if (waves.length) queue();
+    };
+    var queue = function () { if (!queued) { queued = true; requestAnimationFrame(draw); } };
+    size();
+    queue();
+    var onResize = function () { size(); queue(); };
+    addEventListener('resize', onResize);
+
+    // the symbol tilts toward the pointer; a soft light follows it across the paper
+    var onMove = function (e) {
+      if (leaving) return;
+      px = e.clientX; py = e.clientY;
+      var nx = px / W - 0.5, ny = py / H - 0.5;
+      tilt.style.transform = 'perspective(700px) rotateX(' + (-ny * 16).toFixed(2) + 'deg) rotateY(' + (nx * 20).toFixed(2) + 'deg)';
+      root.style.setProperty('--mx', px + 'px');
+      root.style.setProperty('--my', py + 'px');
+      root.classList.add('is-live');
+      queue();
+    };
+    addEventListener('pointermove', onMove, { passive: true });
+
+    // a tap or click: a ripple runs through the grid and the elephant raises its trunk
+    root.addEventListener('pointerdown', function (e) {
+      var m = mark();
+      if (leaving) return;
+      waves.push({ x: e.clientX, y: e.clientY, t: performance.now() });
+      onMove(e);
+      if (!m) return;
+      m.dataset.lift = '15';
+      clearTimeout(root._t);
+      root._t = setTimeout(function () { m.dataset.lift = '0'; }, 900);
+    });
+
+    function frame(now) {
+      var el = now - t0;
+      var cap = loaded ? 100 : Math.min(94, target + el / 140);
+      var goal = Math.min(cap, Math.max(target, Math.min(90, el / 45)));
+      if (el < MIN) goal = Math.min(goal, (el / MIN) * 100);
+      shown += (goal - shown) * 0.07;
+      if (goal - shown < 0.3) shown = goal;
+      var p = Math.round(shown);
+      if (p !== lastP) { bar.style.transform = 'scaleX(' + p / 100 + ')'; pct.textContent = p; lastP = p; }
+      if ((p >= 100 && el >= MIN) || el >= MAX) return leave();
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+
+    function leave() {
+      if (leaving) return;
+      leaving = true;
+      if (!location.hash) scrollTo(0, 0);
+      bar.style.transform = 'scaleX(1)';
+      pct.textContent = '100';
+      tilt.style.transform = '';
+      root.classList.add('is-done');
+      removeEventListener('pointermove', onMove);
+      removeEventListener('resize', onResize);
+      var m = mark();
+      if (m) m.dataset.lift = '14'; // a greeting before it goes
+      setTimeout(function () {
+        if (m) m.dataset.lift = '0';
+        var target = document.querySelector('.site-header .brand-mark');
+        if (target) {
+          var a = fly.getBoundingClientRect(), b = target.getBoundingClientRect();
+          fly.style.setProperty('--tx', b.left + b.width / 2 - (a.left + a.width / 2) + 'px');
+          fly.style.setProperty('--ty', b.top + b.height / 2 - (a.top + a.height / 2) + 'px');
+          fly.style.setProperty('--ts', String(b.height / a.height));
+        }
+        root.classList.add('is-leaving', 'is-open'); // the page's own entrance animations start now
+        d.classList.add('intro-open');
+        setTimeout(function () {
+          root.classList.add('is-gone');
+          d.classList.add('intro-done');
+          removeEventListener('wheel', hold);
+          removeEventListener('touchmove', hold);
+          removeEventListener('keydown', keys);
+          dispatchEvent(new Event('gw:intro-done'));
+        }, 1150);
+      }, 650);
+    }
   })();
 </script>
 
@@ -58,162 +184,164 @@ const SKY =
     inset: 0;
     z-index: 200;
     display: none;
-    pointer-events: none;
-    color: var(--navy);
+    color: #112059;
+    -webkit-tap-highlight-color: transparent;
+    /* if scripts ever fail, the loader still gets out of the way */
+    animation: pl-failsafe 0s linear 9s forwards;
   }
-  :global(html.intro:not(.intro-done)) .preloader { display: block; }
+  :global(html.intro) .preloader { display: block; }
+  :global(html.intro) .preloader.is-gone { display: none; }
+  .preloader.is-leaving { pointer-events: none; }
+  @keyframes pl-failsafe { to { visibility: hidden; pointer-events: none; } }
+  /* the header logo waits for the flying symbol */
+  :global(html.intro) .preloader:not(.is-gone) ~ :global(.site-header .brand-mark) { opacity: 0; }
 
   .pl-sheet {
     position: absolute;
     inset: 0;
-    background:
-      radial-gradient(circle, rgba(27,35,70, 0.09) 0.8px, transparent 1.3px) 0 0 / 16px 16px,
-      #f4f5f0;
-    animation: pl-out 0.01s linear 2.55s forwards;
+    background: radial-gradient(80% 70% at 50% 44%, #fdfdfb 0%, #f5f5f0 65%, #efefe8 100%);
   }
-  /* drafting cross-hairs through the centre */
-  .pl-x,
-  .pl-y {
+  /* a soft light that follows the pointer */
+  .pl-sheet::after {
+    content: '';
     position: absolute;
-    background: rgba(27,35,70, 0.16);
-  }
-  .pl-x { left: 0; right: 0; top: 50%; height: 1px; transform: scaleX(0); animation: pl-grow-x 1.4s cubic-bezier(0.65, 0, 0.35, 1) 0.45s forwards; }
-  .pl-y { top: 0; bottom: 0; left: 50%; width: 1px; transform: scaleY(0); animation: pl-grow-y 1.4s cubic-bezier(0.65, 0, 0.35, 1) 0.6s forwards; }
-  /* crop marks at the sheet corners */
-  .pl-crop {
-    position: absolute;
-    width: 22px;
-    height: 22px;
-    border: 0 solid var(--navy);
+    inset: 0;
+    background: radial-gradient(340px circle at var(--mx, 50%) var(--my, 46%), rgba(166, 212, 106, 0.16), transparent 70%);
     opacity: 0;
-    animation: pl-in 0.6s var(--ease) 0.15s forwards;
+    transition: opacity 0.6s ease;
   }
-  .c1 { top: 28px; left: 28px; border-top-width: 1px; border-left-width: 1px; }
-  .c2 { top: 28px; right: 28px; border-top-width: 1px; border-right-width: 1px; }
-  .c3 { bottom: 28px; left: 28px; border-bottom-width: 1px; border-left-width: 1px; }
-  .c4 { bottom: 28px; right: 28px; border-bottom-width: 1px; border-right-width: 1px; }
-  .pl-meta {
+  .is-live .pl-sheet::after { opacity: 1; }
+  .pl-field {
     position: absolute;
-    margin: 0;
-    font-family: var(--mono);
-    font-size: 11px;
-    line-height: 1.6;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: rgba(27,35,70, 0.62);
-    opacity: 0;
-    animation: pl-in 0.7s var(--ease) 0.3s forwards;
-  }
-  .pl-tl { top: 40px; left: 60px; }
-  .pl-tr { top: 40px; right: 60px; text-align: right; }
-  .pl-bl { bottom: 40px; left: 60px; color: var(--navy); }
-  .pl-br { bottom: 40px; right: 60px; }
-  .pl-sky {
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 96px;
+    inset: 0;
     width: 100%;
-    height: 24vh;
-    fill: none;
-    stroke: var(--navy);
-    stroke-width: 1.1;
-    vector-effect: non-scaling-stroke;
+    height: 100%;
+    animation: pl-in 1.2s ease 0.2s backwards;
+    transition: opacity 0.5s ease;
   }
-  .pl-sky path { stroke-dasharray: 1; stroke-dashoffset: 1; animation: pl-draw 2.1s cubic-bezier(0.55, 0, 0.3, 1) 0.25s forwards; }
-
-  /* the iris: a small hole whose shadow is the sheet, scaled open on the compositor */
-  .pl-iris {
-    position: absolute;
-    left: 50%;
-    top: 50%;
-    width: 10px;
-    height: 10px;
-    margin: -5px 0 0 -5px;
-    border-radius: 50%;
-    box-shadow: 0 0 0 300vmax #f4f5f0;
-    visibility: hidden;
-    animation: pl-iris 1.15s cubic-bezier(0.7, 0, 0.2, 1) 2.55s forwards;
+  .is-done .pl-field { opacity: 0; }
+  /* out: the paper lifts away like a curtain, its lower edge curving as it rises */
+  .is-leaving .pl-sheet {
+    animation: pl-lift 1.1s cubic-bezier(0.76, 0, 0.24, 1) forwards;
+  }
+  @keyframes pl-lift {
+    from { clip-path: inset(0 0 0% 0 round 0 0 0 0 / 0 0 0 0); }
+    55% { clip-path: inset(0 0 42% 0 round 0 0 50% 50% / 0 0 22vh 22vh); }
+    to { clip-path: inset(0 0 100% 0 round 0 0 50% 50% / 0 0 30vh 30vh); }
   }
 
   .pl-center {
     position: absolute;
-    inset: 0;
+    left: 50%;
+    top: 46%;
+    translate: -50% -50%;
+    display: grid;
+    justify-items: center;
+  }
+  .pl-mark-box {
+    position: relative;
+    width: 132px;
+    aspect-ratio: 150 / 176;
+    transform-style: preserve-3d;
+    transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  /* a faint ripple breathing out behind the symbol */
+  .pl-ripple {
+    position: absolute;
+    left: 50%;
+    top: 52%;
+    width: 220px;
+    aspect-ratio: 1;
+    margin: -110px 0 0 -110px;
+    border-radius: 50%;
+    border: 1px solid rgba(17, 32, 89, 0.12);
+    opacity: 0;
+    animation: pl-ripple 3.6s cubic-bezier(0.2, 0.6, 0.3, 1) 1.1s infinite;
+  }
+  .pl-ripple--2 { animation-delay: 2.9s; }
+  @keyframes pl-ripple {
+    0% { transform: scale(0.55); opacity: 0; }
+    20% { opacity: 1; }
+    100% { transform: scale(1.5); opacity: 0; }
+  }
+  .is-leaving .pl-ripple { animation: none; opacity: 0; }
+
+  .pl-fly {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    transition: transform 1s cubic-bezier(0.65, 0, 0.2, 1);
+    animation: pl-breathe 4.8s ease-in-out 1.6s infinite;
+  }
+  .is-leaving .pl-fly { animation: none; transform: translate(var(--tx, 0), var(--ty, 0)) scale(var(--ts, 1)); }
+  @keyframes pl-breathe {
+    50% { transform: translateY(-3px) scale(1.012); }
+  }
+  .pl-fly :global(.pl-mark) { width: 100%; height: 100%; }
+
+  /* in: the arc sweeps round, the elephant rises into the G */
+  .pl-fly :global(.gm-arc) {
+    transform-box: view-box;
+    transform-origin: 248px 315px;
+    animation: pl-arc 1.3s cubic-bezier(0.2, 0.8, 0.2, 1) 0.15s backwards;
+  }
+  .pl-fly :global(.gm-head) {
+    animation: pl-rise 1.3s cubic-bezier(0.2, 0.8, 0.2, 1) 0.5s backwards;
+  }
+  @keyframes pl-arc {
+    from { opacity: 0; transform: rotate(-80deg) scale(0.88); }
+  }
+  @keyframes pl-rise {
+    from { opacity: 0; transform: translateY(28px); }
+  }
+
+  /* the hairline and the tagline */
+  .pl-meter {
     display: flex;
     align-items: center;
-    justify-content: center;
-    gap: 18px;
+    gap: 12px;
+    margin-top: 40px;
+    animation: pl-in 0.8s ease 0.6s backwards;
+  }
+  .pl-pct {
+    min-width: 3ch;
     font-family: var(--sans);
-    font-size: 17px;
-    letter-spacing: 0.01em;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    font-variant-numeric: tabular-nums;
+    color: #3e6b1f;
   }
-  .pl-words {
-    position: relative;
-    display: grid;
+  .pl-pct::after { content: '%'; font-weight: 400; opacity: 0.6; }
+  .pl-line {
+    display: block;
+    width: 132px;
+    height: 1px;
+    background: rgba(17, 32, 89, 0.12);
     overflow: hidden;
-    height: 1.4em;
-    line-height: 1.4em;
-    min-width: 4.6em;
-    text-align: right;
-    animation: pl-fade 0.35s ease 2.5s forwards;
   }
-  .pl-words span {
-    grid-area: 1 / 1;
-    transform: translateY(110%);
+  .pl-line i {
+    display: block;
+    height: 100%;
+    background: #3e6b1f;
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.25s linear;
   }
-  .pl-words span:nth-child(1) { animation: pl-word 1.05s var(--ease) 0.2s both; }
-  .pl-words span:nth-child(2) { animation: pl-word 1s var(--ease) 1.2s both; }
-  .pl-words span:nth-child(3) { animation: pl-word-last 0.9s var(--ease) 2.05s both; }
-  .pl-dots {
-    display: flex;
-    gap: 6px;
-    animation: pl-turn 0.7s var(--ease) 2.05s both;
-    transition: transform 1s cubic-bezier(0.7, 0, 0.2, 1), opacity 0.4s ease 0.85s;
+  .pl-tag {
+    margin-top: 18px;
+    font-family: var(--sans);
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.28em;
+    text-transform: uppercase;
+    color: rgba(17, 32, 89, 0.6);
+    animation: pl-tag 1.2s cubic-bezier(0.2, 0.8, 0.2, 1) 1.1s backwards;
   }
-  .pl-dots i {
-    width: 14px;
-    height: 14px;
-    border-radius: 50%;
-    background: var(--navy);
-    transform: scale(0);
-    transition: transform 0.8s cubic-bezier(0.7, 0, 0.2, 1), background 0.6s ease 0.3s;
-  }
-  .pl-dots i:nth-child(1) { animation: pl-pop 0.7s cubic-bezier(0.34, 1.56, 0.64, 1) 0.5s both; }
-  .pl-dots i:nth-child(2) { animation: pl-pop 0.7s cubic-bezier(0.34, 1.56, 0.64, 1) 1.4s both; }
-  .pl-dots.is-flying {
-    animation: none;
-    transform: translate(var(--tx), var(--ty)) rotate(90deg) scale(var(--ts));
-    opacity: 0;
-  }
-  .pl-dots.is-flying i { animation: none; background: var(--green); }
-  .pl-dots.is-flying i:nth-child(1) { transform: translateX(10px); }
-  .pl-dots.is-flying i:nth-child(2) { transform: translateX(-10px); }
-
-  /* the header waits for the dots, and the logo's full stop appears where they land */
-  :global(html.intro .site-header) { animation: pl-header 0.9s var(--ease) 2.85s backwards; }
-  :global(html.intro .site-header .logo-dot) { animation: pl-in 0.2s ease 3.55s backwards; }
-  :global(html.intro .hero-split) { transition-delay: 3s; }
-
-  @keyframes pl-in { from { opacity: 0; } to { opacity: 1; } }
-  @keyframes pl-out { to { opacity: 0; visibility: hidden; } }
-  @keyframes pl-fade { to { opacity: 0; } }
-  @keyframes pl-draw { to { stroke-dashoffset: 0; } }
-  @keyframes pl-grow-x { to { transform: scaleX(1); } }
-  @keyframes pl-grow-y { to { transform: scaleY(1); } }
-  @keyframes pl-pop { from { transform: scale(0); } to { transform: scale(1); } }
-  @keyframes pl-word {
-    0% { transform: translateY(110%); }
-    30%, 75% { transform: translateY(0); }
-    100% { transform: translateY(-110%); }
-  }
-  @keyframes pl-word-last { from { transform: translateY(110%); } to { transform: translateY(0); } }
-  @keyframes pl-turn { to { transform: rotate(90deg); } }
-  @keyframes pl-iris {
-    from { visibility: visible; transform: scale(1); }
-    to { visibility: visible; transform: scale(420); }
-  }
-  @keyframes pl-header { from { opacity: 0; transform: translateY(-30px); } }
-  @media (prefers-reduced-motion: reduce) {
-    .preloader { display: none !important; }
-  }
+  @keyframes pl-in { from { opacity: 0; } }
+  @keyframes pl-tag { from { opacity: 0; transform: translateY(8px); filter: blur(3px); } }
+  .is-done .pl-meter,
+  .is-done .pl-tag { opacity: 0; transform: translateY(-6px); transition: opacity 0.5s ease, transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .is-done .pl-meter { transition-delay: 0.1s; }
 </style>

@@ -1,11 +1,6 @@
 ---
-import '@fontsource/manrope/latin-400.css';
-import '@fontsource/manrope/latin-500.css';
-import '@fontsource/manrope/latin-600.css';
-import '@fontsource/manrope/latin-700.css';
-import '@fontsource/cormorant-garamond/latin-500.css';
-import '@fontsource/cormorant-garamond/latin-600.css';
-import '@fontsource/cormorant-garamond/latin-600-italic.css';
+import '@fontsource-variable/inter-tight/wght.css';
+import interTight from '@fontsource-variable/inter-tight/files/inter-tight-latin-wght-normal.woff2?url';
 import '../styles/global.css';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
@@ -30,7 +25,7 @@ const {
   accent,
   accentBright,
   accentDeep,
-  image = 'https://images.unsplash.com/photo-1574362848149-11496d93a7c7?auto=format&fit=crop&w=1200&h=630&q=70',
+  image = 'https://gaiwalgroup.com/og-image.jpg',
   jsonld,
 } = Astro.props;
 
@@ -70,7 +65,9 @@ const org = {
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
+    <link rel="preload" href={interTight} as="font" type="font/woff2" crossorigin />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta name="theme-color" content="#1b2346" />
     <link rel="preconnect" href="https://images.unsplash.com" crossorigin />
     <meta property="og:type" content="website" />
@@ -84,11 +81,22 @@ const org = {
       (function () {
         var d = document.documentElement;
         d.classList.replace('no-js', 'js');
-        // first-visit intro: desktop only, once per session, never with reduced motion
+        // the loader (client, Dec 2026): every refresh and every arrival from outside the site, on every
+        // device; clicking between pages goes straight to the page. Never with reduced motion.
         try {
-          if (!sessionStorage.getItem('gw-intro') && matchMedia('(min-width: 900px) and (prefers-reduced-motion: no-preference)').matches) {
+          var nav = performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
+          var reload = nav ? nav.type === 'reload' : false;
+          var inside = false;
+          try { inside = !!document.referrer && new URL(document.referrer).origin === location.origin; } catch (e) {}
+          if ((reload || !inside) && matchMedia('(prefers-reduced-motion: no-preference)').matches) {
             d.classList.add('intro');
-            sessionStorage.setItem('gw-intro', '1');
+            // the loader opens onto the top of the page, not wherever the last visit left off
+            if (!location.hash && 'scrollRestoration' in history) history.scrollRestoration = 'manual';
+            setTimeout(function () { // failsafe: the page is always released
+              var p = document.querySelector('[data-preloader]');
+              if (p) p.classList.add('is-open', 'is-gone');
+              d.classList.add('intro-open', 'intro-done');
+            }, 9000);
           }
         } catch (e) {}
       })();

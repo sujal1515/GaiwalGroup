@@ -1,5 +1,10 @@
-// DEMO openings: the client will send the real roles.
-export const roles = [
+// Open roles. None for now (client, Dec 2026): the Careers page invites CVs instead. Roles can be
+// added here later (and from the admin panel), in this shape:
+export interface Role { title: string; venture: string; location: string; type: string; experience: string; summary: string }
+export const roles: Role[] = [];
+
+/* Earlier demo openings, kept for the shape:
+[
   {
     title: 'Site Engineer (Civil)',
     venture: 'Sucheta Commercial',
@@ -33,3 +38,4 @@ export const roles = [
     summary: 'Work with buyers, sellers and tenants from first visit to registration.',
   },
 ];
+*/

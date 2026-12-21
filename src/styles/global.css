@@ -1,3 +1,12 @@
+/* Arial, resized to Inter Tight's metrics: nothing moves when the real font arrives */
+@font-face {
+  font-family: 'Inter Tight Fallback';
+  src: local('Arial'), local('ArialMT'), local('Helvetica');
+  size-adjust: 97.5%;
+  ascent-override: 99.4%;
+  descent-override: 24.8%;
+  line-gap-override: 0%;
+}
 /* ==========================================================================
    Gaiwal Group — design system (brief's design essentials)
    Navy #1B2346 · Group Green #A6D46A · Deep Green #3E6B1F · GAJ Blue #2F5FD0
@@ -23,8 +32,14 @@
   --accent-bright: var(--green); /* accent on dark backgrounds */
   --accent-deep: var(--navy);
 
-  --sans: 'Manrope', 'Helvetica Neue', Arial, system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --serif: 'Cormorant Garamond', Garamond, 'Times New Roman', serif;
+  /* one family throughout (client's reference, Dec 2026): Inter Tight, from thin to heavy.
+     Weight carries the hierarchy: heavy headlines, thin accent words, regular text. */
+  --sans: 'Inter Tight Variable', 'Inter Tight Fallback', 'Helvetica Neue', Arial, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --serif: var(--sans); /* display role; the name is kept so existing rules keep working */
+  --accent-font: var(--sans); /* kept as a name; accents are a weight change now, not a second family */
+  --display-w: 680;
+  --thin-w: 250;
+  --display-adjust: 0.43; /* Poppins has a tall x-height: keep display sizes as calm as the layout expects */
   --mono: var(--sans);
 
   --max: 1312px;
@@ -67,7 +82,7 @@ body {
   font-size: 17px;
   font-weight: 400;
   line-height: 1.62;
-  letter-spacing: -0.005em;
+  letter-spacing: -0.01em;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
   overflow-x: clip;
@@ -189,14 +204,26 @@ ol[role='list'] {
 
 /* ---------- type ---------- */
 em { font-style: normal; }
-h1 em, h2 em, h3 em, blockquote em { font-style: italic; }
+/* highlighted words in headings and quotes: the same family, thin, against the heavy headline */
+:is(h1, h2, h3, .display, .h1, .h2, .h3, blockquote) em,
+.accent {
+  font-style: normal;
+  font-weight: var(--thin-w);
+  letter-spacing: -0.03em;
+}
+blockquote {
+  font-style: normal;
+  font-weight: 500;
+  letter-spacing: -0.03em;
+}
+blockquote :is(footer, cite, figcaption) { font-family: var(--sans); font-style: normal; font-size-adjust: none; }
 .display,
 .h1,
 .h2,
 .h3 {
-  font-family: var(--serif);
-  font-weight: 600;
-  letter-spacing: -0.01em;
+  font-family: var(--serif); font-size-adjust: var(--display-adjust);
+  font-weight: var(--display-w);
+  letter-spacing: -0.035em;
   line-height: 1.02;
 }
 .display {
@@ -217,7 +244,6 @@ h1 em, h2 em, h3 em, blockquote em { font-style: italic; }
 .display em,
 .h1 em,
 .h2 em {
-  font-style: italic;
   color: var(--accent);
 }
 .section--dark .h2 em,
@@ -257,8 +283,8 @@ h1 em, h2 em, h3 em, blockquote em { font-style: italic; }
   margin-top: 1.1em;
 }
 .prose h2 {
-  font-family: var(--serif);
-  font-weight: 500;
+  font-family: var(--serif); font-size-adjust: var(--display-adjust);
+  font-weight: var(--display-w);
   font-size: 2rem;
   margin: 2.2rem 0 0.8rem;
 }
@@ -391,6 +417,27 @@ h1 em, h2 em, h3 em, blockquote em { font-style: italic; }
   opacity: 1;
   transform: none;
 }
+/* headings: each word rises out of its own line */
+[data-reveal].is-words { opacity: 1; transform: none; }
+.is-words .w {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: top;
+  padding: 0 0.02em 0.12em;
+  margin: 0 -0.02em -0.12em;
+}
+.is-words .w > span {
+  display: inline-block;
+  transform: translate3d(0, 108%, 0) rotate(4deg);
+  transform-origin: left top;
+  transition: transform 1.05s var(--ease);
+  transition-delay: calc(var(--d, 0) * 90ms + var(--wi, 0) * 42ms);
+}
+.is-words.is-in .w > span { transform: none; }
+/* statements: words start faint and brighten with the scroll */
+.sw { opacity: 0.5; transition: opacity 0.45s ease; } /* unread words: still 3:1 for large text */
+.sw.is-lit { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .sw { opacity: 1; } }
 /* curtain reveal: the element stays visible to IntersectionObserver; a navy panel slides off it */
 [data-reveal='mask'] {
   transform: none;
@@ -665,7 +712,11 @@ h1 em, h2 em, h3 em, blockquote em { font-style: italic; }
   }
 }
 
-html.intro { --intro: 3s; }
+/* while the loader is up, the page's entrance animations wait; they start as it opens */
+html.intro { --intro: 0.15s; }
+html.intro .preloader:not(.is-open) ~ main .split-line > span,
+html.intro .preloader:not(.is-open) ~ main .hero-fade,
+html.intro .preloader:not(.is-open) ~ main .hero-rise { animation-play-state: paused; }
 
 /* Page-to-page transitions (cross-document View Transitions; browsers without support just navigate). */
 @view-transition { navigation: auto; }

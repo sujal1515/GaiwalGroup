@@ -3,13 +3,13 @@ import Base from '../../layouts/Base.astro';
 import PageHero from '../../components/PageHero.astro';
 import Img from '../../components/Img.astro';
 import Arrow from '../../components/Arrow.astro';
-import { leadership } from '../../data/people';
+import { leadership, quote } from '../../data/people';
 ---
-<Base title="Leadership" description="Meet the directors of Gaiwal Group, the Mumbai family business behind six real estate companies." tone="dark">
+<Base title="Leadership" description="Meet Sandip and Jayant Gaiwal, the directors of Gaiwal Group: two generations of civil engineers in Mumbai." tone="dark">
   <PageHero
     eyebrow="Leadership"
     title="The family <em>behind the name</em>"
-    lead="Gaiwal Group is led by the family that founded it. Our directors are personally involved in the work we take on."
+    lead="Two generations of civil engineers, personally involved in every project we take on."
     crumbs={[{ href: '/about', label: 'About' }, { href: '/about/leadership', label: 'Leadership' }]}
   />
 
@@ -18,12 +18,13 @@ import { leadership } from '../../data/people';
       {leadership.map((l, i) => (
         <article class:list={['leader', { flip: i % 2 === 1 }]}>
           <div class="leader-photo media" data-reveal="mask" data-parallax>
-            <Img src={l.image} alt={`Portrait of ${l.name}`} w={900} ratio={1.2} sizes="(max-width: 899px) 100vw, 40vw" />
+            <Img src={l.image} alt={`Portrait of ${l.name}`} w={900} ratio={1.25} sizes="(max-width: 899px) 100vw, 40vw" />
           </div>
           <div class="leader-text">
             <p class="eyebrow" data-reveal>{l.role}</p>
             <h2 class="h1 mt-s" data-reveal style="--d:1">{l.name}</h2>
             <p class="lead muted mt-m" data-reveal style="--d:2">{l.bio}</p>
+            {l.linkedin && <a class="link-arrow mt-m" href={l.linkedin} target="_blank" rel="noopener" data-reveal style="--d:3">LinkedIn <Arrow dir="up-right" /></a>}
           </div>
         </article>
       ))}
@@ -34,7 +35,7 @@ import { leadership } from '../../data/people';
     <div class="container quote-wrap">
       <p class="eyebrow" data-reveal>From the directors</p>
       <blockquote class="quote" data-reveal style="--d:1">
-        “A society hands us the place its families have lived in for decades. The least we owe them is honest advice, a fair agreement and a building that lasts.”
+        “{quote}”
       </blockquote>
       <a href="/partner" class="btn btn--green mt-l" data-reveal style="--d:2">Discuss a project with us <Arrow /></a>
     </div>
@@ -45,9 +46,10 @@ import { leadership } from '../../data/people';
   .leaders { display: grid; gap: clamp(80px, 10vw, 140px); }
   .leader { display: grid; grid-template-columns: 5fr 6fr; gap: clamp(32px, 6vw, 96px); align-items: center; }
   .leader.flip .leader-photo { order: 2; }
-  .leader-photo { aspect-ratio: 5 / 6; }
+  .leader-photo { aspect-ratio: 4 / 5; background: #fff; }
+  .leader-text .link-arrow { display: inline-flex; }
   .quote-wrap { max-width: 980px; }
-  .quote { font-family: var(--serif); font-weight: 600; letter-spacing: -0.01em; font-size: clamp(1.9rem, 3.6vw, 3.2rem); line-height: 1.2; font-style: normal; margin-top: 24px; }
+  .quote { font-family: var(--sans); font-size-adjust: var(--display-adjust); font-weight: 560; letter-spacing: -0.035em; font-size: clamp(2.1rem, 4vw, 3.6rem); line-height: 1.16; font-style: normal; margin-top: 24px; }
   @media (max-width: 899px) {
     .leader { grid-template-columns: 1fr; }
     .leader.flip .leader-photo { order: 0; }

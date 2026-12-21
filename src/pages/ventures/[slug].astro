@@ -2,12 +2,10 @@
 import Base from '../../layouts/Base.astro';
 import PageHero from '../../components/PageHero.astro';
 import Process from '../../components/Process.astro';
-import ProjectCard from '../../components/ProjectCard.astro';
 import EnquiryForm from '../../components/EnquiryForm.astro';
 import Img from '../../components/Img.astro';
 import Arrow from '../../components/Arrow.astro';
 import { ventures, type Venture } from '../../data/ventures';
-import { projectsFor } from '../../data/projects';
 import { site, whatsappLink } from '../../data/site';
 import { imgUrl } from '../../data/images';
 
@@ -16,7 +14,6 @@ export function getStaticPaths() {
 }
 const { v } = Astro.props as { v: Venture };
 const bright = `color-mix(in srgb, ${v.accent} 45%, white)`;
-const work = projectsFor(v.slug);
 const others = ventures.filter((o) => o.slug !== v.slug);
 const words = v.tagline.split(' ');
 const titleHtml = `${words.slice(0, -2).join(' ')} <em>${words.slice(-2).join(' ')}</em>`;
@@ -48,10 +45,10 @@ const jsonld = {
     lead={v.intro}
     image={v.image}
     bg={v.accentDeep}
-    crumbs={[{ href: '/#ventures', label: 'Ventures' }, { href: `/ventures/${v.slug}`, label: v.name }]}
+    crumbs={[{ href: '/about', label: 'Gaiwal Group' }, { href: `/ventures/${v.slug}`, label: v.name }]}
   >
     <div class="vh-meta hero-fade" style="--i:4">
-      <span class="vh-badge" style={`background:${v.accent}`}>{v.initials}</span>
+      <span class="vh-logo"><img src={v.logo.src} alt={`${v.legal} logo`} width={v.logo.w} height={v.logo.h} /></span>
       <a href={`mailto:${v.email}`} class="vh-chip">{v.email}</a>
       <a href="#enquire" class="btn btn--green">Enquire <Arrow dir="down" /></a>
     </div>
@@ -96,24 +93,18 @@ const jsonld = {
     <div class="container">
       <div class="head-row">
         <div>
-          <p class="eyebrow" data-reveal>{work.length ? 'Projects' : 'In the field'}</p>
-          <h2 class="h2 mt-s" data-reveal style="--d:1">{work.length ? <>Recent <em>work</em></> : <>Our work, <em>on site</em></>}</h2>
+          <p class="eyebrow" data-reveal>In the field</p>
+          <h2 class="h2 mt-s" data-reveal style="--d:1">Our work, <em>on site</em></h2>
         </div>
         <a href="/projects" class="link-arrow" data-reveal>All group projects <Arrow /></a>
       </div>
-      {work.length > 0 ? (
-        <div class="work-grid mt-l">
-          {work.map((p, i) => <ProjectCard p={p} i={i} />)}
-        </div>
-      ) : (
-        <div class="mosaic mt-l">
-          {v.gallery.map((g, i) => (
-            <div class="media" data-reveal="mask" style={`--d:${i}`}>
-              <Img src={g} alt={`${v.name} work`} w={900} ratio={i === 0 ? 1.1 : 0.75} sizes="(max-width: 899px) 100vw, 40vw" />
-            </div>
-          ))}
-        </div>
-      )}
+      <div class="mosaic mt-l">
+        {v.gallery.map((g, i) => (
+          <div class="media" data-reveal="mask" style={`--d:${i}`}>
+            <Img src={g} alt={`${v.name} work`} w={900} ratio={i === 0 ? 1.1 : 0.75} sizes="(max-width: 899px) 100vw, 40vw" />
+          </div>
+        ))}
+      </div>
     </div>
   </section>
 
@@ -157,12 +148,14 @@ const jsonld = {
 
 <style>
   .vh-meta { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-top: 40px; }
-  .vh-badge { width: 56px; height: 56px; border-radius: 4px; display: grid; place-items: center; font-weight: 600; font-size: 13px; letter-spacing: 0.06em; }
+  /* the company's own logo, on a white tile, at one common height across all six pages */
+  .vh-logo { height: 64px; padding: 10px 16px; border-radius: 4px; background: #fff; display: inline-flex; align-items: center; }
+  .vh-logo img { height: 44px; width: auto; display: block; }
   .vh-chip { min-height: 52px; display: inline-flex; align-items: center; padding: 0 20px; border: 1px solid rgba(255, 255, 255, 0.3); border-radius: 4px; font-size: 15px; }
   .vh-chip:hover { border-color: #fff; }
   .promise { max-width: 380px; border-left: 2px solid var(--accent); padding-left: 24px; }
   .promise-k { font-size: 12px; letter-spacing: 0.18em; text-transform: uppercase; font-weight: 600; color: var(--accent); }
-  .promise-t { font-family: var(--serif); font-weight: 600; letter-spacing: -0.01em; font-size: 26px; line-height: 1.2; margin-top: 8px; }
+  .promise-t { font-family: var(--serif); font-size-adjust: var(--display-adjust); font-weight: var(--display-w); letter-spacing: -0.01em; font-size: 26px; line-height: 1.2; margin-top: 8px; }
   .services { display: grid; grid-template-columns: repeat(2, 1fr); gap: 24px; }
   .service { background: #fff; border: 1px solid var(--line); border-top: 3px solid var(--accent); border-radius: 4px; padding: 40px; display: grid; gap: 14px; align-content: start; }
   .service-n { font-size: 13px; font-weight: 600; letter-spacing: 0.14em; color: var(--accent); }

@@ -1,45 +1,17 @@
 ---
-// Monogram: GG∵ — Gaiwal Group in Cormorant Garamond, with the "because" sign in group green.
-// On load the two G's draw themselves in and the three points drop into place one by one;
-// on hover the sign turns over (∵ becomes ∴). The preloader's dots land on .logo-dot.
-// Placeholder until the client's logo is delivered.
-interface Props { size?: number; animate?: boolean }
-const { size = 20, animate = true } = Astro.props;
+// Header logo: the official elephant-G symbol on its own (client: no wordmark beside it).
+// The elephant is alive (see GaiwalMark): trunk and tusk move continuously, the trunk turns toward a
+// nearby pointer, and on hover it lifts while a sheen crosses the mark.
+import GaiwalMark from './GaiwalMark.astro';
+interface Props { size?: number }
+const { size = 50 } = Astro.props;
 ---
-<svg class:list={['wordmark', 'gg', { 'gg--anim': animate }]} viewBox="-2 -66 178 74" style={`height:${size}px`} role="img" aria-label="Gaiwal Group">
-  <text class="gg-t" x="0" y="0" fill="currentColor" stroke="currentColor" stroke-width="0.9" font-family="'Cormorant Garamond', Garamond, 'Times New Roman', serif" font-weight="600" font-size="90" letter-spacing="-3">GG</text>
-  <g class="logo-dot gg-dots" fill="var(--logo-accent, #3e6b1f)">
-    <circle class="gg-d gg-d1" cx="140" cy="-42" r="7.2" />
-    <circle class="gg-d gg-d2" cx="164" cy="-42" r="7.2" />
-    <circle class="gg-d gg-d3" cx="152" cy="-19" r="7.2" />
-  </g>
-</svg>
-<style is:global>
-  .wordmark { display: block; width: auto; overflow: visible; }
-  .gg-t { paint-order: stroke; }
-  .gg-dots { transform-box: view-box; transform-origin: 152px -34px; transition: transform 0.9s cubic-bezier(0.34, 1.4, 0.64, 1); }
-  .gg-d { transform-box: fill-box; transform-origin: center; }
-  /* ∵ turns into ∴ */
-  a:hover > .gg .gg-dots,
-  .gg:hover .gg-dots { transform: rotate(180deg); }
+<span class="brand" data-brand>
+  <GaiwalMark size={size} label="" class="brand-mark" />
+</span>
 
-  .gg--anim .gg-t { stroke-dasharray: 520; animation: gg-draw 1.7s cubic-bezier(0.65, 0, 0.35, 1) both; }
-  .gg--anim .gg-d { animation: gg-pop 0.7s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
-  .gg--anim .gg-d1 { animation-delay: 1.05s; }
-  .gg--anim .gg-d2 { animation-delay: 1.2s; }
-  .gg--anim .gg-d3 { animation-delay: 1.35s; }
-  @keyframes gg-draw {
-    0% { stroke-dashoffset: 520; fill-opacity: 0; }
-    55% { fill-opacity: 0; }
-    100% { stroke-dashoffset: 0; fill-opacity: 1; }
-  }
-  @keyframes gg-pop {
-    0% { transform: translateY(-26px) scale(0); opacity: 0; }
-    60% { opacity: 1; }
-    100% { transform: none; opacity: 1; }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .gg--anim .gg-t, .gg--anim .gg-d { animation: none; }
-    .gg-dots { transition: none; }
-  }
+<style>
+  .brand { display: inline-flex; align-items: center; }
+  .brand :global(.brand-mark) { --gm-fill: var(--logo-ink, currentColor); flex: none; }
+  @media (max-width: 599px) { .brand :global(.brand-mark) { height: 44px !important; } }
 </style>

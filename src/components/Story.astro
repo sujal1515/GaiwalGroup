@@ -22,31 +22,28 @@ const chapters: Chapter[] = [
     time: '07:10',
     when: 'Bandra headland',
     title: 'Mumbai rebuilds itself, <em>one plot at a time.</em>',
-    text: 'Seven islands, joined by people who refused to stop building. Follow one redevelopment from the air to see how the six Gaiwal companies carry a project from the first survey to the keys.',
+    text: 'Seven islands, joined by people who refused to stop building. Follow one redevelopment from the air to see how Gaiwal Group carries a project from the first survey to the keys.',
   },
   {
     label: 'The ground',
     time: '09:05',
     when: 'At the waterline',
     title: 'Every project begins with the ground, <em>and the people on it.</em>',
-    text: 'Gaiwal Associates reads every site before a line is drawn and sets each plan to the cardinal directions. GAJ Infra sits with every member of a housing society, from consent to agreements.',
-    ventures: ['gaiwal-associates', 'gaj-infra'],
+    text: 'We read every site before a line is drawn, and we sit with every member of a housing society, from the tender package to the agreements.',
   },
   {
     label: 'The engineering',
     time: '12:10',
     when: 'Pylon, 156 m',
     title: 'Every pile checked. <em>Every load accounted for.</em>',
-    text: 'Vaishnavi Enterprises engineers the structure from the first sketch. Sucheta Commercial estimates, supervises and audits it, so what is built matches what was designed.',
-    ventures: ['vaishnavi-enterprises', 'sucheta-commercial'],
+    text: 'Two generations of civil engineers check the structure from the first sketch. We estimate, supervise and audit it, so what is built matches what was designed.',
   },
   {
     label: 'Across the bay',
     time: '14:40',
     when: 'Bridge to the city',
     title: 'Approved, delivered <em>and made home.</em>',
-    text: 'Somtil carries the drawings through every approval, NOC and certificate. Nripesh Ventures finds each family the right home, then shapes the interiors so it feels like theirs from the first night.',
-    ventures: ['somtil', 'nripesh-ventures'],
+    text: 'We carry the plans through every approval, share them openly with members, and stay personally involved until the new homes are handed over.',
   },
   {
     label: 'The city',
@@ -100,7 +97,7 @@ const total = String(chapters.length - 1).padStart(2, '0');
                 </ul>
               ) : i === chapters.length - 1 ? (
                 <div class="btn-row chap-cta">
-                  <a class="btn btn--green" href="#ventures">Meet the six ventures <Arrow dir="down" /></a>
+                  <a class="btn btn--green" href="/about">About the group <Arrow /></a>
                   <a class="btn btn--ghost-light" href="/contact">Start a conversation</a>
                 </div>
               ) : null}
@@ -406,7 +403,7 @@ const total = String(chapters.length - 1).padStart(2, '0');
     color: var(--ivory);
   }
   .chap-title--h2 {
-    font-family: var(--serif); font-weight: 600; letter-spacing: -0.01em;
+    font-family: var(--serif); font-size-adjust: var(--display-adjust); font-weight: var(--display-w); letter-spacing: -0.01em;
     font-weight: 400;
     font-size: clamp(34px, 3.7vw, 56px);
     line-height: 1.08;
@@ -452,7 +449,7 @@ const total = String(chapters.length - 1).padStart(2, '0');
     text-transform: uppercase;
     color: rgba(250,250,247, 0.5);
   }
-  .cv-name { font-family: var(--serif); font-weight: 600; letter-spacing: -0.01em; font-size: 21px; line-height: 1.1; flex: 1; }
+  .cv-name { font-family: var(--serif); font-size-adjust: var(--display-adjust); font-weight: var(--display-w); letter-spacing: -0.01em; font-size: 21px; line-height: 1.1; flex: 1; }
   .chap-ventures a:hover { color: var(--green); padding-left: 8px; }
   .chap-ventures :global(svg) { width: 16px; align-self: center; transition: transform 0.4s var(--ease); }
   .chap-ventures a:hover :global(svg) { transform: translateX(4px); }

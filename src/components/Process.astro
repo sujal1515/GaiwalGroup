@@ -81,7 +81,7 @@ const pad = (n: number) => String(n + 1).padStart(2, '0');
   }
   .pstep.is-active { opacity: 1; transform: none; pointer-events: auto; }
   .pstep-n {
-    font-family: var(--serif); font-weight: 600; letter-spacing: -0.01em; font-size: clamp(120px, 14vw, 200px); line-height: 0.8;
+    font-family: var(--serif); font-size-adjust: var(--display-adjust); font-weight: var(--display-w); letter-spacing: -0.01em; font-size: clamp(120px, 14vw, 200px); line-height: 0.8;
     color: transparent; -webkit-text-stroke: 1px var(--pc);
   }
   .pstep-n::before { content: attr(data-n); }

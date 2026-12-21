@@ -1,5 +1,5 @@
 ---
-import { imgUrl } from '../data/images';
+import { imgUrl, LOCAL } from '../data/images';
 interface Props {
   src: string;
   alt: string;
@@ -10,8 +10,11 @@ interface Props {
   class?: string;
 }
 const { src, alt, w = 1600, ratio = 0.66, sizes = '100vw', eager = false, class: cls } = Astro.props;
-const widths = [480, 640, 720, 800, 1200, 1600, 2000].filter((x) => x <= Math.max(w, 480));
+const local = LOCAL[src];
+const widths = local ?? [480, 640, 720, 800, 1200, 1600, 2000].filter((x) => x <= Math.max(w, 480));
 const srcset = widths.map((x) => `${imgUrl(src, x, Math.round(x * ratio))} ${x}w`).join(', ');
+// local files keep their own shape: crop them to the asked ratio in CSS
+const style = local ? `aspect-ratio:${w}/${Math.round(w * ratio)};object-fit:cover` : undefined;
 ---
 <img
   src={imgUrl(src, w, Math.round(w * ratio))}
@@ -24,4 +27,5 @@ const srcset = widths.map((x) => `${imgUrl(src, x, Math.round(x * ratio))} ${x}w
   decoding="async"
   fetchpriority={eager ? 'high' : undefined}
   class={cls}
+  style={style}
 />

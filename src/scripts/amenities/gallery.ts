@@ -180,6 +180,8 @@ export function initGallery(canvas: HTMLCanvasElement, opts: GalleryOpts) {
     const w = canvas.clientWidth, h = canvas.clientHeight;
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
+    // render the scene a little higher, leaving the lower part of the section for the caption
+    camera.setViewOffset(w, h, 0, h * (opts.mobile ? 0.05 : 0.085), w, h);
     camera.updateProjectionMatrix();
     const visW = 2 * R * Math.tan(THREE.MathUtils.degToRad(15)) * camera.aspect;
     k = Math.min(0.8, (0.84 * visW) / PW); // front photo: about 40% of the width on desktop

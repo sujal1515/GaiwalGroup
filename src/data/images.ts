@@ -50,7 +50,16 @@ export const IMG = {
 
 export type ImgKey = keyof typeof IMG;
 
+// The client's own images, converted to WebP at these widths (public/img/<key>-<w>.webp).
+export const LOCAL: Record<string, number[]> = {"sandip-gaiwal":[240,480,800,1000],"jayant-gaiwal":[240,480,800,1000],"project-01":[480,800,1024],"project-02":[480,800,1046],"project-03":[480,800,837],"project-04":[480,800,1200,1536],"project-05":[480,800,1200,1536],"project-06":[480,800,1200,1536]};
+/** the nearest local width at or above w (or the largest) */
+export const localUrl = (key: string, w: number) => {
+  const ws = LOCAL[key];
+  return `/img/${key}-${ws.find((x) => x >= w) ?? ws[ws.length - 1]}.webp`;
+};
+
 export const imgUrl = (key: ImgKey | string, w = 1600, h?: number) => {
+  if (LOCAL[key]) return localUrl(key, w);
   const id = (IMG as Record<string, string>)[key] ?? key;
   return `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=${w}${h ? `&h=${h}` : ''}&q=72`;
 };

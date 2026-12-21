@@ -11,6 +11,69 @@ const steppers: Stepper[] = [];
 /* ---------- first-paint intro ---------- */
 requestAnimationFrame(() => document.body.classList.add('is-loaded'));
 
+/* ---------- words ---------- */
+// wrap every word of an element in spans, keeping inline markup such as <em>
+const wrapWords = (el: HTMLElement, cls: string, inner: boolean) => {
+  const words: HTMLElement[] = [];
+  const walk = (node: Node) => {
+    [...node.childNodes].forEach((n) => {
+      if (n.nodeType === Node.TEXT_NODE) {
+        const frag = document.createDocumentFragment();
+        for (const part of (n.textContent || '').split(/(\s+)/)) {
+          if (!part) continue;
+          if (/^\s+$/.test(part)) { frag.appendChild(document.createTextNode(part)); continue; }
+          const w = document.createElement('span');
+          w.className = cls;
+          if (inner) {
+            const s = document.createElement('span');
+            s.textContent = part;
+            s.style.setProperty('--wi', String(words.length));
+            w.appendChild(s);
+          } else w.textContent = part;
+          words.push(w);
+          frag.appendChild(w);
+        }
+        n.replaceWith(frag);
+      } else if (n.nodeType === Node.ELEMENT_NODE) walk(n);
+    });
+  };
+  walk(el);
+  return words;
+};
+// headings below the first screen rise word by word as they come into view
+// (the first screen is left alone: its heading is often the page's largest paint)
+if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  document.querySelectorAll<HTMLElement>(':is(.h1, .h2, .display)[data-reveal]').forEach((el) => {
+    if (el.getBoundingClientRect().top < innerHeight) return;
+    wrapWords(el, 'w', true);
+    el.classList.add('is-words');
+  });
+}
+// statements brighten word by word as they scroll through the screen
+const scrubs = [...document.querySelectorAll<HTMLElement>('[data-scrub]')].map((el) => ({ el, words: wrapWords(el, 'sw', false), lit: 0 }));
+if (scrubs.length) {
+  let queued = false;
+  const paint = () => {
+    queued = false;
+    const vh = innerHeight;
+    for (const s of scrubs) {
+      const r = s.el.getBoundingClientRect();
+      if (r.bottom < -vh || r.top > vh * 2) continue;
+      const start = vh * 0.88, end = vh * 0.3;
+      const p = Math.min(1, Math.max(0, (start - r.top) / (start - end + r.height * 0.5)));
+      const lit = Math.round(p * s.words.length);
+      if (lit === s.lit) continue;
+      const [a, b] = lit > s.lit ? [s.lit, lit] : [lit, s.lit];
+      for (let i = a; i < b; i++) s.words[i].classList.toggle('is-lit', i < lit);
+      s.lit = lit;
+    }
+  };
+  const queue = () => { if (!queued) { queued = true; requestAnimationFrame(paint); } };
+  addEventListener('scroll', queue, { passive: true });
+  addEventListener('resize', queue);
+  paint();
+}
+
 /* ---------- reveal on scroll ---------- */
 const revealIO = new IntersectionObserver(
   (entries) => {

@@ -22,7 +22,7 @@ const more = [
 ---
 <header class="site-header" data-header>
   <div class="bar">
-    <a class="logo" href="/" aria-label="Gaiwal Group — home"><Logo size={28} /></a>
+    <a class="logo" href="/" aria-label="Gaiwal Group — home"><Logo size={50} /></a>
     <div class="bar-end">
       <a class="pill" href="/contact">Contact us</a>
       <button class="key" aria-expanded="false" aria-controls="site-menu" aria-label="Open menu" data-menu-toggle>
@@ -50,7 +50,7 @@ const more = [
           <p class="menu-k">Our companies</p>
           <ul role="list" class="menu-ventures">
             {ventures.map((v) => (
-              <li><a href={`/ventures/${v.slug}`}><i style={`background:${v.accent}`}></i>{v.name}</a></li>
+              <li><a href={`/ventures/${v.slug}`}><span class="mv-logo"><img src={v.logo.src} alt="" width={v.logo.w} height={v.logo.h} loading="lazy" /></span>{v.name}</a></li>
             ))}
           </ul>
         </div>
@@ -198,8 +198,8 @@ const more = [
     gap: 18px;
     padding: 6px 0 8px;
     font-size: clamp(2.4rem, 5.6vw, 5.4rem);
-    font-family: var(--serif);
-    font-weight: 600;
+    font-family: var(--serif); font-size-adjust: var(--display-adjust);
+    font-weight: var(--display-w);
     letter-spacing: -0.01em;
     line-height: 1;
     transform: translateY(105%);
@@ -251,6 +251,9 @@ const more = [
   .menu-ventures a:hover,
   .menu-contact a:hover { color: var(--deep-green); }
   .menu-ventures i { width: 8px; height: 8px; border-radius: 50%; }
+  /* each company logo at one common height */
+  .mv-logo { width: 56px; height: 26px; display: inline-flex; align-items: center; justify-content: center; flex: none; }
+  .mv-logo img { max-width: 56px; max-height: 24px; width: auto; height: auto; mix-blend-mode: multiply; }
   .menu-contact { display: grid; gap: 6px; align-content: start; }
   .menu-addr { font-size: 14px; color: var(--slate); margin-top: 8px; }
 

@@ -5,6 +5,7 @@ export interface Venture {
   name: string;
   legal: string;
   initials: string;
+  logo: { src: string; w: number; h: number }; // the company's own logo, trimmed, 240px tall
   accent: string; // brand accent, passes 4.5:1 on ivory
   accentDeep: string; // hero background
   email: string;
@@ -23,6 +24,7 @@ export const ventures: Venture[] = [
     slug: 'gaj-infra',
     name: 'GAJ Infra',
     legal: 'GAJ Infra Consulting LLP',
+    logo: { src: '/img/logo-gaj-infra.webp', w: 242, h: 240 },
     initials: 'GAJ',
     accent: '#2F5FD0',
     accentDeep: '#12265A',
@@ -34,17 +36,20 @@ export const ventures: Venture[] = [
     image: 'aptBuildings',
     gallery: ['towersGroup', 'aptFacade', 'siteAerial', 'buildingSky'],
     services: [
-      { title: 'Society redevelopment', text: 'Feasibility, tender, developer selection and member agreements for old CHS buildings.' },
-      { title: 'Joint development', text: 'Structured partnerships between landowners and developers with clear, fair sharing.' },
-      { title: 'Land partnerships', text: 'Title review, valuation and deal structuring for land parcels across Mumbai and MMR.' },
-      { title: 'Project management consultancy', text: 'Independent oversight of timelines, quality and the developer’s commitments.' },
+      { title: "Society redevelopment", text: "For housing societies planning to rebuild: from the tender package to the keys of the new homes." },
+      { title: "Joint development", text: "Partnerships between landowners and the group, with clear, fair sharing agreed up front." },
+      { title: "Land partnerships", text: "Working with landowners to unlock the full potential of their land." },
     ],
     process: [
-      { title: 'Feasibility', text: 'Site survey, FSI study and a plain-language report for the committee.' },
-      { title: 'Consent & tender', text: 'Member meetings, consent collection and a transparent developer tender.' },
-      { title: 'Agreements', text: 'Development agreement, PAAA and individual member agreements.' },
-      { title: 'Approvals & build', text: 'IOD, CC and construction tracked against an agreed schedule.' },
-      { title: 'Handover', text: 'OC, possession and society formation in the new building.' },
+      { title: "Tender package", text: "We give your society a tender package as it plans for redevelopment." },
+      { title: "Offer agreed", text: "The offer is agreed and the Development Agreement signed." },
+      { title: "Plans shared openly", text: "Consultants draft the construction plans and share them with members." },
+      { title: "IOD and CC", text: "IOD and CC are obtained before work begins." },
+      { title: "PAAA signed", text: "The PAAA is signed and members move to temporary homes." },
+      { title: "Requests considered", text: "Requests for changes to plans are considered, to the best of our efforts." },
+      { title: "Construction", text: "Construction, with regular updates to the committee." },
+      { title: "Payments in phases", text: "Payments to members are completed in agreed phases." },
+      { title: "OC and handover", text: "The OC is obtained and new homes are handed over." },
     ],
     promise: 'Every member gets the same information at the same time.',
   },
@@ -52,6 +57,7 @@ export const ventures: Venture[] = [
     slug: 'somtil',
     name: 'Somtil',
     legal: 'Somtil Consultant Pvt Ltd',
+    logo: { src: '/img/logo-somtil.webp', w: 844, h: 240 },
     initials: 'S',
     accent: '#3E6B1F',
     accentDeep: '#1A2E0D',
@@ -63,10 +69,11 @@ export const ventures: Venture[] = [
     image: 'blueprint',
     gallery: ['blueprintHands', 'office', 'whiteArch', 'reflections'],
     services: [
-      { title: 'DCPR advisory', text: 'FSI, TDR and premium calculations under DCPR 2034 and local rules.' },
-      { title: 'Plan approvals', text: 'Building proposals, amended plans, IOD, CC and OC applications.' },
-      { title: 'Technical reports', text: 'Feasibility reports, area statements and compliance notes for banks and societies.' },
-      { title: 'Government approvals', text: 'NOCs from fire, environment, tree authority and other departments.' },
+      { title: "DC rules and the new development plan", text: "Consultancy and technical guidance on the DC rules and the new development plan." },
+      { title: "Technical services", text: "For building industries, infrastructure works and G.O.M. rules." },
+      { title: "Plans for government approval", text: "Guidance on plan details so they are ready for approval." },
+      { title: "Technical reports", text: "Reports to government and semi-government authorities." },
+      { title: "Obtaining approvals", text: "Seeing approvals through with the authorities." },
     ],
     process: [
       { title: 'Study', text: 'Title, survey and zoning reviewed against current DC rules.' },
@@ -81,21 +88,22 @@ export const ventures: Venture[] = [
     slug: 'sucheta-commercial',
     name: 'Sucheta Commercial',
     legal: 'Sucheta Commercial Enterprises LLP',
+    logo: { src: '/img/logo-sucheta.webp', w: 919, h: 240 },
     initials: 'SC',
     accent: '#A4532A',
     accentDeep: '#3B1E10',
     email: 'sucheta@gaiwalgroup.com',
-    oneLine: 'Site supervision, estimating and costing, RCC and structural audits.',
+    oneLine: 'Structural and RCC audits, design advice, estimating and costing.',
     tagline: 'Engineering eyes on every slab.',
     intro:
       'Sucheta Commercial keeps construction honest. Our engineers estimate, cost and supervise works on site, and audit existing RCC buildings so societies know exactly what condition their structure is in.',
     image: 'siteWorkers',
     gallery: ['siteAerial', 'blueprintHands', 'aptFacade', 'towerUp'],
     services: [
-      { title: 'Site supervision', text: 'Daily quality checks, material testing and progress reports.' },
-      { title: 'Estimating & costing', text: 'Bill of quantities, rate analysis and cost control for owners and societies.' },
-      { title: 'Structural audits', text: 'Mandatory and voluntary audits of RCC buildings with repair recommendations.' },
-      { title: 'Repair supervision', text: 'Specification, tendering and supervision of structural repairs.' },
+      { title: "Structural and RCC audits", text: "Desk-based audits of a building’s structure and RCC condition." },
+      { title: "Structural design advice", text: "For example, whether slabs and columns are correctly sized." },
+      { title: "Estimating and costing", text: "Estimates and costing for the work ahead." },
+      { title: "Technical advisory", text: "For residential and commercial projects." },
     ],
     process: [
       { title: 'Inspect', text: 'Visual survey and non-destructive testing of the structure.' },
@@ -109,7 +117,8 @@ export const ventures: Venture[] = [
   {
     slug: 'vaishnavi-enterprises',
     name: 'Vaishnavi Enterprises',
-    legal: 'Vaishnavi Enterprises (Partnership)',
+    legal: 'Vaishnavi Enterprises',
+    logo: { src: '/img/logo-vaishnavi.webp', w: 237, h: 240 },
     initials: 'VE',
     accent: '#6E4A63',
     accentDeep: '#2B1A27',
@@ -121,10 +130,11 @@ export const ventures: Venture[] = [
     image: 'siteAerial',
     gallery: ['blueprint', 'siteWorkers', 'buildingSky', 'whiteBuilding'],
     services: [
-      { title: 'Feasibility studies', text: 'Technical and financial feasibility for plots, redevelopment and new builds.' },
-      { title: 'Civil engineering', text: 'Design coordination, drawings review and value engineering.' },
-      { title: 'Site supervision', text: 'Independent engineers on site for owners and investors.' },
-      { title: 'Consulting', text: 'Second opinions on contracts, specifications and claims.' },
+      { title: "Site supervision", text: "Work on site, with weekly progress updates." },
+      { title: "Feasibility study reports", text: "A clear view of a project before money is committed." },
+      { title: "Civil engineering, building and development", text: "Engineering and building work, carried through on site." },
+      { title: "Technical project consulting", text: "Technical advice across the life of a project." },
+      { title: "Business support and management consultancy", text: "Support with running and managing projects." },
     ],
     process: [
       { title: 'Brief', text: 'Understand the plot, the budget and the goal.' },
@@ -139,6 +149,7 @@ export const ventures: Venture[] = [
     slug: 'nripesh-ventures',
     name: 'Nripesh Ventures',
     legal: 'Nripesh Ventures LLP',
+    logo: { src: '/img/logo-nripesh.webp', w: 346, h: 240 },
     initials: 'NV',
     accent: '#86691F',
     accentDeep: '#2E240A',
@@ -150,10 +161,10 @@ export const ventures: Venture[] = [
     image: 'interior1',
     gallery: ['interior2', 'interior3', 'houseKey', 'villa'],
     services: [
-      { title: 'Buying & selling', text: 'Verified listings, price guidance and support through registration.' },
-      { title: 'Leasing', text: 'Residential and commercial leasing with clean leave-and-licence paperwork.' },
-      { title: 'Brokerage', text: 'Transparent brokerage for owners, buyers and tenants.' },
-      { title: 'Interiors', text: 'Design and turnkey interiors for homes and offices.' },
+      { title: "Buying, selling, leasing and acquiring", text: "For residential and commercial property." },
+      { title: "Brokerage", text: "For residential and commercial property and land." },
+      { title: "Owning and leasing property", text: "Property held and leased by the company." },
+      { title: "Architectural and interior design", text: "Design for the spaces we help you find." },
     ],
     process: [
       { title: 'Listen', text: 'Budget, location and must-haves noted.' },
@@ -167,7 +178,8 @@ export const ventures: Venture[] = [
   {
     slug: 'gaiwal-associates',
     name: 'Gaiwal Associates',
-    legal: 'Gaiwal Associates (Sole proprietorship)',
+    legal: 'Gaiwal Associates',
+    logo: { src: '/img/logo-gaiwal-associates.webp', w: 628, h: 240 },
     initials: 'GA',
     accent: '#8E2C3F',
     accentDeep: '#33101A',
@@ -179,10 +191,11 @@ export const ventures: Venture[] = [
     image: 'interior3',
     gallery: ['interior1', 'villaNight', 'house', 'interior2'],
     services: [
-      { title: 'Vastu analysis', text: 'Directional study of plots, plans and existing spaces.' },
-      { title: 'Remedies', text: 'Practical, non-structural corrections for existing homes and offices.' },
-      { title: 'Plan review', text: 'Vastu guidance on new layouts before construction.' },
-      { title: 'Compliant shortlisting', text: 'Property shortlists checked for Vastu before you visit.' },
+      { title: "Vastu-compliant shortlisting", text: "Flats, bungalows, shops, offices, institutes, hospitals, malls, colleges, factories, land and residential projects." },
+      { title: "Vastu analysis and evaluation", text: "A complete analysis of the property." },
+      { title: "Vastu remedies", text: "Practical remedies, explained clearly." },
+      { title: "Expert guidance and consulting", text: "In-depth consulting when you need it." },
+      { title: "Follow-ups", text: "Follow-up visits after the remedies are in place." },
     ],
     process: [
       { title: 'Consult', text: 'Understand the space and your concerns.' },

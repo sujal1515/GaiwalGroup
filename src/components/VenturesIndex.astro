@@ -1,0 +1,288 @@
+---
+// Home: the six companies as one group (client, Dec 2026).
+// Left: a quiet stage that shows only the chosen company's logo, inside a ring of six marks, one per
+// company, that turns to bring the chosen mark to the top while an arc in its colour fills the ring.
+// Right: the six as large outlined numerals that fill in when chosen; the name slides out, its one line
+// opens beneath, and a hairline in the company's colour draws along the row. Every row is a plain link
+// to the company's page, so it all works without scripts; on phones the stage steps aside and each row
+// carries its own small logo.
+import { ventures } from '../data/ventures';
+import Arrow from './Arrow.astro';
+const pad = (n: number) => String(n).padStart(2, '0');
+const N = ventures.length;
+---
+<section class="section vx" id="companies" aria-labelledby="vx-title" data-vx>
+  <div class="container">
+    <div class="vx-head">
+      <div>
+        <p class="eyebrow" data-reveal>The group</p>
+        <h2 class="h2 mt-s" id="vx-title" data-reveal style="--d:1">Six companies. <em>One family.</em></h2>
+      </div>
+      <p class="muted vx-intro" data-reveal style="--d:2">
+        Each company covers one part of real estate. Together they take a property from the first drawing to the final handover, with one point of contact.
+      </p>
+    </div>
+
+    <div class="vx-body">
+      <div class="vx-stage" aria-hidden="true" data-reveal style={`--d:1;--c:${ventures[0].accent}`}>
+        <div class="vx-orbit" data-vx-orbit style={`--c:${ventures[0].accent}`}>
+          <svg class="vx-ring" viewBox="0 0 200 200">
+            <circle class="vx-ring-track" cx="100" cy="100" r="96" />
+            <circle class="vx-ring-arc" cx="100" cy="100" r="96" pathLength="600" data-vx-arc />
+          </svg>
+          <div class="vx-marks" data-vx-marks>
+            {ventures.map((v, i) => (
+              <span class:list={['vx-mark', { 'is-on': i === 0 }]} style={`--a:${(i * 360) / N}deg;--c:${v.accent}`} data-vx-mark></span>
+            ))}
+          </div>
+          {ventures.map((v, i) => (
+            <img class:list={['vx-logo', { 'is-on': i === 0 }]} src={v.logo.src} alt="" width={v.logo.w} height={v.logo.h} loading="lazy" decoding="async" data-vx-logo />
+          ))}
+        </div>
+      </div>
+
+      <ol class="vx-list" role="list">
+        {ventures.map((v, i) => (
+          <li data-reveal style={`--d:${i};--c:${v.accent}`}>
+            <a class:list={['vx-row', { 'is-on': i === 0 }]} href={`/ventures/${v.slug}`} data-vx-row={i}>
+              <span class="vx-num" aria-hidden="true">{pad(i + 1)}</span>
+              <span class="vx-main">
+                <span class="vx-name">{v.name}</span>
+                <span class="vx-line">{v.oneLine}</span>
+              </span>
+              <img class="vx-mini" src={v.logo.src} alt="" width={v.logo.w} height={v.logo.h} loading="lazy" decoding="async" />
+              <span class="vx-go" aria-hidden="true"><Arrow /></span>
+              <span class="vx-scan" aria-hidden="true"></span>
+            </a>
+          </li>
+        ))}
+      </ol>
+    </div>
+  </div>
+</section>
+
+<script>
+  const root = document.querySelector<HTMLElement>('[data-vx]');
+  if (root) {
+    const rows = [...root.querySelectorAll<HTMLElement>('[data-vx-row]')];
+    const logos = [...root.querySelectorAll<HTMLElement>('[data-vx-logo]')];
+    const marks = [...root.querySelectorAll<HTMLElement>('[data-vx-mark]')];
+    const orbit = root.querySelector<HTMLElement>('[data-vx-orbit]')!;
+    const stage = root.querySelector<HTMLElement>('.vx-stage')!;
+    const ring = root.querySelector<HTMLElement>('[data-vx-marks]')!;
+    const arc = root.querySelector<SVGCircleElement>('[data-vx-arc]')!;
+    const n = rows.length;
+    let on = 0, turn = 0;
+    const fill = () => (arc.style.strokeDashoffset = String(600 - ((on + 1) / n) * 600));
+    const set = (i: number) => {
+      if (i === on) return;
+      // turn the shortest way round, so the chosen mark comes to the top
+      let step = (on - i) % n;
+      if (step > n / 2) step -= n;
+      if (step < -n / 2) step += n;
+      turn += (step * 360) / n;
+      [rows, logos, marks].forEach((list) => list[on].classList.remove('is-on'));
+      on = i;
+      [rows, logos, marks].forEach((list) => list[on].classList.add('is-on'));
+      ring.style.transform = `rotate(${turn}deg)`;
+      const c = rows[on].parentElement!.style.getPropertyValue('--c');
+      orbit.style.setProperty('--c', c);
+      stage.style.setProperty('--c', c);
+      fill();
+    };
+    rows.forEach((r, i) => {
+      r.addEventListener('pointerenter', () => set(i));
+      r.addEventListener('focus', () => set(i));
+    });
+    fill();
+  }
+</script>
+
+<style>
+  .vx { background: var(--ivory); }
+  .vx-head {
+    display: grid;
+    grid-template-columns: 1fr minmax(0, 42ch);
+    align-items: end;
+    gap: 24px 64px;
+  }
+  .vx-intro { padding-bottom: 6px; }
+  .vx-body {
+    margin-top: clamp(40px, 5vw, 72px);
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: clamp(32px, 6vw, 104px);
+    align-items: start;
+  }
+
+  /* ---------- the stage: the chosen logo inside a ring of six ---------- */
+  .vx-stage {
+    position: sticky;
+    top: calc(var(--header-h) + 32px);
+    display: grid;
+    place-items: center;
+    aspect-ratio: 1;
+    border-radius: 18px;
+    background: #eef1f2;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.7), 0 24px 50px -30px rgba(27, 35, 70, 0.3);
+    overflow: hidden;
+    isolation: isolate;
+  }
+  /* frosted glass: soft blooms of the chosen company's colour under a milky wash */
+  .vx-stage::before,
+  .vx-stage::after { content: ''; position: absolute; inset: 0; z-index: -1; }
+  .vx-stage::before {
+    background:
+      radial-gradient(42% 42% at 26% 28%, var(--c, #3e6b1f), transparent 70%),
+      radial-gradient(38% 38% at 78% 76%, var(--c, #3e6b1f), transparent 70%);
+    opacity: 0.32;
+    filter: blur(30px);
+    transition: background 0.8s ease;
+  }
+  .vx-stage::after { background: linear-gradient(145deg, rgba(255, 255, 255, 0.78), rgba(255, 255, 255, 0.5) 55%, rgba(255, 255, 255, 0.62)); }
+  .vx-orbit {
+    position: relative;
+    width: 78%;
+    aspect-ratio: 1;
+    display: grid;
+    place-items: center;
+    container-type: inline-size;
+  }
+  .vx-ring { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); overflow: visible; }
+  .vx-ring-track { fill: none; stroke: rgba(27, 35, 70, 0.1); stroke-width: 0.6; }
+  .vx-ring-arc {
+    fill: none;
+    stroke: var(--c);
+    stroke-width: 1.1;
+    stroke-linecap: round;
+    stroke-dasharray: 600;
+    stroke-dashoffset: 600;
+    transition: stroke-dashoffset 0.9s var(--ease), stroke 0.5s ease;
+  }
+  .vx-marks {
+    position: absolute;
+    inset: 0;
+    transition: transform 0.9s var(--ease);
+  }
+  /* the marks sit on the ring: 48% of the orbit's width from its centre */
+  .vx-mark {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 10px;
+    height: 10px;
+    margin: -5px 0 0 -5px;
+    border-radius: 50%;
+    background: #fff;
+    border: 1px solid rgba(27, 35, 70, 0.22);
+    transform: rotate(var(--a)) translateY(-48cqw);
+    transition: background 0.4s ease, border-color 0.4s ease, scale 0.5s var(--ease);
+  }
+  .vx-mark.is-on { background: var(--c); border-color: var(--c); scale: 1.5; }
+  .vx-logo {
+    grid-area: 1 / 1;
+    width: auto;
+    height: auto;
+    max-width: 62%;
+    max-height: 44%;
+    object-fit: contain;
+    opacity: 0;
+    transform: translateY(14px) scale(0.94);
+    filter: blur(6px);
+    mix-blend-mode: multiply; /* some logo files carry a white box: let it melt into the stage */
+    transition: opacity 0.5s ease, transform 0.8s var(--ease), filter 0.6s ease;
+  }
+  .vx-logo.is-on { opacity: 1; transform: none; filter: none; transition-delay: 0.08s; }
+
+  /* ---------- the index: outlined numerals that fill in ---------- */
+  .vx-list { padding: 0; list-style: none; }
+  .vx-list li { border-top: 1px solid var(--line); }
+  .vx-list li:last-child { border-bottom: 1px solid var(--line); }
+  .vx-row {
+    position: relative;
+    display: grid;
+    grid-template-columns: clamp(64px, 7vw, 104px) 1fr auto;
+    align-items: center;
+    gap: 20px;
+    padding: clamp(16px, 1.8vw, 24px) 4px;
+    color: var(--navy);
+  }
+  .vx-num {
+    font-size: clamp(2.4rem, 4.4vw, 4rem);
+    font-weight: 800;
+    letter-spacing: -0.06em;
+    line-height: 0.9;
+    font-variant-numeric: tabular-nums;
+    color: transparent;
+    -webkit-text-stroke: 1px rgba(27, 35, 70, 0.3);
+    transition: color 0.45s ease, -webkit-text-stroke-color 0.45s ease;
+  }
+  .vx-row.is-on .vx-num { color: var(--c); -webkit-text-stroke-color: var(--c); }
+  .vx-main { display: grid; min-width: 0; }
+  .vx-name {
+    font-size: clamp(1.35rem, 2.1vw, 1.95rem);
+    font-weight: 600;
+    letter-spacing: -0.035em;
+    line-height: 1.1;
+    transition: transform 0.6s var(--ease);
+  }
+  .vx-row.is-on .vx-name { transform: translateX(8px); }
+  /* the one line opens beneath the chosen name */
+  .vx-line {
+    display: block;
+    font-size: 14.5px;
+    font-weight: 400;
+    line-height: 1.5;
+    color: var(--slate);
+    max-height: 0;
+    opacity: 0;
+    overflow: hidden;
+    transform: translateX(8px);
+    transition: max-height 0.6s var(--ease), opacity 0.4s ease, margin 0.6s var(--ease);
+  }
+  .vx-row.is-on .vx-line { max-height: 3.2em; opacity: 1; margin-top: 6px; transition-delay: 0s, 0.12s, 0s; }
+  .vx-mini { display: none; }
+  .vx-go {
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    color: var(--navy);
+    border: 1px solid var(--line);
+    transition: background 0.35s ease, color 0.35s ease, border-color 0.35s ease, transform 0.5s var(--ease);
+  }
+  .vx-row.is-on .vx-go { background: var(--navy); border-color: var(--navy); color: #fff; transform: rotate(-45deg); }
+  /* a hairline in the company's colour draws along the chosen row */
+  .vx-scan {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: var(--c);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.8s var(--ease);
+  }
+  .vx-row.is-on .vx-scan { transform: scaleX(1); }
+  .vx-row:focus-visible { outline: 2px solid var(--c); outline-offset: 4px; border-radius: 8px; }
+
+  @media (max-width: 899px) {
+    .vx-head { grid-template-columns: 1fr; }
+    .vx-body { grid-template-columns: 1fr; }
+    .vx-stage { display: none; }
+    .vx-row { grid-template-columns: 52px 1fr 40px; gap: 4px 14px; padding: 18px 0; }
+    .vx-num { font-size: 2.1rem; grid-row: 1 / span 2; color: var(--c); -webkit-text-stroke-color: var(--c); }
+    .vx-name { font-size: 1.3rem; }
+    .vx-row.is-on .vx-name, .vx-line, .vx-row.is-on .vx-line { transform: none; }
+    .vx-line { max-height: none; opacity: 1; margin-top: 4px; }
+    .vx-mini { display: block; grid-column: 2; grid-row: 2; mix-blend-mode: multiply; height: 22px; width: auto; max-width: 110px; object-fit: contain; object-position: left; }
+    .vx-go { width: 40px; height: 40px; grid-row: 1 / span 2; grid-column: 3; }
+    .vx-row.is-on .vx-go { background: none; border-color: var(--line); color: var(--navy); transform: none; }
+    .vx-scan { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .vx-logo, .vx-marks, .vx-ring-arc, .vx-name, .vx-line, .vx-go, .vx-scan { transition: none; }
+  }
+</style>

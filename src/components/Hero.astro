@@ -1,43 +1,38 @@
 ---
-// Home hero: a skyline of original buildings glides past
-// without stopping. Right of the line they are drawings; crossing it, they are built.
+// Home hero (client feedback, Dec 2026): moving scenery instead of buildings. The shot opens in the
+// low morning sun over the water, turns past the sea link and glides across the bay to the Worli
+// skyline, then dips and starts again. The scene is the bay engine (src/scripts/bay), in its
+// self-playing hero mode; the poster is its first frame, so the hand-over is seamless.
 import Arrow from './Arrow.astro';
-import { site, stats } from '../data/site';
+import { site } from '../data/site';
 
-const lines = site.headline.split(/(?<=,)\s+/);
-const lastLine = lines.pop()!.split(' ');
-const lastWord = lastLine.pop();
+const words = site.headline.split(' ');
+const last = words.pop();
+const SHOTS = ['Sunrise over the bay', 'The sea link', 'Across the water', 'The Worli skyline'];
 ---
 <section class="hero" data-hero aria-label="Gaiwal Group">
   <div class="hero-poster" aria-hidden="true"></div>
   <canvas class="hero-canvas" aria-hidden="true"></canvas>
+  <div class="hero-dip" aria-hidden="true"></div>
+  <div class="hero-shade" aria-hidden="true"></div>
 
-
-  <div class="hero-veil" aria-hidden="true"></div>
-  <div class="hero-copy">
-    <div class="hero-head">
+  <div class="hero-copy container">
     <p class="eyebrow hero-fade" style="--i:0">Gaiwal Group · Mumbai</p>
     <h1 class="display hero-title">
-      {lines.map((l, k) => (
-        <span class="split-line" style={`--i:${k}`}><span>{l}</span></span>
-      ))}
-      <span class="split-line" style={`--i:${lines.length}`}>
-        <span>{lastLine.join(' ')} <em>{lastWord}</em></span>
-      </span>
+      <span class="split-line" style="--i:1"><span>{words.join(' ')} <em>{last}</em></span></span>
     </h1>
-    </div>
-    <div class="hero-side">
-    <p class="lead hero-lead hero-rise" style="--i:3">{site.intro}</p>
+    <p class="lead hero-lead hero-rise" style="--i:3">{site.tagline}</p>
     <div class="btn-row hero-fade" style="--i:4">
-      <a class="btn btn--navy" href="#story">See our story <Arrow dir="down" /></a>
-      <a class="btn btn--ghost" href="/partner">Partner with us</a>
+      <a class="btn btn--light" href="#story">See our story <Arrow dir="down" /></a>
+      <a class="btn btn--glass" href="/partner">Partner with us</a>
     </div>
-    <ul class="hero-facts hero-fade" style="--i:5" role="list">
-      {stats.slice(0, 3).map((s) => (
-        <li><strong>{s.value}{s.suffix}</strong><span>{s.label}</span></li>
-      ))}
-    </ul>
-    </div>
+  </div>
+
+  <div class="hero-foot container hero-fade" style="--i:5" aria-hidden="true">
+    <ol class="hero-shots" role="list">
+      {SHOTS.map((s, k) => <li data-shot={k}><i></i><span>{s}</span></li>)}
+    </ol>
+    <span class="hero-scroll">Scroll</span>
   </div>
 </section>
 
@@ -45,30 +40,67 @@ const lastWord = lastLine.pop();
   const root = document.querySelector<HTMLElement>('[data-hero]');
   if (root) {
     const canvas = root.querySelector<HTMLCanvasElement>('.hero-canvas')!;
+    const dip = root.querySelector<HTMLElement>('.hero-dip')!;
+    const shots = [...root.querySelectorAll<HTMLElement>('[data-shot]')];
     const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const conn = (navigator as any).connection;
-    const saveData = !!conn?.saveData || /2g/.test(conn?.effectiveType || '');
+    const saveData = !!conn?.saveData;
     const webgl = 'WebGL2RenderingContext' in window; // cheap check; the real context is made on start
     const mobile = innerWidth < 900 || matchMedia('(pointer: coarse)').matches;
-    const splitFr = () => 0.58; // matches the poster, so the hand-over from image to 3D is seamless
-    root.style.setProperty('--split', `${splitFr() * 100}%`);
+    const CYCLE = 44; // seconds for one pass, sunrise to skyline
+    const N = shots.length;
+    let lastShot = -1;
+    const ss = (a: number, b: number, x: number) => {
+      const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+      return t * t * (3 - 2 * t);
+    };
+    const onPhase = (p: number) => {
+      // a soft dip to white at the loop point hides the cut back to sunrise
+      dip.style.opacity = String(Math.max(ss(0.955, 0.995, p), 1 - ss(0.0, 0.035, p)));
+      const k = Math.min(N - 1, Math.floor(p * N));
+      if (k !== lastShot) {
+        lastShot = k;
+        shots.forEach((el, j) => el.classList.toggle('is-on', j === k));
+      }
+      root.style.setProperty('--shot-p', String(p * N - k));
+    };
+
+    // how far the hero has scrolled away, 0 to 1: drives the camera move and the copy's exit
+    const heroScroll = () => Math.min(1, Math.max(0, scrollY / Math.max(1, root.offsetHeight)));
+    // write only when the value really moves: some browsers fire scroll events at rest during load,
+    // and every write restyles the hero
+    let scrollQueued = false, lastHs = 0;
+    const onScroll = () => {
+      if (scrollQueued) return;
+      scrollQueued = true;
+      requestAnimationFrame(() => {
+        scrollQueued = false;
+        const p = Math.round(heroScroll() * 1000) / 1000;
+        if (p === lastHs) return;
+        lastHs = p;
+        root.style.setProperty('--hs', String(p));
+        bayRef?.setScroll(p);
+      });
+    };
+    let bayRef: { setScroll(p: number): void } | null = null;
+    if (!reduced) {
+      addEventListener('scroll', onScroll, { passive: true });
+      if (scrollY > 0) onScroll(); // reloaded part-way down
+    }
 
     if (!reduced && !saveData && webgl) {
-      let sky: { setActive(on: boolean): void; setPointer(x: number, y: number): void; setScroll(k: number): void; setSplit(f: number): void } | null = null;
+      let bay: { setActive(on: boolean): void; setPointer(x: number, y: number): void; setScroll(p: number): void } | null = null;
       const start = () =>
-        import('../scripts/hero/skyline').then(async (m) => {
-          sky = await m.initSkyline(canvas, {
+        import('../scripts/bay/engine').then(async (m) => {
+          bay = await m.initStory(canvas, {
             mobile,
-            split: splitFr(),
+            hero: { cycle: CYCLE, onPhase },
             onReady: () => root.classList.add('is-live'),
-            onSplit: (px) => root.style.setProperty('--split', `${px}px`),
           });
-          new IntersectionObserver(([e]) => sky?.setActive(e.isIntersecting && e.intersectionRatio > 0)).observe(root);
-          addEventListener('pointermove', (e) => sky?.setPointer((e.clientX / innerWidth) * 2 - 1, (e.clientY / innerHeight) * 2 - 1), { passive: true });
-          addEventListener('resize', () => sky?.setSplit(splitFr()));
-          const onScroll = () => sky?.setScroll(Math.min(1, scrollY / root.offsetHeight));
-          addEventListener('scroll', onScroll, { passive: true });
-          onScroll();
+          new IntersectionObserver(([e]) => bay?.setActive(e.isIntersecting)).observe(root);
+          bay.setScroll(heroScroll());
+          bayRef = bay;
+          if (!mobile) addEventListener('pointermove', (e) => bay?.setPointer((e.clientX / innerWidth) * 2 - 1, (e.clientY / innerHeight) * 2 - 1), { passive: true });
         }).catch(() => {}); // no WebGL after all: the poster stays
       // desktop: once the page has loaded and gone quiet; phones: on the first touch or scroll
       if (mobile) {
@@ -80,9 +112,12 @@ const lastWord = lastLine.pop();
         evs.forEach((e) => addEventListener(e, kick, { passive: true, once: true }));
       } else {
         const go = () => ('requestIdleCallback' in window ? (window as any).requestIdleCallback(start, { timeout: 1500 }) : setTimeout(start, 300));
-        // with the first-visit intro playing, wait until the iris has opened
-        const after = document.documentElement.classList.contains('intro') ? 3400 : 0;
-        const ready = () => setTimeout(go, after);
+        // with the loader playing, wait until it has opened onto the page
+        const html = document.documentElement;
+        const ready = () => {
+          if (html.classList.contains('intro') && !html.classList.contains('intro-done')) addEventListener('gw:intro-done', go, { once: true });
+          else go();
+        };
         if (document.readyState === 'complete') ready();
         else addEventListener('load', ready, { once: true });
       }
@@ -94,124 +129,140 @@ const lastWord = lastLine.pop();
   .hero {
     position: relative;
     height: 100svh;
-    min-height: 640px;
+    min-height: 620px;
     overflow: hidden;
-    background: #f4f5f0;
-    color: var(--navy);
-    --split: 58%;
+    background: #c9c2b4;
+    color: var(--ivory);
+    isolation: isolate;
   }
   .hero-canvas,
-  .hero-poster {
+  .hero-poster,
+  .hero-dip,
+  .hero-shade {
     position: absolute;
     inset: 0;
     width: 100%;
     height: 100%;
   }
-  .hero-canvas {
-    display: block;
-    opacity: 0;
-    transition: opacity 1.4s var(--ease);
-  }
+  .hero-poster { background: url('/bay-poster.webp') 50% 50% / cover no-repeat; }
+  /* on scroll: the scene drifts and the copy lifts away ahead of it, at different speeds */
+  .hero-poster, .hero-canvas { transform: translate3d(0, calc(var(--hs, 0) * 18vh), 0); will-change: transform; }
+  .hero-copy { transform: translate3d(0, calc(var(--hs, 0) * -14vh), 0); opacity: calc(1 - var(--hs, 0) * 1.7); }
+  .hero-shade { opacity: calc(1 + var(--hs, 0) * 0.6); }
+  .hero-canvas { display: block; opacity: 0; transition: opacity 1.6s var(--ease); }
   .hero.is-live .hero-canvas { opacity: 1; }
-  /* before the 3D arrives: sky on the built side, drafting paper on the drawn side */
-  .hero-poster {
+  .hero.is-live .hero-poster { opacity: 0; transition: opacity 1.6s var(--ease) 0.2s; }
+  .hero-dip { background: #f6efe2; opacity: 0; pointer-events: none; }
+  /* a quiet shade for the copy: deeper at the foot and the left, clear across the sky */
+  .hero-shade {
+    pointer-events: none;
     background:
-      radial-gradient(circle, rgba(27,35,70, 0.12) 0.8px, transparent 1.4px) var(--split) 0 / 14px 14px,
-      #f4f5f0;
+      linear-gradient(0deg, rgba(10, 16, 38, 0.72) 0%, rgba(10, 16, 38, 0.34) 34%, rgba(10, 16, 38, 0) 62%),
+      linear-gradient(90deg, rgba(10, 16, 38, 0.38) 0%, rgba(10, 16, 38, 0) 58%),
+      linear-gradient(180deg, rgba(10, 16, 38, 0.32) 0%, rgba(10, 16, 38, 0) 18%);
   }
-  .hero-poster::before {
-    content: '';
-    position: absolute;
-    inset: 0 calc(100% - var(--split)) 0 0;
-    background: linear-gradient(180deg, #8fa5bb 0%, #cfd0cc 52%, #eef0e8 78%);
-  }
-  .hero-poster::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: url('/hero-poster.webp') 58% 100% / cover no-repeat;
-  }
-  .hero.is-live .hero-poster { opacity: 0; transition: opacity 1.4s var(--ease); }
 
-  .hero-split {
-    position: absolute;
-    left: var(--split);
-    bottom: 26px;
-    pointer-events: none;
-    opacity: 0;
-    transition: opacity 1s var(--ease) 0.6s;
-  }
-  .hero.is-live .hero-split { opacity: 1; }
-
-  /* the copy sits on the drawing paper, right of the line; the drawings fade out beneath it */
-  .hero-veil {
-    position: absolute;
-    z-index: 1;
-    top: 0;
-    left: var(--split);
-    right: 0;
-    height: 80%;
-    background: linear-gradient(180deg, rgba(244,245,240, 0.98) 0%, rgba(244,245,240, 0.95) 60%, rgba(244,245,240, 0) 100%);
-    pointer-events: none;
-  }
   .hero-copy {
     position: absolute;
     z-index: 2;
-    top: calc(var(--header-h) + clamp(24px, 6vh, 72px));
-    left: calc(var(--split) + clamp(28px, 3.2vw, 60px));
-    right: clamp(24px, 3vw, 52px);
-    max-width: 600px;
+    left: 0;
+    right: 0;
+    bottom: clamp(96px, 15vh, 150px);
   }
-  .hero-title { margin-top: 18px; color: var(--navy); font-size: clamp(2.4rem, 3.7vw, 4rem); }
-  .hero-side { margin-top: clamp(18px, 2.6vh, 28px); }
-  .hero-title :global(em) { color: var(--deep-green); }
-  .hero-lead { margin-top: 0; max-width: 42ch; font-size: clamp(1rem, 1.15vw, 1.14rem); color: rgba(27,35,70, 0.82); font-weight: 400; }
-  .hero .btn-row { margin-top: 28px; }
-  .btn--navy { --bg: var(--maroon); }
-  .hero-facts {
-    display: grid;
-    grid-template-columns: repeat(3, auto);
-    justify-content: start;
-    gap: 0 34px;
-    margin-top: clamp(22px, 3.6vh, 40px);
-    padding-top: 18px;
-    border-top: 1px solid rgba(27,35,70, 0.18);
+  .hero .eyebrow { color: var(--green); }
+  .hero-title {
+    margin-top: 16px;
+    max-width: 13ch;
+    font-size: clamp(2.9rem, 6.4vw, 6.4rem);
+    line-height: 0.98;
+    color: var(--ivory);
+    text-shadow: 0 2px 30px rgba(10, 16, 38, 0.25);
   }
-  .hero-facts strong {
-    display: block;
-    font-size: clamp(1.5rem, 2vw, 1.9rem);
-    font-family: var(--serif);
-    font-weight: 600;
-    letter-spacing: -0.01em;
-    line-height: 1;
-    color: var(--maroon);
-    font-variant-numeric: tabular-nums;
+  .hero-title :global(em) { color: var(--green); }
+  .hero-lead {
+    margin-top: clamp(16px, 2.4vh, 26px);
+    max-width: 40ch;
+    font-size: clamp(1.02rem, 1.25vw, 1.2rem);
+    color: rgba(250, 250, 247, 0.9);
   }
-  .hero-facts span { display: block; margin-top: 6px; max-width: 15ch; font-size: 12.5px; line-height: 1.35; color: var(--slate); }
+  .hero .btn-row { margin-top: clamp(22px, 3.4vh, 34px); }
+  .btn--light { --bg: var(--ivory); --fg: var(--navy); }
+  .btn--glass {
+    --bg: rgba(250, 250, 247, 0.08);
+    --fg: var(--ivory);
+    border-color: rgba(250, 250, 247, 0.5);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+  }
 
-  @media (min-width: 900px) and (max-height: 949px) {
-    .hero-facts { display: none; } /* only on tall screens, where it clears the drawings */
+  /* which shot is playing: four labels, the live one with a filling line */
+  .hero-foot {
+    position: absolute;
+    z-index: 2;
+    left: 0;
+    right: 0;
+    bottom: clamp(26px, 4vh, 40px);
+    display: flex;
+    align-items: end;
+    justify-content: space-between;
+    gap: 24px;
   }
-  @media (min-width: 900px) and (max-height: 820px) {
-    .hero-title { font-size: clamp(2.2rem, 3.4vw, 3.5rem); }
-    .hero-lead { font-size: 1rem; }
+  .hero-shots {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 150px));
+    gap: 14px;
+    opacity: 0;
+    transition: opacity 1s var(--ease);
   }
+  .hero.is-live .hero-shots { opacity: calc(1 - var(--hs, 0) * 3); }
+  .hero-scroll { opacity: calc(1 - var(--hs, 0) * 3); }
+  .hero-shots li { display: grid; gap: 10px; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: rgba(250, 250, 247, 0.55); transition: color 0.6s var(--ease); }
+  .hero-shots li.is-on { color: var(--ivory); }
+  .hero-shots i { display: block; height: 1px; background: rgba(250, 250, 247, 0.28); overflow: hidden; }
+  .hero-shots i::after { content: ''; display: block; height: 100%; background: var(--green); transform: scaleX(0); transform-origin: left; }
+  .hero-shots li.is-on i::after { transform: scaleX(var(--shot-p, 0)); }
+  .hero-scroll {
+    font-size: 12px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: rgba(250, 250, 247, 0.7);
+    writing-mode: vertical-rl;
+    padding-bottom: 46px;
+    position: relative;
+  }
+  .hero-scroll::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    bottom: 0;
+    width: 1px;
+    height: 36px;
+    background: linear-gradient(rgba(250, 250, 247, 0.8), rgba(250, 250, 247, 0));
+    animation: hero-scroll 2.2s var(--ease) infinite;
+  }
+  @keyframes hero-scroll {
+    0% { transform: scaleY(0); transform-origin: top; }
+    45% { transform: scaleY(1); transform-origin: top; }
+    55% { transform: scaleY(1); transform-origin: bottom; }
+    100% { transform: scaleY(0); transform-origin: bottom; }
+  }
+
   @media (max-width: 899px) {
-    .hero { height: 100svh; min-height: 600px; }
-    .hero-veil { display: none; }
-    .hero-copy { position: relative; top: auto; left: auto; right: auto; max-width: none; padding: calc(var(--header-h) + 20px) var(--gutter) 0; }
-    .hero-title { font-size: clamp(2.3rem, 10vw, 3rem); }
-    .hero-lead { font-size: 15.5px; margin-top: 14px; }
-    .hero-side { padding: 0; }
-    .hero-facts { display: none; }
+    .hero { min-height: 560px; }
+    .hero-copy { bottom: 92px; }
+    .hero-title { font-size: clamp(2.6rem, 12vw, 3.6rem); }
+    .hero-lead { font-size: 15.5px; }
     .hero .btn-row { margin-top: 20px; }
-    .hero-copy::before {
-      content: '';
-      position: absolute;
-      inset: 0 0 -40px;
-      z-index: -1;
-      background: linear-gradient(180deg, rgba(244,245,240, 0.82) 55%, rgba(244,245,240, 0));
+    .hero-shots { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; flex: 1; }
+    .hero-shots span { display: none; }
+    .hero-scroll { display: none; }
+    .hero-shade {
+      background:
+        linear-gradient(0deg, rgba(10, 16, 38, 0.8) 0%, rgba(10, 16, 38, 0.45) 45%, rgba(10, 16, 38, 0) 75%),
+        linear-gradient(180deg, rgba(10, 16, 38, 0.35) 0%, rgba(10, 16, 38, 0) 20%);
     }
-    .hero-split { bottom: 14px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .hero-scroll::after { animation: none; }
   }
 </style>

@@ -24,18 +24,11 @@ const success = {
       <input id={f('name')} name="name" autocomplete="name" required />
       <p class="error" id={`${f('name')}-err`} aria-live="polite"></p>
     </div>
-    {variant === 'partner' ? (
-      <div class="field">
-        <label for={f('org')}>Society / company</label>
-        <input id={f('org')} name="organisation" autocomplete="organization" />
-      </div>
-    ) : (
-      <div class="field">
-        <label for={f('phone')}>Phone *</label>
-        <input id={f('phone')} name="phone" type="tel" autocomplete="tel" inputmode="tel" required />
-        <p class="error" id={`${f('phone')}-err`} aria-live="polite"></p>
-      </div>
-    )}
+    <div class="field">
+      <label for={f('phone')}>Phone *</label>
+      <input id={f('phone')} name="phone" type="tel" autocomplete="tel" inputmode="tel" required />
+      <p class="error" id={`${f('phone')}-err`} aria-live="polite"></p>
+    </div>
   </div>
 
   <div class="form-row">
@@ -46,9 +39,8 @@ const success = {
     </div>
     {variant === 'partner' && (
       <div class="field">
-        <label for={f('phone')}>Phone *</label>
-        <input id={f('phone')} name="phone" type="tel" autocomplete="tel" inputmode="tel" required />
-        <p class="error" id={`${f('phone')}-err`} aria-live="polite"></p>
+        <label for={f('loc')}>Property location</label>
+        <input id={f('loc')} name="location" placeholder="e.g. Bandra West, Mumbai" />
       </div>
     )}
     {variant === 'contact' && (
@@ -60,7 +52,8 @@ const success = {
         </select>
       </div>
     )}
-    {variant === 'careers' && (
+    {variant === 'careers' && roles.length === 0 && <input type="hidden" name="role" value="general" />}
+    {variant === 'careers' && roles.length > 0 && (
       <div class="field">
         <label for={f('role')}>Position *</label>
         <select id={f('role')} name="role" required>
@@ -74,24 +67,9 @@ const success = {
   </div>
 
   {variant === 'partner' && (
-    <div class="form-row">
-      <div class="field">
-        <label for={f('type')}>I am a *</label>
-        <select id={f('type')} name="partner_type" required>
-          <option value="">Select one</option>
-          <option>Housing society</option>
-          <option>Landowner</option>
-          <option>Developer</option>
-          <option>Architect or consultant</option>
-          <option>Investor</option>
-          <option>Other</option>
-        </select>
-        <p class="error" id={`${f('type')}-err`} aria-live="polite"></p>
-      </div>
-      <div class="field">
-        <label for={f('loc')}>Property location</label>
-        <input id={f('loc')} name="location" placeholder="e.g. Andheri West" />
-      </div>
+    <div class="field">
+      <label for={f('size')}>Plot size or number of members</label>
+      <input id={f('size')} name="plot_or_members" placeholder="e.g. 1,200 sq m, or 48 members" />
     </div>
   )}
 

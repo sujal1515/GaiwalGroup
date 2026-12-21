@@ -8,9 +8,9 @@ import { roles } from '../data/roles';
 import { site } from '../data/site';
 
 const perks = [
-  { t: 'Real responsibility', d: 'Work on live sites and approvals from your first month, with a senior beside you.' },
-  { t: 'Six companies to grow in', d: 'Move between redevelopment, approvals, engineering and property services as your interests grow.' },
-  { t: 'A family culture', d: 'A close team where directors know your name and your work.' },
+  { t: 'Learn from experienced engineers', d: 'Work beside civil engineers with decades in Mumbai, on live sites and real approvals.' },
+  { t: 'Real responsibility in a small team', d: 'Own real work early, with a senior beside you.' },
+  { t: 'A family culture', d: 'A close team where the directors know your name and your work.' },
 ];
 const jsonld = {
   '@context': 'https://schema.org',
@@ -25,20 +25,12 @@ const jsonld = {
   })),
 };
 ---
-<Base title="Careers" description="Build your career with Gaiwal Group: open roles in civil engineering, approvals, redevelopment and property services in Mumbai." tone="light" jsonld={jsonld}>
+<Base title="Careers" description="Build your career with Gaiwal Group in Mumbai. No open roles right now, but we always welcome CVs from engineers and property professionals." tone="light" jsonld={roles.length ? jsonld : undefined}>
   <PageIntro
     index="05"
     label="Careers"
     title="Build a career <em>that lasts.</em>"
-    lead="Join a family business where engineers, planners and advisors work across six companies on the buildings Mumbai lives in."
-    meta={[
-      { k: 'Open roles', v: String(roles.length).padStart(2, '0') },
-      { k: 'Location', v: 'Mumbai' },
-      { k: 'Companies', v: '06' },
-    ]}
-    image="openOffice"
-    imageAlt="An open-plan office"
-    caption={['Engineering · Approvals · Redevelopment · Property services', 'Mumbai']}
+    lead="We have no open roles right now, but we are always glad to hear from engineers and property professionals. Send us your CV."
   />
 
   <section class="section">
@@ -67,6 +59,7 @@ const jsonld = {
     </div>
   </section>
 
+  {roles.length > 0 && (
   <section class="section section--paper">
     <div class="container">
       <div class="cr-head">
@@ -95,16 +88,16 @@ const jsonld = {
           </li>
         ))}
       </ul>
-      <p class="muted cr-note">Openings shown are examples until current roles are confirmed.</p>
     </div>
   </section>
+  )}
 
   <section class="section" id="apply">
     <div class="container form-sec">
       <div class="form-sec-l">
         <p class="eyebrow" data-reveal>Apply</p>
         <h2 class="h2 mt-s" data-reveal style="--d:1">Send us <em>your CV.</em></h2>
-        <p class="muted mt-m" data-reveal style="--d:2">Don’t see the right role? Choose “General application” and tell us what you’d like to do. PDF or Word, up to 5 MB.</p>
+        <p class="muted mt-m" data-reveal style="--d:2">No open roles right now. Send your CV with a short note on what you’d like to do, and we will keep it on file. PDF or Word, up to 5 MB.</p>
         <nav class="direct" aria-label="Other ways to reach us" data-reveal style="--d:3">
           <a href={`mailto:${site.email}?subject=Career%20enquiry`}><small>Email</small><span>{site.email}</span><Arrow /></a>
           <a href={site.phoneHref}><small>Call</small><span>{site.phoneDisplay}</span><Arrow /></a>
@@ -131,7 +124,7 @@ const jsonld = {
   .cr-why { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); gap: clamp(32px, 7vw, 112px); align-items: center; }
   .cr-perks { margin-top: clamp(32px, 4vw, 56px); border-top: 1px solid var(--line); }
   .cr-perks li { display: grid; grid-template-columns: 56px 1fr; gap: 16px; padding: 24px 0; border-bottom: 1px solid var(--line); }
-  .cr-perks h3 { font-family: var(--serif); font-weight: 600; letter-spacing: -0.01em; font-size: 1.3rem; line-height: 1.2; }
+  .cr-perks h3 { font-family: var(--serif); font-size-adjust: var(--display-adjust); font-weight: var(--display-w); letter-spacing: -0.01em; font-size: 1.3rem; line-height: 1.2; }
   .cr-perks .muted { margin-top: 6px; line-height: 1.6; }
   .cr-n { font-size: 13px; font-weight: 600; color: var(--maroon); font-variant-numeric: tabular-nums; padding-top: 4px; }
   .cr-why-r .media { aspect-ratio: 5 / 6; }
@@ -139,7 +132,7 @@ const jsonld = {
 
   .cr-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; flex-wrap: wrap; margin-bottom: clamp(32px, 4vw, 56px); }
   .cr-count { font-size: 15px; color: var(--slate); }
-  .cr-count strong { font-size: 2.4rem; font-family: var(--serif); font-weight: 600; letter-spacing: -0.01em; color: var(--navy); margin-right: 8px; }
+  .cr-count strong { font-size: 2.4rem; font-family: var(--serif); font-size-adjust: var(--display-adjust); font-weight: var(--display-w); letter-spacing: -0.01em; color: var(--navy); margin-right: 8px; }
   .cr-roles { border-top: 1px solid rgba(27,35,70, 0.2); }
   .cr-role { border-bottom: 1px solid rgba(27,35,70, 0.2); }
   .cr-role summary {
@@ -147,7 +140,7 @@ const jsonld = {
     padding: clamp(22px, 2.6vw, 32px) 0; min-height: 44px;
   }
   .cr-role summary::-webkit-details-marker { display: none; }
-  .cr-title { font-family: var(--serif); font-weight: 600; letter-spacing: -0.01em; line-height: 1.02; font-size: clamp(1.6rem, 3vw, 2.7rem); transition: color 0.3s, transform 0.6s var(--ease); }
+  .cr-title { font-family: var(--serif); font-size-adjust: var(--display-adjust); font-weight: var(--display-w); letter-spacing: -0.01em; line-height: 1.02; font-size: clamp(1.6rem, 3vw, 2.7rem); transition: color 0.3s, transform 0.6s var(--ease); }
   .cr-role summary:hover .cr-title { color: var(--maroon); }
   .cr-role[open] .cr-title { transform: translateX(8px); }
   .cr-facts { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
