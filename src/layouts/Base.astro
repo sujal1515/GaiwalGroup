@@ -96,7 +96,7 @@ const org = {
               var p = document.querySelector('[data-preloader]');
               if (p) p.classList.add('is-open', 'is-gone');
               d.classList.add('intro-open', 'intro-done');
-            }, 9000);
+            }, 11500); // later than the loader's own limit (MAX in Preloader)
           }
         } catch (e) {}
       })();

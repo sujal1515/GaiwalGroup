@@ -152,7 +152,16 @@ export function makeElephant(body: string) {
       bowl: `M${end(h1 - 1)}C${seg.slice(h1).join('C')}${h0 ? 'C' + seg.slice(0, h0).join('C') : ''}Z`,
     };
   };
-  return Object.assign(pose, { parts });
+  /** the middle of the trunk in that same pose, root to tip */
+  const spine = (headDeg: number, bend: (s: number) => number, stretch = 0, dx = 0, dy = 0): P2[] => {
+    pose(headDeg, bend, stretch, dx, dy);
+    const c = Math.cos(headDeg * D), n = Math.sin(headDeg * D);
+    return st.map((_, k) => {
+      const rx = cx[k] - NECK[0], ry = cy[k] - NECK[1];
+      return [NECK[0] + rx * c - ry * n + dx, NECK[1] + rx * n + ry * c + dy];
+    });
+  };
+  return Object.assign(pose, { parts, spine });
 }
 
 /**
@@ -232,17 +241,4 @@ export function gesture(e: number, t: number, lean = 0, from = 0, mix = 1) {
     // it only lengthens once it has opened, so it never pokes the top of the G on the way
     stretch: e * Math.max(0, late[3][3]) * ss((late[3][1] - 55) / 45),
   };
-}
-
-/**
- * The entrance, for the loader: the elephant comes up out of the bowl of the G with its trunk folded and,
- * as it arrives, raises the trunk out through the opening of the G. It is the performance above, joined at
- * the dip of the head, on an elephant that is still coming up; so it runs straight on into the wave, with
- * no stop and no join. RISE_CLOCK is where in the round it starts, y how far below its place it is.
- */
-export const RISE = 2.5;
-export const RISE_CLOCK = 1;
-export function rise(t: number) {
-  const u = Math.min(1, Math.max(0, t / 1.6));
-  return { y: 92 * (1 - u ** 1.3) ** 2.4, ...gesture(1, RISE_CLOCK + t) };
 }

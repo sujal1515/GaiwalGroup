@@ -10,7 +10,7 @@ import { createServer } from 'node:http';
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
-import { logoPaths } from '../src/data/logo.ts';
+import { outlines, trumpet, CURL } from '../src/scripts/trumpet.ts';
 
 const [ffmpeg, chromePath = 'C:/Program Files/Google/Chrome/Application/chrome.exe'] = process.argv.slice(2);
 if (!ffmpeg) throw new Error('usage: node --experimental-strip-types scripts/render-stamp.mjs <ffmpeg> [chrome]');
@@ -21,7 +21,7 @@ const tmp = mkdtempSync(tmpdir() + '/stamp-').replaceAll('\\', '/');
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const html = `<!doctype html><script>addEventListener("error",e=>window.failed=e.message);addEventListener("unhandledrejection",e=>window.failed=String(e.reason))</script><script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script><script type="module">
-import * as S from '/scripts/stamp-scene.js';window.info={hit:S.HIT,length:S.LENGTH,stage:S.STAGE};window.stamp=S.makeStamp({paths:${JSON.stringify(logoPaths)},size:${SIZE}});</script>`;
+import * as S from '/scripts/stamp-scene.js';window.info={hit:S.HIT,length:S.LENGTH,stage:S.STAGE};window.stamp=S.makeStamp({paths:${JSON.stringify(Object.values(outlines(trumpet(CURL))))},size:${SIZE}});</script>`;
 const server = createServer((q, r) => {
   const p = q.url.split('?')[0];
   if (p === '/') return r.setHeader('content-type', 'text/html').end(html);

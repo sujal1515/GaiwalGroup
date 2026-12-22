@@ -111,12 +111,12 @@ export function makeStamp({ paths, size }) {
   turn([[47, 101], [50, 112], [60, 126], [74, 139], [86, 152], [92, 166], [91, 179], [85, 188], [78, 191]], walnut, true);
   turn(rounded([[80, 186], [80, 193, 2], [77, 195.5, 2], [71, 195.5, 2], [69, 190, 1], [69, 186]]), brass);
   const plate = add(new THREE.CircleGeometry(70, 160), enamel); plate.position.z = 189.6;
-  // the G itself, cut from the official paths
+  // the G itself, cut from the loader's drawing (src/scripts/trumpet.ts)
   const g = [];
   const shapes = (d) => new SVGLoader().parse(`<svg xmlns="http://www.w3.org/2000/svg"><path d="${d}" fill-rule="evenodd"/></svg>`).paths.flatMap((p) => SVGLoader.createShapes(p));
-  for (const s of [...shapes(paths.arc), ...shapes(paths.body + ' ' + paths.eye)]) g.push(new THREE.ExtrudeGeometry(s, { depth: 7, bevelThickness: 2.2, bevelSize: 1.3, bevelOffset: -0.9, bevelSegments: 5, curveSegments: 24 }));
+  for (const s of paths.flatMap(shapes)) g.push(new THREE.ExtrudeGeometry(s, { depth: 7, bevelThickness: 2.2, bevelSize: 1.3, bevelOffset: -0.9, bevelSegments: 5, curveSegments: 24 }));
   for (const geo of g) {
-    geo.translate(-248, -312, 0); geo.scale(0.365, -0.365, 0.5);
+    geo.translate(-248, -315, 0); geo.scale(0.365, -0.365, 0.5);
     // the flip turns the faces inside out: put them right
     const ix = geo.index; const at = geo.attributes;
     if (ix) { for (let i = 0; i < ix.count; i += 3) { const a = ix.getX(i); ix.setX(i, ix.getX(i + 2)); ix.setX(i + 2, a); } }
