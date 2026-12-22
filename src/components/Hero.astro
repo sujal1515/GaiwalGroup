@@ -1,8 +1,11 @@
 ---
 // Home hero (client feedback, Dec 2026): moving scenery instead of buildings. The shot opens in the
 // low morning sun over the water, turns past the sea link and glides across the bay to the Worli
-// skyline, then dips and starts again. The scene is the bay engine (src/scripts/bay), in its
-// self-playing hero mode; the poster is its first frame, so the hand-over is seamless.
+// skyline, then melts back into the sunrise and plays again. Scrolling does not affect it.
+// It is a real video, rendered at 60 fps from our own 3D bay (src/scripts/bay), so it plays the same on
+// every device. src/assets/hero holds a wide and a tall cut, and the opening frame of each as a still,
+// shown until the video plays (and instead of it with reduced motion or Save-Data).
+// After any change to the scene, render again: scripts/render-hero-film.mjs.
 import Arrow from './Arrow.astro';
 import { site } from '../data/site';
 
@@ -12,8 +15,7 @@ const SHOTS = ['Sunrise over the bay', 'The sea link', 'Across the water', 'The 
 ---
 <section class="hero" data-hero aria-label="Gaiwal Group">
   <div class="hero-poster" aria-hidden="true"></div>
-  <canvas class="hero-canvas" aria-hidden="true"></canvas>
-  <div class="hero-dip" aria-hidden="true"></div>
+  <video class="hero-film" muted loop playsinline disablepictureinpicture preload="none" tabindex="-1" aria-hidden="true"></video>
   <div class="hero-shade" aria-hidden="true"></div>
 
   <div class="hero-copy container">
@@ -37,91 +39,70 @@ const SHOTS = ['Sunrise over the bay', 'The sea link', 'Across the water', 'The 
 </section>
 
 <script>
+  import wide from '../assets/hero/wide.mp4?url';
+  import tall from '../assets/hero/tall.mp4?url';
+  import film from '../assets/hero/film.json';
+
   const root = document.querySelector<HTMLElement>('[data-hero]');
-  if (root) {
-    const canvas = root.querySelector<HTMLCanvasElement>('.hero-canvas')!;
-    const dip = root.querySelector<HTMLElement>('.hero-dip')!;
+  const conn = (navigator as any).connection;
+  const lean = matchMedia('(prefers-reduced-motion: reduce)').matches || conn?.saveData || /2g/.test(conn?.effectiveType ?? '');
+  if (root && !lean) {
+    const video = root.querySelector<HTMLVideoElement>('.hero-film')!;
     const shots = [...root.querySelectorAll<HTMLElement>('[data-shot]')];
-    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const conn = (navigator as any).connection;
-    const saveData = !!conn?.saveData;
-    const webgl = 'WebGL2RenderingContext' in window; // cheap check; the real context is made on start
-    const mobile = innerWidth < 900 || matchMedia('(pointer: coarse)').matches;
-    const CYCLE = 44; // seconds for one pass, sunrise to skyline
-    const N = shots.length;
-    let lastShot = -1;
-    const ss = (a: number, b: number, x: number) => {
-      const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
-      return t * t * (3 - 2 * t);
-    };
-    const onPhase = (p: number) => {
-      // a soft dip to white at the loop point hides the cut back to sunrise
-      dip.style.opacity = String(Math.max(ss(0.955, 0.995, p), 1 - ss(0.0, 0.035, p)));
-      const k = Math.min(N - 1, Math.floor(p * N));
-      if (k !== lastShot) {
-        lastShot = k;
-        shots.forEach((el, j) => el.classList.toggle('is-on', j === k));
-      }
-      root.style.setProperty('--shot-p', String(p * N - k));
-    };
+    const html = document.documentElement;
+    const portrait = matchMedia('(max-aspect-ratio: 1/1)');
+    const marks = [0, ...film.cuts, film.length];
+    let inView = true, revealed = !html.classList.contains('intro') || html.classList.contains('intro-open');
 
-    // how far the hero has scrolled away, 0 to 1: drives the camera move and the copy's exit
-    const heroScroll = () => Math.min(1, Math.max(0, scrollY / Math.max(1, root.offsetHeight)));
-    // write only when the value really moves: some browsers fire scroll events at rest during load,
-    // and every write restyles the hero
-    let scrollQueued = false, lastHs = 0;
-    const onScroll = () => {
-      if (scrollQueued) return;
-      scrollQueued = true;
-      requestAnimationFrame(() => {
-        scrollQueued = false;
-        const p = Math.round(heroScroll() * 1000) / 1000;
-        if (p === lastHs) return;
-        lastHs = p;
-        root.style.setProperty('--hs', String(p));
-        bayRef?.setScroll(p);
-      });
+    const play = () => {
+      if (inView && revealed && video.src) video.play().catch(() => {}); // refused (e.g. low-power mode): the still stays
+      else video.pause();
     };
-    let bayRef: { setScroll(p: number): void } | null = null;
-    if (!reduced) {
-      addEventListener('scroll', onScroll, { passive: true });
-      if (scrollY > 0) onScroll(); // reloaded part-way down
-    }
-
-    if (!reduced && !saveData && webgl) {
-      let bay: { setActive(on: boolean): void; setPointer(x: number, y: number): void; setScroll(p: number): void } | null = null;
-      const start = () =>
-        import('../scripts/bay/engine').then(async (m) => {
-          bay = await m.initStory(canvas, {
-            mobile,
-            hero: { cycle: CYCLE, onPhase },
-            onReady: () => root.classList.add('is-live'),
-          });
-          new IntersectionObserver(([e]) => bay?.setActive(e.isIntersecting)).observe(root);
-          bay.setScroll(heroScroll());
-          bayRef = bay;
-          if (!mobile) addEventListener('pointermove', (e) => bay?.setPointer((e.clientX / innerWidth) * 2 - 1, (e.clientY / innerHeight) * 2 - 1), { passive: true });
-        }).catch(() => {}); // no WebGL after all: the poster stays
-      // desktop: once the page has loaded and gone quiet; phones: on the first touch or scroll
-      if (mobile) {
-        const evs = ['touchstart', 'scroll', 'pointerdown', 'keydown'];
-        const kick = () => {
-          evs.forEach((e) => removeEventListener(e, kick));
-          start();
-        };
-        evs.forEach((e) => addEventListener(e, kick, { passive: true, once: true }));
-      } else {
-        const go = () => ('requestIdleCallback' in window ? (window as any).requestIdleCallback(start, { timeout: 1500 }) : setTimeout(start, 300));
-        // with the loader playing, wait until it has opened onto the page
-        const html = document.documentElement;
-        const ready = () => {
-          if (html.classList.contains('intro') && !html.classList.contains('intro-done')) addEventListener('gw:intro-done', go, { once: true });
-          else go();
-        };
-        if (document.readyState === 'complete') ready();
-        else addEventListener('load', ready, { once: true });
+    // the four labels follow the film: the current place is lit and its line fills. The video's own clock
+    // ticks about four times a second and CSS glides between the ticks, so nothing runs on every frame
+    let lastK = -1;
+    const follow = () => {
+      const t = video.currentTime;
+      let k = marks.length - 2;
+      while (k > 0 && t < marks[k]) k--;
+      if (k !== lastK) {
+        lastK = k;
+        shots.forEach((el, j) => {
+          el.classList.toggle('is-on', j === k);
+          el.classList.toggle('is-past', j < k);
+        });
       }
+      shots[k].style.setProperty('--shot-p', Math.min(1, (t - marks[k]) / (marks[k + 1] - marks[k])).toFixed(3));
+    };
+    video.addEventListener('playing', () => {
+      root.classList.add('is-live');
+      follow();
+    });
+    video.addEventListener('timeupdate', follow);
+
+    const load = () => {
+      video.muted = true; // some browsers read only the property when deciding on autoplay
+      video.src = portrait.matches ? tall : wide;
+      video.preload = 'auto';
+      video.load();
+      play();
+    };
+    // the loader waits a moment for the film, never long: on a slow line the still opens the page
+    const ready = () => (html.dataset.film = 'ready');
+    if (!revealed) {
+      html.dataset.film = 'loading';
+      video.addEventListener('canplay', ready, { once: true });
+      video.addEventListener('error', ready, { once: true });
+      addEventListener('gw:intro-open', () => { revealed = true; play(); }, { once: true });
     }
+    const go = () => { load(); setTimeout(ready, 1500); };
+    if (document.readyState === 'complete') go();
+    else addEventListener('load', go, { once: true });
+
+    portrait.addEventListener('change', () => { root.classList.remove('is-live'); load(); });
+    new IntersectionObserver(([e]) => { inView = e.isIntersecting; play(); }).observe(root);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) play(); });
+    addEventListener('touchstart', () => { if (video.paused) play(); }, { once: true, passive: true });
   }
 </script>
 
@@ -135,30 +116,24 @@ const SHOTS = ['Sunrise over the bay', 'The sea link', 'Across the water', 'The 
     color: var(--ivory);
     isolation: isolate;
   }
-  .hero-canvas,
+  .hero-film,
   .hero-poster,
-  .hero-dip,
   .hero-shade {
     position: absolute;
     inset: 0;
     width: 100%;
     height: 100%;
   }
-  .hero-poster { background: url('/bay-poster.webp') 50% 50% / cover no-repeat; }
-  /* on scroll: the scene drifts and the copy lifts away ahead of it, at different speeds */
-  .hero-poster, .hero-canvas { transform: translate3d(0, calc(var(--hs, 0) * 18vh), 0); will-change: transform; }
-  .hero-copy { transform: translate3d(0, calc(var(--hs, 0) * -14vh), 0); opacity: calc(1 - var(--hs, 0) * 1.7); }
-  .hero-shade { opacity: calc(1 + var(--hs, 0) * 0.6); }
-  .hero-canvas { display: block; opacity: 0; transition: opacity 1.6s var(--ease); }
-  .hero.is-live .hero-canvas { opacity: 1; }
-  .hero.is-live .hero-poster { opacity: 0; transition: opacity 1.6s var(--ease) 0.2s; }
-  .hero-dip { background: #f6efe2; opacity: 0; pointer-events: none; }
+  .hero-poster { background: url('../assets/hero/wide.webp') 50% 50% / cover no-repeat; }
+  /* the film's first frame is the still, so it can simply take its place */
+  .hero-film { display: block; object-fit: cover; opacity: 0; transition: opacity 0.35s linear; pointer-events: none; }
+  .hero.is-live .hero-film { opacity: 1; }
   /* a quiet shade for the copy: deeper at the foot and the left, clear across the sky */
   .hero-shade {
     pointer-events: none;
     background:
       linear-gradient(0deg, rgba(10, 16, 38, 0.72) 0%, rgba(10, 16, 38, 0.34) 34%, rgba(10, 16, 38, 0) 62%),
-      linear-gradient(90deg, rgba(10, 16, 38, 0.38) 0%, rgba(10, 16, 38, 0) 58%),
+      linear-gradient(90deg, rgba(10, 16, 38, 0.52) 0%, rgba(10, 16, 38, 0) 60%),
       linear-gradient(180deg, rgba(10, 16, 38, 0.32) 0%, rgba(10, 16, 38, 0) 18%);
   }
 
@@ -169,7 +144,7 @@ const SHOTS = ['Sunrise over the bay', 'The sea link', 'Across the water', 'The 
     right: 0;
     bottom: clamp(96px, 15vh, 150px);
   }
-  .hero .eyebrow { color: var(--green); }
+  .hero .eyebrow { color: var(--ivory); text-shadow: 0 1px 14px rgba(10, 16, 38, 0.45); } /* green was lost on the pale morning sky */
   .hero-title {
     margin-top: 16px;
     max-width: 13ch;
@@ -214,13 +189,13 @@ const SHOTS = ['Sunrise over the bay', 'The sea link', 'Across the water', 'The 
     opacity: 0;
     transition: opacity 1s var(--ease);
   }
-  .hero.is-live .hero-shots { opacity: calc(1 - var(--hs, 0) * 3); }
-  .hero-scroll { opacity: calc(1 - var(--hs, 0) * 3); }
+  .hero.is-live .hero-shots { opacity: 1; }
   .hero-shots li { display: grid; gap: 10px; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: rgba(250, 250, 247, 0.55); transition: color 0.6s var(--ease); }
   .hero-shots li.is-on { color: var(--ivory); }
   .hero-shots i { display: block; height: 1px; background: rgba(250, 250, 247, 0.28); overflow: hidden; }
   .hero-shots i::after { content: ''; display: block; height: 100%; background: var(--green); transform: scaleX(0); transform-origin: left; }
-  .hero-shots li.is-on i::after { transform: scaleX(var(--shot-p, 0)); }
+  .hero-shots li.is-on i::after { transform: scaleX(var(--shot-p, 0)); transition: transform 0.3s linear; }
+  .hero-shots li.is-past i::after { transform: none; }
   .hero-scroll {
     font-size: 12px;
     letter-spacing: 0.14em;
@@ -247,6 +222,9 @@ const SHOTS = ['Sunrise over the bay', 'The sea link', 'Across the water', 'The 
     100% { transform: scaleY(0); transform-origin: bottom; }
   }
 
+  @media (max-aspect-ratio: 1/1) {
+    .hero-poster { background-image: url('../assets/hero/tall.webp'); }
+  }
   @media (max-width: 899px) {
     .hero { min-height: 560px; }
     .hero-copy { bottom: 92px; }

@@ -1,14 +1,17 @@
 ---
-// The official Gaiwal Group symbol, built so the elephant can live:
-// - the trunk is cut at its base and sways from there, never quite repeating (layered slow waves);
-// - the tusk flows with the head, a beat behind the trunk, rocking and easing in and out like a
-//   real elephant's as it breathes;
+// The official Gaiwal Group symbol, exactly as drawn, with the elephant alive inside it
+// (scripts/elephant.ts bends the artwork; nothing is redrawn):
+// - it performs a short, keyed scene: the head dips, then rises, and the trunk is flung open out of the G
+//   and waves, base first, tip last; then a low nod, a sway, and round again;
+// - the eye and the small tusk ride with the head, the tusk rocking a beat behind;
+// - it starts from the exact official shape, which is also what reduced motion shows;
 // - the eye blinks at irregular moments, now and then twice;
-// - the trunk turns toward a nearby pointer, and lifts on hover while a sheen crosses the mark.
-// Motion runs on springs in one shared loop (script below), only while a mark is on screen.
+// - the trunk leans toward a nearby pointer; on hover the elephant rouses at once and a sheen crosses.
+// Every mark on a page keeps the same clock, so the loader's logo hands over to the header's mid-wave.
+// Motion runs in one shared loop (script below), only while a mark is on screen.
 // The eye and tusk are holes in the official artwork, so they are drawn as a mask; that keeps the
 // mark correct on any background. Every instance gets its own ids.
-import { logoPaths as P, LOGO_VIEWBOX, TRUNK_CLIP, TRUNK_HOLE } from '../data/logo';
+import { logoPaths as P, LOGO_VIEWBOX } from '../data/logo';
 
 interface Props {
   size?: number; // height in px; 0 = fill the parent
@@ -31,17 +34,14 @@ const id = 'gm' + Math.random().toString(36).slice(2, 8);
   data-reach={reach}
 >
   <defs>
-    <mask id={`${id}-holes`} maskUnits="userSpaceOnUse" x="100" y="140" width="300" height="350">
-      <rect x="100" y="140" width="300" height="350" fill="#fff" />
-      <g class="gm-eye"><path d={P.eye} fill="#000" /></g>
-      <g class="gm-tusk"><path d={P.tusk} fill="#000" /></g>
+    <mask id={`${id}-holes`} maskUnits="userSpaceOnUse" x="100" y="120" width="380" height="370">
+      <rect x="100" y="120" width="380" height="370" fill="#fff" />
+      <g class="gm-face">
+        <g class="gm-eye"><path d={P.eye} fill="#000" /></g>
+        <g class="gm-tusk"><path d={P.tusk} fill="#000" /></g>
+      </g>
     </mask>
-    <mask id={`${id}-still`} maskUnits="userSpaceOnUse" x="100" y="140" width="300" height="350">
-      <rect x="100" y="140" width="300" height="350" fill="#fff" />
-      <polygon points={TRUNK_HOLE} fill="#000" />
-    </mask>
-    <clipPath id={`${id}-trunk`}><polygon points={TRUNK_CLIP} /></clipPath>
-    <clipPath id={`${id}-shape`}><path d={P.arc} /><path d={P.body} /></clipPath>
+    <clipPath id={`${id}-shape`}><path d={P.arc} /><path class="gm-body-clip" d={P.body} /></clipPath>
     <linearGradient id={`${id}-sheen`} x1="0" y1="0" x2="1" y2="0.35">
       <stop offset="0" stop-color="#fff" stop-opacity="0" />
       <stop offset="0.5" stop-color="#fff" stop-opacity="0.5" />
@@ -51,8 +51,7 @@ const id = 'gm' + Math.random().toString(36).slice(2, 8);
   <g mask={`url(#${id}-holes)`} class="gm-ink">
     <path class="gm-arc" d={P.arc} />
     <g class="gm-head">
-      <path class="gm-body" d={P.body} mask={`url(#${id}-still)`} />
-      <g class="gm-trunk"><path d={P.body} clip-path={`url(#${id}-trunk)`} /></g>
+      <path class="gm-body" d={P.body} />
     </g>
     <g clip-path={`url(#${id}-shape)`}>
       <rect class="gm-sheen" x="40" y="140" width="90" height="360" fill={`url(#${id}-sheen)`} />
@@ -61,21 +60,30 @@ const id = 'gm' + Math.random().toString(36).slice(2, 8);
 </svg>
 
 <script>
+  import { makeElephant, gesture, NECK, ROUND, CUE } from '../scripts/elephant';
+  import { logoPaths } from '../data/logo';
+  const pose = makeElephant(logoPaths.body);
   // One loop for every live mark on the page. Angles are in degrees, in the logo's own coordinates.
-  const TRUNK_PIVOT = '246.67 320';
+  // The performance is keyed in scripts/elephant.ts. All marks share this clock, so the loader's logo
+  // hands over to the header's mid-gesture. A hover or a call jumps to the cue, blended over BLEND s.
+  const BLEND = 0.9;
+  let clock = 0.2, from = 0, mix = 1, wasCalled = false;
+  const ease = (x: number) => { const t = Math.min(1, Math.max(0, x)); return t * t * t * (t * (t * 6 - 15) + 10); };
   const TUSK_PIVOT = '219 343';
   const EYE = [191.5, 322];
   type Mark = {
     el: SVGSVGElement;
-    trunk: SVGGElement;
+    body: SVGPathElement;
+    clip: SVGPathElement;
+    face: SVGGElement;
     tusk: SVGGElement;
     eye: SVGGElement;
     on: boolean;
     hot: boolean;
     reach: number;
     lean: number; // smoothed pointer lean
-    lift: number; // smoothed hover / call lift
-    t0: number; // phase offset, so two marks never move in step
+    rock: number; // the head's angle, a beat ago
+    e: number; // smoothed: 0 the official pose, 1 in full motion
     blinkAt: number;
     blinkLeft: number;
   };
@@ -97,15 +105,17 @@ const id = 'gm' + Math.random().toString(36).slice(2, 8);
     (el as any)._gm = 1;
     const m: Mark = {
       el,
-      trunk: el.querySelector('.gm-trunk')!,
+      body: el.querySelector('.gm-body')!,
+      clip: el.querySelector('.gm-body-clip')!,
+      face: el.querySelector('.gm-face')!,
       tusk: el.querySelector('.gm-tusk')!,
       eye: el.querySelector('.gm-eye')!,
       on: false,
       hot: false,
       reach: Number(el.dataset.reach || 300),
       lean: 0,
-      lift: 0,
-      t0: Math.random() * 20,
+      rock: 0,
+      e: 0,
       blinkAt: performance.now() + 1200 + Math.random() * 2500,
       blinkLeft: 0,
     };
@@ -118,15 +128,22 @@ const id = 'gm' + Math.random().toString(36).slice(2, 8);
 
   function frame(now: number) {
     raf = 0;
-    const dt = Math.min(0.05, (now - (last || now)) / 1000);
+    const realDt = (now - (last || now)) / 1000;
+    const dt = Math.min(0.05, realDt);
     last = now;
     let any = false;
+    // real time, even if frames are dropped: a busy page shows fewer frames, not a slower elephant
+    const step = Math.min(0.25, realDt);
+    clock += step;
+    if (mix < 1) { from += step; mix = Math.min(1, mix + step / BLEND); }
+    const call = marks.some((m) => m.on && (m.hot || Number(m.el.dataset.lift || 0) > 0));
+    const r = clock % ROUND;
+    if (call && !wasCalled && mix >= 1 && (r < CUE || r > 5.2)) { from = clock; clock = CUE; mix = 0; }
+    wasCalled = call;
     for (const m of marks) {
       if (!m.on || m.el.dataset.gm !== 'live') continue;
       any = true;
-      const t = now / 1000 + m.t0;
-      const b = (t * Math.PI * 2) / 5.6; // one slow breath every ~5.6 s
-      // pointer lean (only near the mark) and the lift on hover, or when something calls the elephant
+      // pointer lean (only near the mark)
       let leanT = 0;
       if (fine && !m.hot) {
         const r = m.el.getBoundingClientRect();
@@ -134,17 +151,18 @@ const id = 'gm' + Math.random().toString(36).slice(2, 8);
         const k = Math.max(0, 1 - Math.hypot(dx, dy) / m.reach);
         leanT = (Math.max(-1, Math.min(1, dx / (m.reach * 0.55))) * 10 - Math.max(0, -dy / m.reach) * 6) * k;
       }
-      const liftT = m.hot ? 16 : Number(m.el.dataset.lift || 0);
       m.lean += (leanT - m.lean) * (1 - Math.exp(-dt * 3));
-      m.lift += (liftT - m.lift) * (1 - Math.exp(-dt * (liftT > m.lift ? 4.5 : 2.2)));
-      // the trunk: a slow sway with smaller waves riding on it, so it never quite repeats
-      const trunk = 5.2 * Math.sin(b) + 1.7 * Math.sin(2.3 * b + 0.7) + 0.7 * Math.sin(3.9 * b + 2.1) + m.lean + m.lift;
-      // the tusk: carried by the head a beat later, rocking and easing slightly in and out
-      const lag = b - 0.55;
-      const tusk = 3.4 * Math.sin(lag) + 1.1 * Math.sin(1.7 * lag + 1.2) + m.lift * 0.28 + m.lean * 0.18;
-      const slide = 0.9 * Math.sin(lag + 0.4);
-      m.trunk.setAttribute('transform', `rotate(${trunk.toFixed(3)} ${TRUNK_PIVOT})`);
-      m.tusk.setAttribute('transform', `translate(${slide.toFixed(3)} ${(slide * 0.18).toFixed(3)}) rotate(${tusk.toFixed(3)} ${TUSK_PIVOT})`);
+      // head and trunk, one gesture, growing out of the official pose
+      m.e += (1 - m.e) * (1 - Math.exp(-dt * 2.2));
+      const g = gesture(m.e, clock, m.lean, from, ease(mix));
+      const d = pose(g.head, g.bend, g.stretch, g.dx, g.dy);
+      m.body.setAttribute('d', d);
+      if (m.hot) m.clip.setAttribute('d', d); // only the sheen needs it
+      m.face.setAttribute('transform', `translate(${g.dx.toFixed(3)} ${g.dy.toFixed(3)}) rotate(${g.head.toFixed(3)} ${NECK[0]} ${NECK[1]})`);
+      // the tusk rocks a beat behind the head
+      m.rock += (g.head - m.rock) * (1 - Math.exp(-dt * 5));
+      const tusk = (m.rock - g.head) * 0.7;
+      m.tusk.setAttribute('transform', `rotate(${tusk.toFixed(3)} ${TUSK_PIVOT})`);
       // blinks: irregular, sometimes double
       if (now >= m.blinkAt) {
         m.blinkLeft = 150;

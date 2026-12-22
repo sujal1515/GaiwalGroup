@@ -4,7 +4,6 @@ import Hero from '../components/Hero.astro';
 import Amenities from '../components/Amenities.astro';
 import Story from '../components/Story.astro';
 import WorldMap from '../components/WorldMap.astro';
-import VenturesIndex from '../components/VenturesIndex.astro';
 import Gallery from '../components/Gallery.astro';
 import Img from '../components/Img.astro';
 import Arrow from '../components/Arrow.astro';
@@ -48,8 +47,6 @@ const featured = [0, 1, 3, 5].map((i) => ({ ...projects[i], n: i + 1 }));
     </div>
   </section>
 
-  <!-- The six companies, one group -->
-  <VenturesIndex />
 
   <!-- Selected projects: locations beside one large image (client rule: image + location only) -->
   <section class="section sp" data-sp>

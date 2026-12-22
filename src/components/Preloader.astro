@@ -130,7 +130,7 @@ import GaiwalMark from './GaiwalMark.astro';
 
     function frame(now) {
       var el = now - t0;
-      var cap = loaded ? 100 : Math.min(94, target + el / 140);
+      var cap = loaded && d.dataset.film !== 'loading' ? 100 : Math.min(94, target + el / 140);
       var goal = Math.min(cap, Math.max(target, Math.min(90, el / 45)));
       if (el < MIN) goal = Math.min(goal, (el / MIN) * 100);
       shown += (goal - shown) * 0.07;
@@ -165,6 +165,7 @@ import GaiwalMark from './GaiwalMark.astro';
         }
         root.classList.add('is-leaving', 'is-open'); // the page's own entrance animations start now
         d.classList.add('intro-open');
+        dispatchEvent(new Event('gw:intro-open'));
         setTimeout(function () {
           root.classList.add('is-gone');
           d.classList.add('intro-done');

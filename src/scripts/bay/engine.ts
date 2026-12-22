@@ -17,7 +17,7 @@ type V3 = [number, number, number];
  * `from` to `to` (a slow dolly, crane or orbit); between chapters it glides to the next shot.
  * `shift` is a lens shift (fraction of the frame) that moves the subject away from the text.
  */
-type Shot = { from: V3; to: V3; look: V3; lookTo?: V3; fov: number; tod: number; shift: number };
+type Shot = { from: V3; to: V3; look: V3; lookTo?: V3; fov: number; tod: number; shift: number; exp?: [number, number] };
 type Poi = Awaited<ReturnType<typeof buildBay>>['poi'];
 /** the shots are placed off the bridge itself, so they stay true if its line changes */
 function makeShots(poi: Poi): Shot[] {
@@ -37,20 +37,23 @@ function makeShots(poi: Poi): Shot[] {
 }
 
 /** the hero loop: sunlight on the water first, then across the bay to the city, all in morning light */
+// `exp` is the camera's own exposure at each end of a shot, as a lens would adapt: stopped down against
+// the sun, opened up once it is behind, and down again for the pale, sunlit towers.
 function makeHeroShots(poi: Poi): Shot[] {
   const B = poi.pylonB;
   return [
     // 0 sunrise: low over the water south of the bridge, the first tower against the rising sun
-    { from: [395, 12, -1215], to: [440, 15, -1130], look: [640, 70, -700], lookTo: [636, 76, -700], fov: 44, tod: 0.05, shift: 0 },
+    { from: [395, 12, -1215], to: [440, 15, -1130], look: [640, 70, -700], lookTo: [636, 76, -700], fov: 44, tod: 0.03, exp: [0.5, 0.52], shift: 0 },
     // 1 the sea link: from the headland, the bridge sweeping across the bay toward the city
-    { from: [-262, 70, 160], to: [-236, 71, 146], look: [190, 0, -560], lookTo: [205, 0, -575], fov: 46, tod: 0.09, shift: 0 },
+    { from: [-262, 70, 160], to: [-236, 71, 146], look: [190, 0, -560], lookTo: [205, 0, -575], fov: 46, tod: 0.06, exp: [1.7, 1.62], shift: 0 },
     // 2 across the water: over the second tower's tip, out over the bay toward the city
-    { from: [B.x + 70, 176, B.z + 140], to: [B.x + 10, 158, B.z - 40], look: [-150, 60, -2400], lookTo: [-210, 70, -2420], fov: 38, tod: 0.12, shift: 0 },
+    { from: [B.x + 70, 176, B.z + 140], to: [B.x + 10, 158, B.z - 40], look: [-150, 60, -2400], lookTo: [-210, 70, -2420], fov: 38, tod: 0.085, exp: [1.34, 1.16], shift: 0 },
     // 3 the Worli skyline: low over the sea face, rising toward the towers
-    { from: [280, 16, -1600], to: [130, 66, -1870], look: [-250, 96, -2420], lookTo: [-300, 128, -2450], fov: 40, tod: 0.16, shift: 0 },
+    { from: [280, 16, -1600], to: [130, 66, -1870], look: [-250, 96, -2420], lookTo: [-300, 128, -2450], fov: 40, tod: 0.11, exp: [0.98, 0.94], shift: 0 },
   ];
 }
 
+const DAWN = new THREE.Color(1, 0.8, 0.56);
 const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
 const ramp = (x: number, a: number, b: number) => clamp01((x - a) / (b - a));
 const smooth = (x: number) => x * x * x * (x * (x * 6 - 15) + 10);
@@ -58,14 +61,13 @@ const smooth = (x: number) => x * x * x * (x * (x * 6 - 15) + 10);
 export type StoryHandle = {
   setProgress: (p: number) => void;
   setPointer: (x: number, y: number) => void;
-  setScroll: (p: number) => void;
   setActive: (on: boolean) => void;
   ready: Promise<void>;
 };
 
 export async function initStory(
   canvas: HTMLCanvasElement,
-  opts: { mobile: boolean; onReady?: () => void; hero?: { cycle: number; onPhase?: (p: number) => void } },
+  opts: { mobile: boolean; onReady?: () => void; hero?: { length: number } },
 ) {
   // pick a tier from the actual GPU, read from a throwaway context before the real one is made
   const gpu = (() => {
@@ -109,8 +111,8 @@ export async function initStory(
   };
   await yieldMain();
 
-  const atmo = createAtmosphere(scene, renderer, { shadowSize: quality === 'high' ? 4096 : 2048, mobile: opts.mobile, azOffset: 42, envStep: opts.hero ? 0.05 : 0.012 }); // sun over the camera's shoulder, front-lighting the skyline as in the footage
-  const world = await buildBay(scene, shared, { aniso, mobile: opts.mobile, water: opts.mobile ? 'simple' : 'mirror', mirrorRes: quality === 'high' ? 1024 : 512, mirrorEvery: quality === 'high' ? 1 : 2, lite: quality !== 'high', sunDir: atmo.sunDir });
+  const atmo = createAtmosphere(scene, renderer, { shadowSize: quality === 'high' || opts.hero ? 4096 : 2048, mobile: opts.mobile, azOffset: 42, envStep: opts.hero ? 0 : 0.012 }); // sun over the camera's shoulder, front-lighting the skyline as in the footage
+  const world = await buildBay(scene, shared, { aniso, mobile: opts.mobile, water: opts.mobile ? 'simple' : 'mirror', mirrorRes: quality === 'high' || opts.hero ? 1024 : 512, mirrorEvery: quality === 'high' || opts.hero ? 1 : 2, lite: quality !== 'high', sunDir: atmo.sunDir });
   const SHOTS = opts.hero ? makeHeroShots(world.poi) : makeShots(world.poi);
   const post = direct ? null : createPost(renderer, scene, camera, quality);
   const draw = (dt: number) => (post ? post.composer.render(dt) : renderer.render(scene, camera));
@@ -119,8 +121,8 @@ export async function initStory(
   /* ---------- camera path ---------- */
   // key points: each shot contributes its start and end, so the path is from0, to0, from1, to1, ...
   const keys = SHOTS.flatMap((s) => [
-    { pos: s.from, look: s.look, fov: s.fov, tod: s.tod, shift: s.shift },
-    { pos: s.to, look: s.lookTo ?? s.look, fov: s.fov, tod: s.tod, shift: s.shift },
+    { pos: s.from, look: s.look, fov: s.fov, tod: s.tod, shift: s.shift, exp: s.exp?.[0] ?? 1 },
+    { pos: s.to, look: s.lookTo ?? s.look, fov: s.fov, tod: s.tod, shift: s.shift, exp: s.exp?.[1] ?? 1 },
   ]);
   const K = keys.length;
   const posCurve = new THREE.CatmullRomCurve3(keys.map((k) => new THREE.Vector3(...k.pos)), false, 'centripetal');
@@ -138,12 +140,34 @@ export async function initStory(
     else idx = 2 * i + 1 + smooth(ramp(f, HOLD, 1 - HOLD)); // the glide between shots
     return Math.min(K - 1, Math.max(0, idx));
   };
-  const lerpKey = (key: 'fov' | 'tod' | 'shift', idx: number) => {
+  /**
+   * hero: film time 0..1 -> index along the key points, at an even pace. Long stretches get more of
+   * the time and short ones less, joined by a smooth monotone curve, so the camera never parks on a shot.
+   */
+  const pace = (() => {
+    const w = keys.slice(1).map((k, i) => {
+      const a = keys[i];
+      return Math.hypot(k.pos[0] - a.pos[0], k.pos[1] - a.pos[1], k.pos[2] - a.pos[2]) ** 0.75;
+    });
+    const sum = w.reduce((a, b) => a + b, 0);
+    const q = [0];
+    w.forEach((v) => q.push(q[q.length - 1] + v / sum));
+    const d = w.map((v) => sum / v); // slope of each stretch; harmonic means at the joins keep it monotone
+    const m = q.map((_, i) => (i === 0 ? d[0] : i === K - 1 ? d[K - 2] : (2 * d[i - 1] * d[i]) / (d[i - 1] + d[i])));
+    return (x: number) => {
+      x = clamp01(x);
+      let i = 0;
+      while (i < K - 2 && x > q[i + 1]) i++;
+      const h = q[i + 1] - q[i], t = (x - q[i]) / h, t2 = t * t, t3 = t2 * t;
+      return (2 * t3 - 3 * t2 + 1) * i + (t3 - 2 * t2 + t) * h * m[i] + (3 * t2 - 2 * t3) * (i + 1) + (t3 - t2) * h * m[i + 1];
+    };
+  })();
+  const lerpKey = (key: 'fov' | 'tod' | 'shift' | 'exp', idx: number) => {
     const i = Math.min(K - 2, Math.floor(idx));
     return keys[i][key] + (keys[i + 1][key] - keys[i][key]) * (idx - i);
   };
 
-  let target = 0, prog = 0, active = true, heroT = 0, scrollT = 0, scrollS = 0;
+  let target = 0, prog = 0, active = true, filmAt = 0;
   const pointer = new THREE.Vector2(), pointerS = new THREE.Vector2();
   const camPos = new THREE.Vector3(), look = new THREE.Vector3(), focus = new THREE.Vector3(), tmpV = new THREE.Vector3();
   const sunColor = new THREE.Color(), ambColor = new THREE.Color();
@@ -202,10 +226,23 @@ export async function initStory(
   };
 
   /* ---------- loop ---------- */
+  // hero film: seconds -> 0..1 along the journey. It gathers speed from the still opening frame, holds an
+  // even pace, and eases as the last frames dissolve back into the first.
+  const filmPos = (() => {
+    const L = opts.hero?.length ?? 1, n = 2000, table = [0];
+    for (let i = 1; i <= n; i++) {
+      const t = (i / n) * L;
+      table.push(table[i - 1] + (0.04 + 0.96 * smooth(ramp(t, 0, 2.2))) * (1 - 0.6 * smooth(ramp(t, L - 2.4, L))));
+    }
+    return (t: number) => {
+      const x = clamp01(t / L) * n, i = Math.min(n - 1, Math.floor(x));
+      return (table[i] + (table[i + 1] - table[i]) * (x - i)) / table[n];
+    };
+  })();
   const clock = new THREE.Clock();
   let raf = 0, firstFrame = true, last = performance.now();
   const frame = () => {
-    raf = requestAnimationFrame(frame);
+    if (!opts.hero) raf = requestAnimationFrame(frame); // the film is stepped by hand (renderFilm)
     if (!active) return;
     // dev only: hold a hand-placed camera to frame shots
     if (import.meta.env.DEV && (window as any).__freeze) {
@@ -227,18 +264,15 @@ export async function initStory(
     const now = performance.now();
     const ms = now - last;
     last = now;
-    const dt = Math.min(clock.getDelta(), 0.05);
-    const time = clock.elapsedTime;
+    const dt = opts.hero ? 1 / 60 : Math.min(clock.getDelta(), 0.05);
+    const time = opts.hero ? 40 + filmAt : clock.elapsedTime;
     shared.uTime.value = time;
 
+    let heroIdx = 0;
     if (opts.hero) {
-      // the hero plays itself: one pass every `cycle` seconds, then round again
-      // wall-clock time, so a slow GPU shows fewer frames, not a slower film
-      heroT = (heroT + Math.min(ms, 250) / 1000 / opts.hero.cycle) % 1;
-      prog = heroT;
-      opts.hero.onPhase?.(heroT);
+      heroIdx = pace(filmPos(filmAt));
     } else prog += (target - prog) * (1 - Math.exp(-dt * 3.4));
-    const idx = keyIndex(prog);
+    const idx = opts.hero ? heroIdx : keyIndex(prog);
     const u = idx / (K - 1);
     posCurve.getPoint(u, camPos);
     lookCurve.getPoint(u, look);
@@ -246,21 +280,11 @@ export async function initStory(
     focus.copy(look).sub(camPos).setY(0).normalize().multiplyScalar(Math.min(camPos.distanceTo(look) * 0.35, 220)).add(camPos).setY(0);
     // portrait screens see less sideways: open the lens up a little
     const portrait = width < height;
-    camera.fov = lerpKey('fov', idx) * (portrait ? 1.35 : 1) * (1 - scrollS * 0.12);
+    camera.fov = lerpKey('fov', idx) * (portrait ? 1.35 : 1);
     // cursor parallax and a very slight handheld float
     pointerS.lerp(pointer, 1 - Math.exp(-dt * 2.5));
     const dist = camPos.distanceTo(look);
     const sway = Math.min(dist * 0.008, 6);
-    // scrolling away from the hero: the camera cranes up and pushes on over the water, smoothed so a
-    // flick of the wheel becomes one long glide
-    scrollS += (scrollT - scrollS) * (1 - Math.exp(-dt * 4));
-    if (scrollS > 0.0005) {
-      const e = scrollS * scrollS * (3 - 2 * scrollS);
-      tmpV.copy(look).sub(camPos).multiplyScalar(e * 0.22);
-      camPos.add(tmpV);
-      camPos.y += e * Math.min(dist * 0.16, 70);
-      look.y -= e * Math.min(dist * 0.05, 22);
-    }
     camPos.x += pointerS.x * sway * 1.6 + Math.sin(time * 0.21) * sway * 0.12;
     camPos.y += -pointerS.y * sway * 0.7 + Math.sin(time * 0.29 + 1.3) * sway * 0.08;
     camera.position.copy(camPos);
@@ -273,6 +297,14 @@ export async function initStory(
     sequence(prog);
     const tod = lerpKey('tod', idx);
     const preset = atmo.update(tod, focus, time);
+    // early light: a low golden sun over a dim blue fill, or the pale towers burn out to chalk
+    if (opts.hero) {
+      atmo.sun.intensity *= 1.05;
+      atmo.hemi.intensity *= 0.6;
+      scene.environmentIntensity *= 0.55; // less flat sky light, so the sun models the towers
+      atmo.sun.color.multiply(DAWN); // golden, against the blue of the sky's own light
+    }
+    renderer.toneMappingExposure = preset.exposure * lerpKey('exp', Math.floor(idx) + smooth(ramp(idx % 1, 0.2, 0.7))); // eased, and held until the sun has left the frame
     shared.uNight.value = preset.night;
     shared.uDay.value = preset.day;
     world.state.night = preset.night;
@@ -283,7 +315,8 @@ export async function initStory(
     // re-rendering the sun's shadow map is the most expensive thing in a frame: redraw it only when
     // the light or the framed area has really moved, and never more than a few times a second
     const key = [Math.round(tod * 60), Math.round(focus.x / 40), Math.round(focus.z / 40)].join();
-    if (key !== shadowKey && (now - shadowAt > 260 || !shadowKey)) {
+    if (opts.hero) renderer.shadowMap.needsUpdate = true;
+    else if (key !== shadowKey && (now - shadowAt > 260 || !shadowKey)) {
       shadowKey = key;
       shadowAt = now;
       renderer.shadowMap.needsUpdate = true;
@@ -295,8 +328,7 @@ export async function initStory(
       post.finish.uniforms.uWarm.value = THREE.MathUtils.smoothstep(tod, 0.55, 0.75) * (1 - THREE.MathUtils.smoothstep(tod, 0.82, 0.92));
     }
     draw(dt);
-
-    adapt(ms);
+    if (!opts.hero) adapt(ms);
     if (firstFrame) {
       firstFrame = false;
       opts.onReady?.();
@@ -308,7 +340,6 @@ export async function initStory(
   const handle: StoryHandle = {
     setProgress: (p) => (target = clamp01(p)),
     setPointer: (x, y) => pointer.set(x, y),
-    setScroll: (p) => (scrollT = clamp01(p)),
     setActive: (on) => {
       if (on && !active) {
         clock.getDelta();
@@ -318,6 +349,20 @@ export async function initStory(
     },
     ready: Promise.resolve(),
   };
+  // the hero film, one frame at a time: seconds in (may be negative: the opening, held), a JPEG out
+  (handle as any).renderFilm = async (t: number, w: number, h: number) => {
+    if (canvas.clientWidth !== w || canvas.clientHeight !== h) canvas.style.cssText = `position:fixed;left:0;top:0;width:${w}px;height:${h}px;max-width:none`;
+    if (pixelRatio !== 1 || width !== w || height !== h) { pixelRatio = 1; resize(); }
+    filmAt = t;
+    frame();
+    return new Promise<Blob | null>((done) => canvas.toBlob(done, 'image/jpeg', 0.97));
+  };
+  // when the camera reaches each of the four places, in seconds (halfway along each glide)
+  (handle as any).filmCuts = () => [1.5, 3.5, 5.5].map((k) => {
+    let t = 0;
+    while (pace(filmPos(t)) < k) t += 0.02;
+    return Math.round(t * 100) / 100;
+  });
   // start exactly where the page already is (e.g. after a reload mid-story)
   (handle as any).jump = (p: number) => {
     target = prog = clamp01(p);

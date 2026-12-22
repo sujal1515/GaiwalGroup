@@ -27,8 +27,8 @@ type Preset = {
 
 // keyed to story progress (0..1)
 const PRESETS: Preset[] = [
-  { t: 0.0, el: 4, az: 96, turbidity: 4.4, rayleigh: 1.6, mie: 0.007, sun: '#ffb47e', sunI: 3.1, hemiSky: '#d9c4bd', hemiGround: '#38302f', hemiI: 0.42, fog: '#a2959b', fogD: 0.00022, exposure: 0.42, env: 0.85, night: 0.24, day: 0.55, bloom: 0.045, clouds: 0.24 },
-  { t: 0.16, el: 17, az: 108, turbidity: 3.6, rayleigh: 1.35, mie: 0.0035, sun: '#ffe3c4', sunI: 3.9, hemiSky: '#c6d6ef', hemiGround: '#4a4239', hemiI: 0.55, fog: '#b9bcb8', fogD: 0.00028, exposure: 0.34, env: 0.95, night: 0.03, day: 0.97, bloom: 0.050, clouds: 0.22 },
+  { t: 0.0, el: 4, az: 96, turbidity: 2.6, rayleigh: 1.7, mie: 0.0032, sun: '#ffb47e', sunI: 3.1, hemiSky: '#d9c4bd', hemiGround: '#38302f', hemiI: 0.42, fog: '#a2959b', fogD: 0.00022, exposure: 0.42, env: 0.85, night: 0.24, day: 0.55, bloom: 0.045, clouds: 0.24 },
+  { t: 0.16, el: 17, az: 108, turbidity: 2.6, rayleigh: 1.35, mie: 0.003, sun: '#ffe3c4', sunI: 3.9, hemiSky: '#c6d6ef', hemiGround: '#4a4239', hemiI: 0.55, fog: '#b9bcb8', fogD: 0.00028, exposure: 0.34, env: 0.95, night: 0.03, day: 0.97, bloom: 0.050, clouds: 0.22 },
   { t: 0.38, el: 52, az: 165, turbidity: 3.2, rayleigh: 1.0, mie: 0.003, sun: '#fff5ea', sunI: 4.0, hemiSky: '#bcd2f5', hemiGround: '#5a5248', hemiI: 0.7, fog: '#b9bdbb', fogD: 0.0003, exposure: 0.3, env: 1.0, night: 0.0, day: 1.0, bloom: 0.037, clouds: 0.3 },
   { t: 0.58, el: 26, az: 232, turbidity: 3.8, rayleigh: 1.2, mie: 0.004, sun: '#ffe8cc', sunI: 3.7, hemiSky: '#c3d3ee', hemiGround: '#544a40', hemiI: 0.65, fog: '#c0bbb1', fogD: 0.0003, exposure: 0.32, env: 1.0, night: 0.0, day: 1.0, bloom: 0.045, clouds: 0.36 },
   { t: 0.7, el: 5, az: 258, turbidity: 6, rayleigh: 2.0, mie: 0.007, sun: '#ff9a55', sunI: 3.2, hemiSky: '#f0b896', hemiGround: '#3b2f2c', hemiI: 0.5, fog: '#c29b82', fogD: 0.00032, exposure: 0.42, env: 1.0, night: 0.22, day: 0.6, bloom: 0.087, clouds: 0.42 },
@@ -88,9 +88,12 @@ export function createAtmosphere(scene: THREE.Scene, renderer: THREE.WebGLRender
   dome.renderOrder = -1;
   scene.add(dome);
 
-  // the env-map scene reuses the sky material so reflections always match the visible sky
+  // the env-map scene shares the sky's uniforms so reflections always match the visible sky, but leaves
+  // out the sun's disc: it is smaller than a texel of the map, so it would be caught in one refresh and
+  // missed in the next, and the whole city would flicker (the sun is lit by its own light anyway)
   const envScene = new THREE.Scene();
-  const envSky = new THREE.Mesh(sky.geometry, sky.material);
+  const envSky = new THREE.Mesh(sky.geometry, sky.material.clone());
+  envSky.material.uniforms = { ...su, showSunDisc: { value: 0 } };
   envSky.scale.setScalar(20000);
   const envDome = new THREE.Mesh(dome.geometry, dome.material);
   envScene.add(envSky, envDome);
@@ -164,7 +167,7 @@ export function createAtmosphere(scene: THREE.Scene, renderer: THREE.WebGLRender
 
     // refresh image-based lighting when the light has moved enough
     const now = performance.now();
-    if (Math.abs(t - lastEnvT) > (opts.envStep ?? 0.012) && now - lastEnvAt > 140) {
+    if (Math.abs(t - lastEnvT) > (opts.envStep ?? 0.012) && (opts.envStep === 0 || now - lastEnvAt > 140)) {
       lastEnvT = t;
       lastEnvAt = now;
       const prev = envRT;

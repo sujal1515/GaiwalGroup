@@ -1,10 +1,9 @@
 ---
 // Header logo: the official elephant-G symbol on its own (client: no wordmark beside it).
-// The elephant is alive (see GaiwalMark): trunk and tusk move continuously, the trunk turns toward a
-// nearby pointer, and on hover it lifts while a sheen crosses the mark.
+// The elephant is alive (see GaiwalMark): the head and trunk move together in slow waves, and rouse on hover.
 import GaiwalMark from './GaiwalMark.astro';
 interface Props { size?: number }
-const { size = 50 } = Astro.props;
+const { size = 60 } = Astro.props;
 ---
 <span class="brand" data-brand>
   <GaiwalMark size={size} label="" class="brand-mark" />
@@ -13,5 +12,5 @@ const { size = 50 } = Astro.props;
 <style>
   .brand { display: inline-flex; align-items: center; }
   .brand :global(.brand-mark) { --gm-fill: var(--logo-ink, currentColor); flex: none; }
-  @media (max-width: 599px) { .brand :global(.brand-mark) { height: 44px !important; } }
+  @media (max-width: 599px) { .brand :global(.brand-mark) { height: 50px !important; } }
 </style>

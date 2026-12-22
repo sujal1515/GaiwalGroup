@@ -489,7 +489,7 @@ export async function buildBay(scene: THREE.Scene, shared: SharedUniforms, o: { 
       waterNormals: waterNor,
       sunDirection: o.sunDir.clone(),
       sunColor: 0xffffff,
-      waterColor: 0x4c4636,
+      waterColor: 0x33413f,
       distortionScale: 2.2,
       fog: true,
     });

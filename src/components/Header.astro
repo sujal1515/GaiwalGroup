@@ -22,7 +22,7 @@ const more = [
 ---
 <header class="site-header" data-header>
   <div class="bar">
-    <a class="logo" href="/" aria-label="Gaiwal Group — home"><Logo size={50} /></a>
+    <a class="logo" href="/" aria-label="Gaiwal Group — home"><Logo size={60} /></a>
     <div class="bar-end">
       <a class="pill" href="/contact">Contact us</a>
       <button class="key" aria-expanded="false" aria-controls="site-menu" aria-label="Open menu" data-menu-toggle>
@@ -119,7 +119,7 @@ const more = [
   }
   .site-header:not(.is-scrolled) .bar { backdrop-filter: none; -webkit-backdrop-filter: none; }
   .site-header.menu-open .bar { background: transparent; border-color: transparent; backdrop-filter: none; }
-  .logo { display: inline-flex; color: inherit; padding: 6px 0; }
+  .logo { display: inline-flex; color: inherit; padding: 6px 0; margin-left: clamp(10px, 2.5vw, 44px); }
   .bar-end { display: flex; align-items: center; gap: 8px; }
 
   .pill {
