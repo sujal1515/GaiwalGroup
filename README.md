@@ -70,7 +70,7 @@ Every field in `src/data/*` is meant to become an editable field in the admin pa
 ## Motion and performance notes
 
 - The home hero plays by itself: one 22 s pass whose last 1.4 s melt into the opening frame, so the loop has no cut; scrolling does not affect it.
-- The hero is a video, not live 3D: `src/scripts/bay` is not shipped to visitors, only used to render the film. It loads after the page has loaded, the loader waits for it for at most 1.5 s more, and it pauses off screen. Until it plays, and with reduced motion or Save-Data/2G, a still of its first frame shows.
+- The hero is a video, not live 3D: `src/scripts/bay` is not shipped to visitors, only used to render the film. It loads after the page has loaded, the loader waits for it for at most 1.5 s more, and it pauses off screen. Until it plays, and with reduced motion or Save-Data, a still of its first frame shows.
 - The scroll story builds its bay scene only when the visitor scrolls to it; `public/story-poster.webp` (a render of the opening shot) shows until then.
 - On weaker GPUs ("medium" tier) the story lowers its resolution, draws a smaller water reflection and less grass, and redraws sun shadows at most a few times a second. On this machine's Intel UHD it runs at about 20 fps.
 - The loader plays on every refresh and on arrival from outside the site, on every device; clicking between pages skips it. Never with reduced motion. It stays at least 2.6 s and at most 7 s; a failsafe releases the page at 9 s. Its state lives on the loader element, not on `<html>`: switching classes on `<html>` restyled the whole page and cost ~300 ms of blocking time on phones.

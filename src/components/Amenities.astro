@@ -71,7 +71,7 @@ const n = String(amenities.length).padStart(2, '0');
     const N = amenities.length;
     const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const conn = (navigator as any).connection;
-    const saveData = !!conn?.saveData || /2g/.test(conn?.effectiveType || '');
+    const saveData = !!conn?.saveData; // not effectiveType: the browser's speed guess can be wrong
     const mobile = innerWidth < 900 || matchMedia('(pointer: coarse)').matches;
 
     const show = (i: number) => {

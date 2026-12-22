@@ -44,8 +44,9 @@ const SHOTS = ['Sunrise over the bay', 'The sea link', 'Across the water', 'The 
   import film from '../assets/hero/film.json';
 
   const root = document.querySelector<HTMLElement>('[data-hero]');
-  const conn = (navigator as any).connection;
-  const lean = matchMedia('(prefers-reduced-motion: reduce)').matches || conn?.saveData || /2g/.test(conn?.effectiveType ?? '');
+  // only the visitor's own settings turn the film off. Not the browser's guess at the connection speed
+  // (effectiveType): it has reported slow-2g on a fast line, which left the hero frozen on its still
+  const lean = matchMedia('(prefers-reduced-motion: reduce)').matches || (navigator as any).connection?.saveData;
   if (root && !lean) {
     const video = root.querySelector<HTMLVideoElement>('.hero-film')!;
     const shots = [...root.querySelectorAll<HTMLElement>('[data-shot]')];
