@@ -2,6 +2,13 @@
 import Img from './Img.astro';
 interface Props { rows: string[][]; eyebrow?: string; title?: string }
 const { rows, eyebrow = 'On site', title = 'Work in <em>progress</em>, always' } = Astro.props;
+// what each photo shows, for screen readers
+const ALT: Record<string, string> = {
+  towersGroup: 'Glass towers', siteAerial: 'Engineers on a building site, from above', blueprintHands: 'Working on a floor plan',
+  towerUp: 'Towers seen from the street', siteWorkers: 'Workers fixing steel on site', whiteBuilding: 'White apartment building',
+  homeSwing: 'Balcony with a wooden swing', homeLiving: 'Living room with marble tables', homeBedroom: 'Bedroom with warm lighting',
+  homeFamily: 'Family living room with plants', homeDining: 'Dining table set for a meal', homeConsole: 'Console table under botanical prints',
+};
 ---
 <section class="gallery section--tight">
   <div class="container gallery-head">
@@ -15,7 +22,7 @@ const { rows, eyebrow = 'On site', title = 'Work in <em>progress</em>, always' }
           <ul role="list" class="drift-set" aria-hidden={dup === 1 ? 'true' : undefined}>
             {row.map((src, i) => (
               <li class:list={['drift-item', { wide: (i + r) % 3 === 0 }]}>
-                <Img src={src} alt={dup ? '' : 'Project photograph'} w={700} ratio={(i + r) % 3 === 0 ? 0.62 : 0.8} sizes="(max-width: 899px) 70vw, 30vw" />
+                <Img src={src} alt={dup ? '' : (ALT[src] ?? 'Building photograph')} w={700} ratio={(i + r) % 3 === 0 ? 0.62 : 0.8} sizes="(max-width: 899px) 70vw, 30vw" />
               </li>
             ))}
           </ul>

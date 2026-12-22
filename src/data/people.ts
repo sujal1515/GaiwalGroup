@@ -11,7 +11,7 @@ export const leadership: { name: string; role: string; image: string; bio: strin
   },
   {
     name: 'Jayant Gaiwal',
-    role: 'Director', // CONFIRM: of Gaiwal Group, GAJ Infra, or both
+    role: 'Partner',
     image: 'jayant-gaiwal',
     bio: 'First-Class MEng, University of Exeter. UK experience across structural engineering, construction and commercial real estate (Whitby Wood), and earlier at CBRE Mumbai, now applied to Mumbai’s evolving skyline.',
     linkedin: 'https://www.linkedin.com/in/jayant25',

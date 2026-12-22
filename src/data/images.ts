@@ -25,6 +25,13 @@ export const IMG = {
   interior1: '1600607687939-ce8a6c25118c',
   interior2: '1600210492486-724fe5c67fb0',
   interior3: '1618221195710-dd6b41faaea6',
+  // Indian homes (home page photo strip)
+  homeSwing: '1692619223445-63d5d2c1ec18',
+  homeLiving: '1682662046457-74fd5b199b92',
+  homeBedroom: '1633605015660-b0f2dbad3bf2',
+  homeFamily: '1787390629829-abb32b3025c5',
+  homeDining: '1771328842284-e48b807ef747',
+  homeConsole: '1787784492234-9063b22e2312',
   meeting: '1517245386807-bb43f82c33c4',
   team: '1556761175-5973dc0f32e7',
   handshake: '1521791136064-7986c2920216',
