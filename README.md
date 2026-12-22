@@ -32,7 +32,7 @@ Node 22.12 or newer. Astro is pinned to v6 (v7 needs Node 22.23+), and Vite to v
 | Amenities 3D gallery after the hero (deep wine room, no background text) | `src/components/Amenities.astro`, `src/scripts/amenities/gallery.ts`, `src/data/amenities.ts` (demo photos) |
 | Selected projects: the image sits on a slab of frosted ice (its own blurred copy, a drafting grid, a hard navy edge) with a counter | `src/pages/index.astro` |
 | Loader: a dot grid that gathers to the pointer, tap ripples, tilt toward the cursor, live % counter | `src/components/Preloader.astro` |
-| Leadership map (real Natural Earth coastlines, UK → Mumbai route, Mumbai/Navi Mumbai/Pune lens) | `src/components/WorldMap.astro`, `public/img/world-map.svg`, `src/data/map.json` — regenerate with `node scripts/build-map.mjs` |
+| Leadership map (NASA satellite imagery, UK → Mumbai route, Mumbai/Navi Mumbai/Pune lens) | `src/components/WorldMap.astro`, `src/assets/map/`, `src/data/map.json` — regenerate with `node scripts/build-map.mjs` |
 | The six-companies section, taken off the home page (client feedback: focus on the group) | `archive/ventures-index/`; to bring it back, move the component to `src/components/` and place `<VenturesIndex />` before Selected projects in `src/pages/index.astro` |
 | Archived sections (not built): Our promises particle buildings, demo project detail pages | `archive/promises-particles/`, `archive/projects-demo/` |
 | Footer: centred, with a CSS 3D hall of receding frames behind it that leans with the pointer | `src/components/Footer.astro` |

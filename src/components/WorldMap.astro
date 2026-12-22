@@ -1,9 +1,12 @@
 ---
 // The leadership world map (client feedback: in place of the Gateway of India photo).
-// Real Natural Earth coastlines on a Natural Earth projection, drawn once by scripts/build-map.mjs into
-// a static SVG (public/img/world-map.svg) with India picked out in green. On top: the great-circle
-// route from the UK, where Jayant Gaiwal trained and worked, home to Mumbai ("engineering experience,
-// brought home"), and a lens on the home region with Mumbai, Navi Mumbai and Pune on the real coast.
+// Real satellite pictures from NASA (Blue Marble; a clear MODIS day for the Mumbai coast), bent onto a
+// Natural Earth projection once by scripts/build-map.mjs. On top: the great-circle route from the UK,
+// where Jayant Gaiwal trained and worked, home to Mumbai ("engineering experience, brought home"), and a
+// lens on the home region with Mumbai, Navi Mumbai and Pune.
+import earth from '../assets/map/earth.webp';
+import earthSm from '../assets/map/earth-sm.webp';
+import coast from '../assets/map/coast.webp';
 import map from '../data/map.json';
 
 const [vx, vy, vw, vh] = map.viewBox.split(' ').map(Number);
@@ -11,14 +14,24 @@ const MUM = map.places.mumbai;
 const UK = map.places.uk;
 const pct = (x: number, y: number) => `left:${((x - vx) / vw) * 100}%;top:${((y - vy) / vh) * 100}%`;
 // the lens, in map units, below and right of Mumbai over the Indian Ocean
-const LENS = { x: 842, y: 318, r: 108 };
+const LENS = { x: 866, y: 318, r: 108 };
 const ang = Math.atan2(MUM[1] - LENS.y, MUM[0] - LENS.x);
 const edge = [LENS.x + Math.cos(ang) * LENS.r, LENS.y + Math.sin(ang) * LENS.r];
 const lp = (p: number[]) => `left:${p[0]}%;top:${p[1]}%`;
 ---
 <figure class="wmap" data-reveal style={`--ar:${vw}/${vh}`}>
   <div class="wmap-frame">
-    <img class="wmap-land" src="/img/world-map.svg" alt="" width={vw} height={vh} loading="lazy" decoding="async" />
+    <img
+      class="wmap-land"
+      src={earth.src}
+      srcset={`${earthSm.src} 1000w, ${earth.src} 2000w`}
+      sizes="(max-width: 899px) 100vw, 50vw"
+      alt="Satellite map of the Earth, land only, with the route from the United Kingdom to Mumbai"
+      width={vw}
+      height={vh}
+      loading="lazy"
+      decoding="async"
+    />
 
     <svg class="wmap-over" viewBox={map.viewBox} aria-hidden="true">
       <defs>
@@ -28,6 +41,7 @@ const lp = (p: number[]) => `left:${p[0]}%;top:${p[1]}%`;
         </linearGradient>
       </defs>
       <path class="wmap-track" d={map.arc} />
+      <path class="wmap-arc wmap-arc--case" d={map.arc} pathLength="1" />
       <path class="wmap-arc" d={map.arc} pathLength="1" stroke="url(#wmap-arc-g)" />
       <circle class="wmap-traveller" r="3.4">
         <animateMotion dur="5s" begin="2.6s" repeatCount="indefinite" path={map.arc} calcMode="spline" keyPoints="0;1" keyTimes="0;1" keySplines="0.45 0 0.55 1" />
@@ -45,25 +59,21 @@ const lp = (p: number[]) => `left:${p[0]}%;top:${p[1]}%`;
       </g>
     </svg>
 
-    <p class="wmap-label wmap-label--uk" style={pct(UK[0], UK[1])}>
-      <strong>United Kingdom</strong><span>Engineering experience, brought home</span>
-    </p>
-    <p class="wmap-label wmap-label--home" style={pct(MUM[0], MUM[1])}>
-      <strong>Mumbai</strong><span>Home, since day one</span>
-    </p>
+    <!-- the names sit in the open sea beside their pins, clear of the land -->
+    <p class="wmap-label wmap-label--uk" style={pct(466, 146)}><span>United Kingdom</span><abbr title="United Kingdom">UK</abbr></p>
+    <p class="wmap-label wmap-label--home" style={pct(670, 254)}>Mumbai</p>
 
     <div class="wmap-lens" style={`${pct(LENS.x, LENS.y)};width:${((LENS.r * 2) / vw) * 100}%`} aria-hidden="true">
+      <img src={coast.src} alt="" width="640" height="640" loading="lazy" decoding="async" />
       <svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice">
-        <path class="lens-land" d={map.lens.land} />
         <path class="lens-route" d={`M${map.lens.mumbai.join(' ')} L${map.lens.navi.join(' ')} L${map.lens.pune.join(' ')}`} />
         <circle class="lens-city lens-city--home" cx={map.lens.mumbai[0]} cy={map.lens.mumbai[1]} r="2.6" />
         <circle class="lens-city" cx={map.lens.navi[0]} cy={map.lens.navi[1]} r="1.9" />
         <circle class="lens-city" cx={map.lens.pune[0]} cy={map.lens.pune[1]} r="1.9" />
       </svg>
-      <span class="lens-sea">Arabian Sea</span>
-      <span class="lens-name lens-name--home" style={lp([map.lens.mumbai[0] + 2, map.lens.mumbai[1] - 13])}>Mumbai</span>
-      <span class="lens-name" style={lp([map.lens.navi[0] + 4, map.lens.navi[1] + 2])}>Navi Mumbai</span>
-      <span class="lens-name" style={lp([map.lens.pune[0] - 14, map.lens.pune[1] + 4])}>Pune</span>
+      <span class="lens-name lens-name--home" style={lp([map.lens.mumbai[0] + 2, map.lens.mumbai[1] - 15])}>Mumbai</span>
+      <span class="lens-name" style={lp([map.lens.navi[0] + 3, map.lens.navi[1] + 4])}>Navi Mumbai</span>
+      <span class="lens-name lens-name--left" style={lp([map.lens.pune[0] + 5, map.lens.pune[1] + 5])}>Pune</span>
     </div>
   </div>
   <figcaption class="wmap-cap">
@@ -72,16 +82,13 @@ const lp = (p: number[]) => `left:${p[0]}%;top:${p[1]}%`;
 </figure>
 
 <style>
-  .wmap { margin: 0; }
+  .wmap { margin: 0; container-type: inline-size; }
   .wmap-frame { position: relative; aspect-ratio: var(--ar); }
   .wmap-land, .wmap-over { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-  .wmap-land {
-    -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 9%, #000 91%, transparent 100%);
-    mask-image: linear-gradient(90deg, transparent 0%, #000 9%, #000 91%, transparent 100%);
-  }
+  .wmap-land { filter: drop-shadow(0 10px 12px rgba(14, 28, 74, 0.2)); }
   .wmap-over { overflow: visible; }
 
-  .wmap-track { fill: none; stroke: var(--navy); stroke-width: 1; opacity: 0.2; stroke-dasharray: 3 4; }
+  .wmap-track { fill: none; stroke: var(--navy); stroke-width: 1; opacity: 0.25; stroke-dasharray: 3 4; }
   .wmap-arc {
     fill: none;
     stroke-width: 2.2;
@@ -89,16 +96,17 @@ const lp = (p: number[]) => `left:${p[0]}%;top:${p[1]}%`;
     stroke-dasharray: 1;
     stroke-dashoffset: 1;
   }
+  .wmap-arc--case { stroke: #fff; stroke-width: 5; opacity: 0.75; }
   .wmap:global(.is-in) .wmap-arc { animation: wmap-draw 2s cubic-bezier(0.65, 0, 0.35, 1) 0.5s forwards; }
   @keyframes wmap-draw { to { stroke-dashoffset: 0; } }
-  .wmap-traveller { fill: var(--deep-green); opacity: 0; }
+  .wmap-traveller { fill: var(--navy); stroke: #fff; stroke-width: 1.2; opacity: 0; }
   .wmap-lead { stroke: var(--navy); stroke-width: 0.9; stroke-dasharray: 3 3; opacity: 0; }
   .wmap:global(.is-in) .wmap-lead { animation: wmap-fade 0.8s ease 2s forwards; }
-  @keyframes wmap-fade { to { opacity: 0.4; } }
+  @keyframes wmap-fade { to { opacity: 0.45; } }
 
-  .wmap-dot { fill: var(--navy); }
-  .wmap-dot--home { fill: var(--deep-green); }
-  .wmap-ring { fill: none; stroke: var(--navy); stroke-width: 1; opacity: 0.45; }
+  .wmap-dot { fill: var(--navy); stroke: #fff; stroke-width: 1.4; }
+  .wmap-dot--home { fill: var(--deep-green); stroke-width: 1.8; }
+  .wmap-ring { fill: none; stroke: var(--navy); stroke-width: 1.2; opacity: 0.5; }
   .wmap-pulse {
     fill: var(--deep-green);
     opacity: 0;
@@ -108,27 +116,29 @@ const lp = (p: number[]) => `left:${p[0]}%;top:${p[1]}%`;
   }
   .wmap-pulse--2 { animation-delay: 1.8s; }
   @keyframes wmap-pulse {
-    0% { transform: scale(1); opacity: 0.3; }
+    0% { transform: scale(1); opacity: 0.55; }
     100% { transform: scale(4.6); opacity: 0; }
   }
 
-  /* labels: the place heavy, the line about it light */
+  /* place names, with a soft edge in the page's own colour where one comes near a coast */
   .wmap-label {
     position: absolute;
-    display: grid;
-    gap: 2px;
-    line-height: 1.25;
+    line-height: 1.2;
     white-space: nowrap;
     pointer-events: none;
+    color: var(--navy);
+    font-size: 14px;
+    font-weight: 650;
+    letter-spacing: -0.02em;
+    text-shadow: 0 0 3px var(--paper), 0 0 6px var(--paper);
     opacity: 0;
     translate: 0 6px;
     transition: opacity 0.8s ease 1.3s, translate 0.8s var(--ease) 1.3s;
   }
   .wmap:global(.is-in) .wmap-label { opacity: 1; translate: 0 0; }
-  .wmap-label strong { color: var(--navy); font-size: 14px; font-weight: 700; letter-spacing: -0.02em; }
-  .wmap-label span { font-size: 13px; font-weight: 300; color: var(--slate); letter-spacing: -0.01em; }
-  .wmap-label--uk { transform: translate(-100%, -115%) translateX(-14px); text-align: right; }
-  .wmap-label--home { transform: translate(-100%, 20%) translateX(-16px); text-align: right; }
+  .wmap-label--uk { transform: translate(-100%, -50%); }
+  .wmap-label--uk abbr { display: none; text-decoration: none; }
+  .wmap-label--home { transform: translate(-50%, -50%); }
 
   /* the lens */
   .wmap-lens {
@@ -136,43 +146,34 @@ const lp = (p: number[]) => `left:${p[0]}%;top:${p[1]}%`;
     aspect-ratio: 1;
     translate: -50% -50%;
     border-radius: 50%;
-    background: #f7f8f4;
-    border: 1px solid rgba(27, 35, 70, 0.14);
-    box-shadow: 0 22px 44px -26px rgba(27, 35, 70, 0.4), inset 0 0 0 5px #fbfbf8, inset 0 0 0 6px rgba(27, 35, 70, 0.07);
+    background: var(--ivory);
+    box-shadow: 0 0 0 3px #fff, 0 0 0 4px rgba(27, 35, 70, 0.12), 0 22px 40px -16px rgba(14, 28, 74, 0.45);
     overflow: hidden;
     opacity: 0;
     scale: 0.86;
     transition: opacity 0.9s var(--ease) 1.8s, scale 0.9s var(--ease) 1.8s;
   }
   .wmap:global(.is-in) .wmap-lens { opacity: 1; scale: 1; }
-  .wmap-lens svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-  .lens-land { fill: rgba(27, 35, 70, 0.07); stroke: rgba(27, 35, 70, 0.4); stroke-width: 0.5; stroke-linejoin: round; }
-  .lens-route { fill: none; stroke: var(--deep-green); stroke-width: 0.7; stroke-dasharray: 1.6 1.4; opacity: 0.8; }
-  .lens-city { fill: var(--navy); }
+  .wmap-lens img, .wmap-lens svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .lens-route { fill: none; stroke: #fff; stroke-width: 0.8; stroke-dasharray: 1.6 1.4; opacity: 0.95; }
+  .lens-city { fill: var(--navy); stroke: #fff; stroke-width: 0.8; }
   .lens-city--home { fill: var(--deep-green); }
-  .lens-sea {
-    position: absolute;
-    left: 7%;
-    top: 80%;
-    font-size: 9px;
-    font-weight: 500;
-    letter-spacing: 0.2em;
-    text-transform: uppercase;
-    color: var(--slate);
-    opacity: 0.6;
-    white-space: nowrap;
-  }
   .lens-name {
     position: absolute;
     translate: -50% 0;
     font-size: 11px;
     font-weight: 600;
     letter-spacing: -0.01em;
+    line-height: 1.3;
     color: var(--navy);
+    padding: 1px 5px;
+    border-radius: 4px;
+    background: rgba(250, 250, 247, 0.92);
     white-space: nowrap;
   }
-  .lens-name:not(.lens-name--home) { translate: 0 0; font-weight: 400; }
-  .lens-name--home { color: var(--deep-green); font-weight: 700; }
+  .lens-name:not(.lens-name--home) { translate: 0 0; }
+  .lens-name.lens-name--left { translate: -100% 0; }
+  .lens-name--home { font-weight: 700; }
 
   .wmap-cap {
     margin-top: 22px;
@@ -193,8 +194,18 @@ const lp = (p: number[]) => `left:${p[0]}%;top:${p[1]}%`;
   }
   .wmap-cap i { font-style: normal; color: var(--deep-green); margin: 0 6px; }
 
+  /* sized by the map itself, not the window: it is half a page wide on a tablet */
+  @container (max-width: 560px) {
+    .wmap-label { font-size: 12px; }
+    .wmap-label--uk span { display: none; }
+    .wmap-label--uk abbr { display: inline; }
+    .wmap-lens { min-width: 124px; }
+    .wmap-label--home { transform: translate(-66%, -50%); }
+    .lens-name { font-size: 9px; padding: 0 3px; }
+  }
   @media (max-width: 599px) {
-    .wmap-label span, .wmap-lens, .wmap-lead { display: none; }
+    .wmap-lens, .wmap-lead { display: none; }
+    .wmap-label--home { transform: translate(-50%, -50%); }
   }
   @media (prefers-reduced-motion: reduce) {
     .wmap-arc { stroke-dashoffset: 0; animation: none !important; }

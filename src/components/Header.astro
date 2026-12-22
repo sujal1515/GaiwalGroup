@@ -15,6 +15,15 @@ const links = [
   { href: '/careers', label: 'Careers' },
   { href: '/contact', label: 'Contact' },
 ];
+// what each company does, in two or three words, beside its name in the menu
+const field: Record<string, string> = {
+  'gaj-infra': 'Redevelopment',
+  somtil: 'Plans & approvals',
+  'sucheta-commercial': 'Structural audits',
+  'vaishnavi-enterprises': 'Civil engineering',
+  'nripesh-ventures': 'Property & interiors',
+  'gaiwal-associates': 'Vastu',
+};
 const more = [
   { href: '/about/leadership', label: 'Leadership' },
   { href: '/about/people', label: 'People & partners' },
@@ -37,36 +46,33 @@ const more = [
         <ul role="list">
           {links.map((l, i) => (
             <li style={`--i:${i}`}>
-              <a href={l.href} class:list={[{ 'is-current': is(l.href) && (l.href !== '/' || path === '/') }]}>
-                <small>{String(i + 1).padStart(2, '0')}</small><span>{l.label}</span>
-              </a>
+              <a href={l.href} class:list={[{ 'is-current': is(l.href) }]} aria-current={path === l.href ? 'page' : undefined}>{l.label}</a>
             </li>
           ))}
         </ul>
       </nav>
 
       <div class="menu-side">
-        <div class="menu-col" style="--i:2">
-          <p class="menu-k">Our companies</p>
-          <ul role="list" class="menu-ventures">
+        <section class="menu-col" style="--i:2">
+          <h2 class="menu-k">Our companies</h2>
+          <ul role="list" class="menu-rows">
             {ventures.map((v) => (
-              <li><a href={`/ventures/${v.slug}`}><span class="mv-logo"><img src={v.logo.src} alt="" width={v.logo.w} height={v.logo.h} loading="lazy" /></span>{v.name}</a></li>
+              <li><a href={`/ventures/${v.slug}`} style={`--c:${v.accent}`}><span>{v.name}</span><small>{field[v.slug]}</small></a></li>
             ))}
           </ul>
-        </div>
-        <div class="menu-col" style="--i:3">
-          <p class="menu-k">The group</p>
-          <ul role="list" class="menu-ventures">
-            {more.map((m) => <li><a href={m.href}>{m.label}</a></li>)}
+        </section>
+        <section class="menu-col" style="--i:3">
+          <h2 class="menu-k">The group</h2>
+          <ul role="list" class="menu-rows menu-rows--pair">
+            {more.map((m) => <li><a href={m.href}><span>{m.label}</span></a></li>)}
           </ul>
-        </div>
-        <div class="menu-col menu-contact" style="--i:4">
-          <p class="menu-k">Talk to us</p>
-          <a href={site.phoneHref}>{site.phoneDisplay}</a>
-          <a href={`mailto:${site.email}`}>{site.email}</a>
-          <a href={whatsappLink()} target="_blank" rel="noopener">WhatsApp</a>
-          <p class="menu-addr">{site.address.join(', ')}</p>
-        </div>
+        </section>
+      </div>
+
+      <div class="menu-foot" style="--i:5">
+        <a href={site.phoneHref}>{site.phoneDisplay}</a>
+        <a href={`mailto:${site.email}`}>{site.email}</a>
+        <a href={whatsappLink()} target="_blank" rel="noopener">WhatsApp</a>
       </div>
     </div>
   </div>
@@ -170,7 +176,7 @@ const more = [
     position: fixed;
     inset: 0;
     z-index: 1;
-    background: #eceee8;
+    background: var(--ivory);
     color: var(--navy);
     clip-path: inset(0 0 100% 0);
     visibility: hidden;
@@ -182,92 +188,101 @@ const more = [
     visibility: visible;
     transition: clip-path 0.8s var(--ease), visibility 0s;
   }
+  /* one calm page: where to go on the left, the companies on the right, how to reach us along the foot.
+     Sizes also follow the window's height, so it all fits without scrolling on a laptop */
   .menu-inner {
     min-height: 100%;
     display: grid;
-    grid-template-columns: 1.25fr 1fr;
-    gap: 48px;
-    align-items: end;
-    padding: calc(var(--header-h) + 40px) clamp(18px, 2vw, 28px) clamp(28px, 4vw, 48px);
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    grid-template-rows: 1fr auto;
+    column-gap: clamp(48px, 8vw, 140px);
+    padding: calc(var(--header-h) + clamp(16px, 5vh, 56px)) var(--menu-x) 0;
+    --menu-x: calc(clamp(18px, 2vw, 28px) + clamp(10px, 2.5vw, 44px));
   }
-  .menu-main ul { display: grid; gap: 0; }
-  .menu-main li { overflow: hidden; border-bottom: 1px solid rgba(27,35,70, 0.1); }
+  .menu-main { align-self: center; }
+  .menu-main ul { display: grid; gap: clamp(4px, 1.1vh, 12px); }
+  .menu-main li { overflow: hidden; }
   .menu-main a {
-    display: flex;
-    align-items: baseline;
-    gap: 18px;
-    padding: 6px 0 8px;
-    font-size: clamp(2.4rem, 5.6vw, 5.4rem);
-    font-family: var(--serif); font-size-adjust: var(--display-adjust);
-    font-weight: var(--display-w);
-    letter-spacing: -0.01em;
-    line-height: 1;
-    transform: translateY(105%);
-    transition: transform 0.9s var(--ease), color 0.3s;
-  }
-  .menu-main small {
-    font-size: 12px;
+    display: inline-block;
+    padding: 0.06em 0.1em 0.14em 0;
+    font-size: clamp(2.1rem, min(4.4vw, 7.6vh), 4.5rem);
     font-weight: 500;
-    letter-spacing: 0.04em;
-    color: var(--slate);
-    min-width: 22px;
+    letter-spacing: -0.045em;
+    line-height: 1.08;
+    transform: translateY(110%);
+    transition: transform 0.9s var(--ease), color 0.35s;
   }
-  .menu-main a span { transition: transform 0.5s var(--ease); }
-  .menu-main a:hover span,
-  .menu-main a:focus-visible span { transform: translateX(12px); }
-  .menu-main a.is-current span { color: var(--deep-green); }
-  .menu.is-open .menu-main a { transform: none; transition-delay: calc(0.18s + var(--i) * 0.05s); }
+  .menu-main a.is-current { color: var(--deep-green); }
+  .menu.is-open .menu-main a { transform: none; transition-delay: calc(0.16s + var(--i) * 0.045s), 0s; }
 
-  .menu-side {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 40px 32px;
-    padding-bottom: 10px;
-  }
-  .menu-col {
+  .menu-side { align-self: center; display: grid; gap: clamp(20px, 4.4vh, 44px); }
+  .menu-col, .menu-foot {
     opacity: 0;
-    transform: translateY(16px);
+    transform: translateY(14px);
     transition: opacity 0.6s var(--ease), transform 0.8s var(--ease);
   }
-  .menu.is-open .menu-col { opacity: 1; transform: none; transition-delay: calc(0.3s + var(--i) * 0.06s); }
-  .menu-k {
-    font-size: 12px;
-    font-weight: 600;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-    color: var(--slate);
-    margin-bottom: 14px;
-  }
-  .menu-ventures { display: grid; gap: 6px; }
-  .menu-ventures a,
-  .menu-contact a {
-    display: inline-flex;
-    align-items: center;
-    gap: 10px;
+  .menu.is-open :is(.menu-col, .menu-foot) { opacity: 1; transform: none; transition-delay: calc(0.24s + var(--i) * 0.06s); }
+  .menu-k { font-size: 14px; font-weight: 500; line-height: 1.4; letter-spacing: -0.005em; color: var(--slate); margin: 0 0 clamp(6px, 1.2vh, 12px); }
+  .menu-rows li { border-top: 1px solid rgba(27, 35, 70, 0.12); }
+  .menu-rows a {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 20px;
+    padding: clamp(8px, 1.45vh, 14px) 0;
     font-size: 18px;
     font-weight: 500;
     letter-spacing: -0.02em;
+    line-height: 1.35;
+    transition: color 0.35s;
   }
-  .menu-ventures a:hover,
-  .menu-contact a:hover { color: var(--deep-green); }
-  .menu-ventures i { width: 8px; height: 8px; border-radius: 50%; }
-  /* each company logo at one common height */
-  .mv-logo { width: 56px; height: 26px; display: inline-flex; align-items: center; justify-content: center; flex: none; }
-  .mv-logo img { max-width: 56px; max-height: 24px; width: auto; height: auto; mix-blend-mode: multiply; }
-  .menu-contact { display: grid; gap: 6px; align-content: start; }
-  .menu-addr { font-size: 14px; color: var(--slate); margin-top: 8px; }
+  .menu-rows span { transition: transform 0.5s var(--ease); }
+  .menu-rows small { font-size: 14px; font-weight: 400; letter-spacing: -0.005em; color: var(--slate); white-space: nowrap; }
+  .menu-rows--pair { display: grid; grid-template-columns: 1fr 1fr; column-gap: 24px; }
+
+  .menu-foot {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 40px;
+    margin-top: clamp(20px, 5vh, 56px);
+    padding: 20px 0 24px;
+    border-top: 1px solid rgba(27, 35, 70, 0.12);
+    font-size: 16px;
+    font-weight: 500;
+    letter-spacing: -0.015em;
+  }
+  .menu-foot a { padding: 4px 0; transition: color 0.3s; }
+  .menu-foot a:last-child { margin-left: auto; }
+  .menu a:focus-visible { outline: 2px solid var(--deep-green); outline-offset: 3px; border-radius: 3px; }
+
+  /* pointing at one link quietens the others */
+  @media (hover: hover) {
+    .menu-main ul:hover a:not(:hover) { color: rgba(27, 35, 70, 0.28); }
+    .menu-rows a:hover { color: var(--c, var(--deep-green)); }
+    .menu-rows a:hover span { transform: translateX(6px); }
+    .menu-foot a:hover { color: var(--deep-green); }
+  }
 
   @media (max-width: 899px) {
     .pill { height: 42px; padding: 0 16px; font-size: 15px; }
     .key { width: 44px; height: 42px; }
-    .menu-inner { grid-template-columns: 1fr; align-items: start; gap: 36px; }
-    .menu-main a { font-size: clamp(2.2rem, 10vw, 3.2rem); padding: 4px 0 6px; }
-    .menu-side { grid-template-columns: 1fr; gap: 28px; }
+    /* the menu scrolls on a phone: its links pass behind a solid bar, not through the logo */
+    .site-header.menu-open .bar { background: var(--ivory); }
+    .menu-inner { grid-template-columns: 1fr; grid-template-rows: none; row-gap: 36px; padding-top: calc(var(--header-h) + 24px); }
+    .menu-main, .menu-side { align-self: start; }
+    .menu-main ul { gap: 2px; }
+    .menu-main a { font-size: clamp(2.1rem, 10vw, 2.9rem); }
+    .menu-side { gap: 32px; }
+    .menu-rows a { font-size: 17px; padding: 12px 0; }
+    .menu-foot { margin-top: 0; flex-direction: column; padding-bottom: 32px; }
+    .menu-foot a { padding: 8px 0; }
+    .menu-foot a:last-child { margin-left: 0; }
   }
   @media (max-width: 380px) {
     .pill { display: none; }
   }
   @media (prefers-reduced-motion: reduce) {
-    .menu, .menu-main a, .menu-col { transition: none; }
+    .menu, .menu-main a, .menu-col, .menu-foot { transition: none; }
   }
 </style>
