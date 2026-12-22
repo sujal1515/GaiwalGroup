@@ -7,7 +7,8 @@
 // - it starts from the exact official shape, which is also what reduced motion shows;
 // - the eye blinks at irregular moments, now and then twice;
 // - the trunk leans toward a nearby pointer; on hover the elephant rouses at once and a sheen crosses.
-// Every mark on a page keeps the same clock, so the loader's logo hands over to the header's mid-wave.
+// Every mark on a page keeps the same clock. While the loader is up they wait; the loader raises the
+// elephant and then sets the clock (gw:elephant), so its symbol hands over to the header's mid-wave.
 // Motion runs in one shared loop (script below), only while a mark is on screen.
 // The eye and tusk are holes in the official artwork, so they are drawn as a mask; that keeps the
 // mark correct on any background. Every instance gets its own ids.
@@ -60,12 +61,11 @@ const id = 'gm' + Math.random().toString(36).slice(2, 8);
 </svg>
 
 <script>
-  import { makeElephant, gesture, NECK, ROUND, CUE } from '../scripts/elephant';
+  import { makeElephant, gesture, NECK, ROUND, CUE, CALM } from '../scripts/elephant';
   import { logoPaths } from '../data/logo';
   const pose = makeElephant(logoPaths.body);
   // One loop for every live mark on the page. Angles are in degrees, in the logo's own coordinates.
-  // The performance is keyed in scripts/elephant.ts. All marks share this clock, so the loader's logo
-  // hands over to the header's mid-gesture. A hover or a call jumps to the cue, blended over BLEND s.
+  // The performance is keyed in scripts/elephant.ts. All marks share this clock. A hover or a call jumps to the cue, blended over BLEND s.
   const BLEND = 0.9;
   let clock = 0.2, from = 0, mix = 1, wasCalled = false;
   const ease = (x: number) => { const t = Math.min(1, Math.max(0, x)); return t * t * t * (t * (t * 6 - 15) + 10); };
@@ -79,6 +79,7 @@ const id = 'gm' + Math.random().toString(36).slice(2, 8);
     tusk: SVGGElement;
     eye: SVGGElement;
     on: boolean;
+    inLoader: boolean;
     hot: boolean;
     reach: number;
     lean: number; // smoothed pointer lean
@@ -111,6 +112,7 @@ const id = 'gm' + Math.random().toString(36).slice(2, 8);
       tusk: el.querySelector('.gm-tusk')!,
       eye: el.querySelector('.gm-eye')!,
       on: false,
+      inLoader: !!el.closest('.preloader'),
       hot: false,
       reach: Number(el.dataset.reach || 300),
       lean: 0,
@@ -126,8 +128,12 @@ const id = 'gm' + Math.random().toString(36).slice(2, 8);
     host.addEventListener('pointerleave', () => { m.hot = false; el.classList.remove('is-hot'); kick(); });
   }
 
+  const root = document.documentElement.classList;
+  let held = root.contains('intro') && !root.contains('intro-done');
+
   function frame(now: number) {
     raf = 0;
+    if (held) return;
     const realDt = (now - (last || now)) / 1000;
     const dt = Math.min(0.05, realDt);
     last = now;
@@ -138,10 +144,11 @@ const id = 'gm' + Math.random().toString(36).slice(2, 8);
     if (mix < 1) { from += step; mix = Math.min(1, mix + step / BLEND); }
     const call = marks.some((m) => m.on && (m.hot || Number(m.el.dataset.lift || 0) > 0));
     const r = clock % ROUND;
-    if (call && !wasCalled && mix >= 1 && (r < CUE || r > 5.2)) { from = clock; clock = CUE; mix = 0; }
+    if (call && !wasCalled && mix >= 1 && (r < CUE || r > CALM)) { from = clock; clock = CUE; mix = 0; }
     wasCalled = call;
+    const covered = root.contains('intro') && !root.contains('intro-done'); // only the loader's own mark can be seen
     for (const m of marks) {
-      if (!m.on || m.el.dataset.gm !== 'live') continue;
+      if (!m.on || m.el.dataset.gm !== 'live' || (covered && !m.inLoader)) continue;
       any = true;
       // pointer lean (only near the mark)
       let leanT = 0;
@@ -194,6 +201,17 @@ const id = 'gm' + Math.random().toString(36).slice(2, 8);
     (window as any).__gmScan = () => document.querySelectorAll<SVGSVGElement>('svg[data-gm]').forEach(setup);
     addEventListener('pointermove', (e) => { px = e.clientX; py = e.clientY; }, { passive: true });
     document.addEventListener('visibilitychange', kick);
+    // the loader's elephant is up: every mark takes over at that very moment of the performance
+    addEventListener('gw:elephant', (e) => {
+      held = false;
+      clock = (e as CustomEvent<number>).detail;
+      mix = 1;
+      for (const m of marks) { m.e = 1; m.rock = gesture(1, clock).head; }
+      cancelAnimationFrame(raf);
+      last = 0;
+      frame(performance.now()); // drawn now, before it is shown
+    });
+    addEventListener('gw:intro-done', () => { if (held) { held = false; clock = 0.2; } kick(); });
   }
 </script>
 

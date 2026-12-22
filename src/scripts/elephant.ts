@@ -111,7 +111,7 @@ export function makeElephant(body: string) {
    * head: degrees, negative lifts the face. bend(s): degrees at s (0 head, 1 tip), positive opens the
    * trunk up and outwards. stretch: 0.1 is 10% longer. dx, dy: the head carried forward / down.
    */
-  return function pose(headDeg: number, bend: (s: number) => number, stretch = 0, dx = 0, dy = 0): string {
+  const pose = function pose(headDeg: number, bend: (s: number) => number, stretch = 0, dx = 0, dy = 0): string {
     cx[0] = st[0][0]; cy[0] = st[0][1]; an[0] = 0;
     for (let k = 1; k <= M; k++) {
       an[k] = bend(k / M) * D;
@@ -140,27 +140,44 @@ export function makeElephant(body: string) {
     });
     return d + 'Z';
   };
+
+  /** cut a posed body in two at the neck: the elephant (head and trunk) and the bowl of the G */
+  const h0 = pieces.findIndex((p) => p.i > mouth), h1 = h0 + head.length;
+  const parts = (d: string) => {
+    const [start, ...seg] = d.replace('Z', '').split('C');
+    const end = (i: number) => (i < 0 ? start.slice(1) : seg[i].split(' ').slice(-2).join(' '));
+    return {
+      // the neck reaches down into the bowl, so no seam shows where the two meet
+      elephant: `M${end(h0 - 1)}C${seg.slice(h0, h1).join('C')}L158 398L197 384Z`,
+      bowl: `M${end(h1 - 1)}C${seg.slice(h1).join('C')}${h0 ? 'C' + seg.slice(0, h0).join('C') : ''}Z`,
+    };
+  };
+  return Object.assign(pose, { parts });
 }
 
 /**
  * The performance, as an animator would key it. One round:
  * calm, a dip of the head to gather, then the head goes up and the trunk is flung open out of the G;
- * it waves twice from the raised pose, sinks into a low nod, sways, and comes back to calm.
+ * it waves from the raised pose, the head rocking against each wave, sinks into a low nod, sniffs about
+ * twice with the tip, and comes back to calm.
  * [seconds, head (deg, - is up), trunk (deg, + opens), tip (deg), reach (0.1 = 10% longer)]
  */
-export const ROUND = 11;
+export const ROUND = 12;
 export const CUE = 0.9; // where to jump in when something calls the elephant
+export const CALM = 6; // from here to the end of the round it may be called again
 const KEYS = [
-  [0.0, 1.5, 6, 0, 0],
-  [1.4, 7.5, -4, -20, 0],
-  [2.8, -4.5, 108, 142, 0.24],
-  [3.5, -5.5, 112, 80, 0.28],
-  [4.2, -3.5, 114, 172, 0.3],
-  [4.9, -5.5, 112, 80, 0.28],
-  [5.6, -3.5, 112, 168, 0.28],
-  [6.3, -4.5, 100, 104, 0.2],
-  [7.8, 6.5, 24, 4, 0],
-  [9.3, -2.5, 38, 44, 0],
+  [0.0, 2, 8, 6, 0],
+  [1.4, 8.5, -6, -26, 0],
+  [2.7, -6.5, 108, 158, 0.25],
+  [3.4, -2.2, 92, 64, 0.24],
+  [4.1, -6.8, 115, 172, 0.29],
+  [4.8, -2.4, 91, 66, 0.24],
+  [5.6, -6.2, 112, 164, 0.27],
+  [6.4, -2.6, 88, 78, 0.17],
+  [7.9, 7.5, 20, -10, 0],
+  [9.0, -1, 40, 66, 0],
+  [9.9, -3.5, 30, 10, 0],
+  [10.8, 0.5, 34, 48, 0],
 ];
 const at = (k: number) => {
   const n = KEYS.length, w = Math.floor(k / n), key = KEYS[k - w * n];
@@ -180,6 +197,13 @@ function channels(t: number): number[] {
   });
 }
 
+// What never stops underneath, so it is alive between the poses too: ripples that run up the trunk from
+// root to tip, and a slow breath in the head. The periods divide ROUND, so the round joins up unseen.
+const TAU = Math.PI * 2;
+const ripple = (t: number, s: number) =>
+  4.5 * s * Math.sin(TAU * (t / 2.4) - s * 2.4) + 9 * s * s * Math.sin(TAU * (t / 1.5) - s * 3.6) + 5 * s ** 4 * Math.sin(TAU * (t / 0.8) - s * 4);
+const breath = (t: number) => Math.sin(TAU * (t / 3)) + 0.35 * Math.sin(TAU * (t / 1.2) + 1);
+
 /**
  * e: 0 the official pose, 1 performing. t: seconds into the round. lean: pointer pull (deg).
  * from, mix: while jumping to a new place in the round, where it was and how far the jump has got.
@@ -192,18 +216,33 @@ export function gesture(e: number, t: number, lean = 0, from = 0, mix = 1) {
     const b = channels(from - late);
     return a.map((v, i) => b[i] + (v - b[i]) * mix);
   };
-  const [head] = read(0);
-  const late = Array.from({ length: 7 }, (_, i) => read(0.1 + (0.34 * i) / 6));
+  const alive = (fn: (time: number) => number) => (mix >= 1 ? fn(t) : fn(from) + (fn(t) - fn(from)) * mix);
+  const air = alive(breath);
+  const head = read(0)[0] + air * 0.55;
+  const late = Array.from({ length: 7 }, (_, i) => read(0.1 + (0.4 * i) / 6));
   return {
     head: e * head + lean * 0.15,
     dx: e * (0.5 - head * 0.12),
-    dy: e * (0.6 + head * 0.28),
+    dy: e * (0.6 + head * 0.28 + air * 0.35),
     bend: (s: number) => {
       const i = Math.min(5, Math.floor(s * 6)), f = s * 6 - i;
       const ch = (c: number) => late[i][c] + (late[i + 1][c] - late[i][c]) * f;
-      return s ** 0.85 * (e * (ch(1) + (ch(2) - ch(1)) * s * s) + lean);
+      return s ** 0.85 * (e * (ch(1) + (ch(2) - ch(1)) * s * s + alive((time) => ripple(time, s))) + lean);
     },
     // it only lengthens once it has opened, so it never pokes the top of the G on the way
     stretch: e * Math.max(0, late[3][3]) * ss((late[3][1] - 55) / 45),
   };
+}
+
+/**
+ * The entrance, for the loader: the elephant comes up out of the bowl of the G with its trunk folded and,
+ * as it arrives, raises the trunk out through the opening of the G. It is the performance above, joined at
+ * the dip of the head, on an elephant that is still coming up; so it runs straight on into the wave, with
+ * no stop and no join. RISE_CLOCK is where in the round it starts, y how far below its place it is.
+ */
+export const RISE = 2.5;
+export const RISE_CLOCK = 1;
+export function rise(t: number) {
+  const u = Math.min(1, Math.max(0, t / 1.6));
+  return { y: 92 * (1 - u ** 1.3) ** 2.4, ...gesture(1, RISE_CLOCK + t) };
 }
