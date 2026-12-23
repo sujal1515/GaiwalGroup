@@ -11,8 +11,9 @@
 // up, curls back over the head, stretches out and sways (scripts/trumpet.ts). This G is drawn opened up, to
 // give the trunk room; as the symbol flies to the header it eases back into the official one, and the live
 // GaiwalMark takes over.
-// The page's real loading progress draws a fine circle around the seal, and a counter beneath it rolls
-// from 00 to 100 like a meter, a few numbers at a time.
+// The page's real loading progress draws a fine circle around the seal. It leaps ahead on each beat (the
+// blow, the elephant coming up, the trunk going up) and settles like a spring, and a short phrase pops in
+// word by word between two lines. The bounce and the early leaps make the same wait feel shorter.
 // Out: the symbol glides up into the header logo, and the paper lifts away like a curtain with a soft
 // curved edge, while the page's own entrance plays underneath.
 // Interactive (Dec 2026): the dots gather toward the cursor or finger; a tap sends a ripple through
@@ -27,6 +28,9 @@ import film from '../assets/stamp/stamp.mp4?url';
 import still from '../assets/stamp/stamp.webp?url';
 import info from '../assets/stamp/stamp.json';
 
+// one per beat; the rest only if the page is slow to arrive
+const PHRASES = ['Drawing the plans', 'Laying the foundation', 'A legacy built on trust', 'Raising the structure', 'Adding the finishing touches'];
+
 const g0 = letter(1), p0 = trumpet(0), d0 = draw(p0), flat = outlines(trumpet(CURL));
 ---
 <div class="preloader" aria-hidden="true" data-preloader>
@@ -35,6 +39,7 @@ const g0 = letter(1), p0 = trumpet(0), d0 = draw(p0), flat = outlines(trumpet(CU
   <div class="pl-center">
     <div class="pl-mark-wrap"><div class="pl-mark-box" data-pl-tilt>
       <svg class="pl-orbit" viewBox="-140 -140 280 280">
+        <circle r="143" class="pl-ticks" pathLength="40" data-pl-ticks />
         <circle r="131" class="pl-track" />
         <circle r="131" class="pl-arc" pathLength="100" transform="rotate(-90)" data-pl-arc />
       </svg>
@@ -82,13 +87,7 @@ const g0 = letter(1), p0 = trumpet(0), d0 = draw(p0), flat = outlines(trumpet(CU
       </div>
     </div></div>
     <div class="pl-caption">
-      <span class="pl-count" data-pl-count>
-        <span class="pl-col pl-hundreds"><span class="pl-strip"><b>&nbsp;</b><b>1</b></span></span>
-        <span class="pl-col"><span class="pl-strip">{Array.from({ length: 11 }, (_, i) => <b>{i % 10}</b>)}</span></span>
-        <span class="pl-col"><span class="pl-strip">{Array.from({ length: 101 }, (_, i) => <b>{i % 10}</b>)}</span></span>
-        <i class="pl-sign">%</i>
-      </span>
-      <p class="pl-tag">A legacy built on trust</p>
+      {PHRASES.map((p) => <p class="pl-say" data-pl-say><span>{p.split(' ').map((w, i) => <><b style={`--i:${i}`}>{w}</b>{' '}</>)}</span></p>)}
     </div>
   </div>
 </div>
@@ -100,27 +99,35 @@ const g0 = letter(1), p0 = trumpet(0), d0 = draw(p0), flat = outlines(trumpet(CU
     var root = document.querySelector('[data-preloader]');
     var fly = root.querySelector('[data-pl-fly]');
     var arc = root.querySelector('[data-pl-arc]'), bead = root.querySelector('[data-pl-bead]');
-    var count = root.querySelector('[data-pl-count]'), strips = count.querySelectorAll('.pl-strip');
-    // the circle follows every percent; the counter rolls on in unhurried steps
+    var ticks = root.querySelector('[data-pl-ticks]'), says = root.querySelectorAll('[data-pl-say]');
     var draw100 = function (p) { arc.style.strokeDashoffset = 100 - p; bead.style.transform = 'rotate(' + p * 3.6 + 'deg)'; };
-    var roll = function (p) {
-      [p >= 100 ? 1 : 0, Math.floor(p / 10), p].forEach(function (n, i) { strips[i].style.transform = 'translateY(' + -n * 1.36 + 'em)'; });
-      if (p >= 100) root.classList.add('is-full');
+    // a crown of short lines springs out from the circle
+    var burst = function () { ticks.classList.remove('is-on'); void ticks.getBoundingClientRect(); ticks.classList.add('is-on'); };
+    var said = -1, saidAt = 0;
+    var say = function (i) {
+      i = i % says.length;
+      if (i === said) return;
+      if (said >= 0) { says[said].classList.remove('is-on'); says[said].classList.add('is-off'); }
+      says[i].classList.remove('is-off');
+      says[i].style.setProperty('--wait', said < 0 ? '0ms' : '170ms'); // let the last one clear first
+      says[i].classList.add('is-on');
+      said = i; saidAt = performance.now();
     };
-    var rolled = 0, rolledAt = 0;
+    say(0);
     var tilt = root.querySelector('[data-pl-tilt]');
     var center = root.querySelector('.pl-center');
     var zoom = function () { return parseFloat(getComputedStyle(center).scale) || 1; }, Z = 1; // see the media queries below
     var cv = root.querySelector('[data-pl-field]');
     var t0 = performance.now();
-    var MIN = 5000, MAX = 9000; // never hold the page hostage
-    var shown = 0, target = 10, lastP = -1, leaving = false;
+    var MIN = 3000, MAX = 9000; // never hold the page hostage
+    var shown = 0, speed = 0, before = t0, stage = 20, stageAt = t0, target = 40, leaving = false;
+    var beat = function (to) { stage = to; stageAt = performance.now(); };
 
     // real progress: parsed -> fonts -> every resource loaded
     var bump = function (v) { if (v > target) target = v; };
-    if (document.readyState !== 'loading') bump(45);
-    document.addEventListener('DOMContentLoaded', function () { bump(45); });
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { bump(75); });
+    if (document.readyState !== 'loading') bump(60);
+    document.addEventListener('DOMContentLoaded', function () { bump(60); });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { bump(88); });
     var loaded = document.readyState === 'complete';
     addEventListener('load', function () { loaded = true; bump(100); });
 
@@ -199,7 +206,9 @@ const g0 = letter(1), p0 = trumpet(0), d0 = draw(p0), flat = outlines(trumpet(CU
       var now = performance.now();
       waves.push({ x: W / 2, y: H / 2, t: now }, { x: W / 2, y: H / 2, t: now + 130 });
       queue();
-      setTimeout(function () { root.dataset.rise = '1'; root.dispatchEvent(new Event('gw:rise')); }, 360); // once the seal is out of the way
+      beat(46); say(1); burst();
+      setTimeout(function () { root.dataset.rise = '1'; root.dispatchEvent(new Event('gw:rise')); beat(62); }, 230); // as the seal lifts
+      setTimeout(function () { if (!leaving) { beat(82); say(2); burst(); } }, 1500); // the trunk is up
     };
 
     /* ---- the seal: each frame of its film holds colour above and opacity below; WebGL joins them ---- */
@@ -261,6 +270,7 @@ const g0 = letter(1), p0 = trumpet(0), d0 = draw(p0), flat = outlines(trumpet(CU
         }
         requestAnimationFrame(step);
       };
+      v.defaultPlaybackRate = v.playbackRate = 1.3; // brisk: the blow lands in just over a second
       v.muted = true; v.playsInline = true; v.preload = 'auto';
       v.setAttribute('muted', ''); v.setAttribute('playsinline', '');
       v.addEventListener('canplaythrough', function () {
@@ -276,16 +286,18 @@ const g0 = letter(1), p0 = trumpet(0), d0 = draw(p0), flat = outlines(trumpet(CU
     })();
 
     function frame(now) {
-      var el = now - t0;
-      var cap = loaded && d.dataset.film !== 'loading' ? 100 : Math.min(94, target + el / 140);
-      var goal = Math.min(cap, Math.max(target, Math.min(90, el / 45)));
-      if (el < MIN) goal = Math.min(goal, (el / MIN) * 100);
-      shown += (goal - shown) * 0.07;
-      if (goal - shown < 0.3) shown = goal;
-      var p = Math.round(shown);
-      if (p !== lastP) { draw100(p); lastP = p; }
-      if (p !== rolled && (now - rolledAt > 560 || p >= 100)) { roll(p); rolled = p; rolledAt = now; }
-      if ((p >= 100 && root.dataset.up) || el >= MAX) return leave();
+      var el = now - t0, dt = Math.min(0.05, Math.max(0, (now - before) / 1000));
+      before = now;
+      var here = loaded && d.dataset.film !== 'loading';
+      if ((here && el >= MIN && root.dataset.up) || el >= MAX) return leave();
+      // each beat sets a mark, and the line drifts on slowly from there; never past what has really arrived
+      var goal = Math.min(stage + 12 * (1 - Math.exp((stageAt - now) / 900)), here ? 96 : target);
+      for (var i = 0; i < 4; i++) { // a spring: it leaps, runs a little over and settles
+        speed += ((goal - shown) * 150 - speed * 13) * (dt / 4);
+        shown += speed * (dt / 4);
+      }
+      draw100(Math.min(99, Math.max(0, shown)));
+      if (said >= 2 && now - saidAt > 2300) say(said + 1);
       requestAnimationFrame(frame);
     }
     requestAnimationFrame(frame);
@@ -294,8 +306,9 @@ const g0 = letter(1), p0 = trumpet(0), d0 = draw(p0), flat = outlines(trumpet(CU
       if (leaving) return;
       leaving = true;
       if (!location.hash) scrollTo(0, 0);
+      root.classList.add('is-full');
       draw100(100);
-      roll(100);
+      burst();
       tilt.style.transform = '';
       root.classList.add('is-hit', 'is-done');
       if (!root.dataset.up) root.classList.add('is-risen'); // let in without the elephant: show the finished symbol
@@ -308,7 +321,7 @@ const g0 = letter(1), p0 = trumpet(0), d0 = draw(p0), flat = outlines(trumpet(CU
           var k = zoom();
           fly.style.setProperty('--tx', (b.left + b.width / 2 - (a.left + a.width / 2)) / k + 'px');
           fly.style.setProperty('--ty', (b.top + b.height / 2 - (a.top + a.height / 2)) / k + 'px');
-          fly.style.setProperty('--ts', String(b.height / a.height));
+          fly.style.setProperty('--ts', String(b.height / (fly.offsetHeight * k))); // not a.height: it is dipping
         }
         root.classList.add('is-leaving', 'is-open'); // the page's own entrance animations start now
         d.classList.add('intro-open');
@@ -320,8 +333,8 @@ const g0 = letter(1), p0 = trumpet(0), d0 = draw(p0), flat = outlines(trumpet(CU
           removeEventListener('touchmove', hold);
           removeEventListener('keydown', keys);
           dispatchEvent(new Event('gw:intro-done'));
-        }, 1150);
-      }, 320);
+        }, 1080);
+      }, 210);
     }
   })();
 </script>
@@ -336,16 +349,18 @@ const g0 = letter(1), p0 = trumpet(0), d0 = draw(p0), flat = outlines(trumpet(CU
     const head = q('head'), trunk = q('trunk'), face = q('face'), eye = q('eye'), lift = q('rise'), clip = q('clip');
     const top = q('top'), bowl = q('bowl'), whole = q('g'), tusks = root.querySelectorAll('[data-pl-tusk]');
     const mark = root.querySelector<SVGSVGElement>('.pl-mark')!;
-    const BACK = 1.15, CLOCK = 2.8; // how long the way back takes, and where in its round the live mark picks up
-    let t = 0, last = 0, left = -1;
+    const PACE = 1.38, BACK = 1.15, CLOCK = 2.8; // how long the way back takes, and where in its round the live mark picks up
+    let t = 0, last = 0, left = -1, pace = PACE; // brisk here, easing to the live mark's own time
+    let lastY = 120, give = 0;
     const frame = (now: number) => {
       const leaving = root.classList.contains('is-done');
       if (leaving && !root.dataset.up) return; // the page was let in without it
       // a dropped frame slows it for a moment instead of skipping part of the move
-      t += Math.min(0.05, last ? (now - last) / 1000 : 0);
+      t += Math.min(0.05, last ? (now - last) / 1000 : 0) * pace;
       last = now;
       if (leaving && left < 0) left = t;
       const u = left < 0 ? 0 : Math.min(1, (t - left) / BACK), k = u * u * u * (u * (u * 6 - 15) + 10);
+      pace = PACE + (1 - PACE) * k;
       let p = trumpet(t);
       if (k) {
         p = settle(p, CLOCK + t - left, k);
@@ -363,7 +378,11 @@ const g0 = letter(1), p0 = trumpet(0), d0 = draw(p0), flat = outlines(trumpet(CU
       // it blinks as it comes up, and again as the trunk goes over
       const shut = Math.max(0, 1 - Math.abs(t - 0.95) / 0.1, 1 - Math.abs(t - 2.1) / 0.09, 1 - Math.abs(t - 3.3) / 0.09);
       eye.setAttribute('transform', `translate(191.5 322) scale(1 ${(1 - 0.92 * shut).toFixed(3)}) translate(-191.5 -322)`);
-      lift.setAttribute('transform', `translate(0 ${p.y.toFixed(2)})`);
+      // it stretches on the way up and squashes as it settles, about the foot of the neck
+      const q0 = Math.max(-0.07, Math.min(0.07, (lastY - p.y) * 0.012 * (left < 0 ? 1 : 0)));
+      give += (q0 - give) * 0.3;
+      lastY = p.y;
+      lift.setAttribute('transform', `translate(168 ${(400 + p.y).toFixed(2)}) scale(${(1 - give * 0.7).toFixed(4)} ${(1 + give).toFixed(4)}) translate(-168 -400)`);
       if (p.y < 0.05) clip.removeAttribute('clip-path');
       if (t >= READY) root.dataset.up = '1';
       if (u < 1) return void requestAnimationFrame(frame);
@@ -415,13 +434,13 @@ const g0 = letter(1), p0 = trumpet(0), d0 = draw(p0), flat = outlines(trumpet(CU
     inset: 0;
     width: 100%;
     height: 100%;
-    animation: pl-in 1.2s ease 0.2s backwards;
+    animation: pl-in 0.6s ease backwards;
     transition: opacity 0.5s ease;
   }
   .is-done .pl-field { opacity: 0; }
   /* out: the paper lifts away like a curtain, its lower edge curving as it rises */
   .is-leaving .pl-sheet {
-    animation: pl-lift 1.1s cubic-bezier(0.76, 0, 0.24, 1) forwards;
+    animation: pl-lift 1.04s cubic-bezier(0.76, 0, 0.24, 1) forwards;
   }
   @keyframes pl-lift {
     from { clip-path: inset(0 0 0% 0 round 0 0 0 0 / 0 0 0 0); }
@@ -476,11 +495,13 @@ const g0 = letter(1), p0 = trumpet(0), d0 = draw(p0), flat = outlines(trumpet(CU
     70% { opacity: 1; }
     100% { opacity: 0; transform: translate(70px, -46vh) scale(1.8) rotate(10deg); }
   }
-  /* the page gives a little under the blow */
-  .is-hit .pl-mark-wrap { animation: pl-thud 0.5s cubic-bezier(0.2, 0.7, 0.3, 1); }
+  /* the page gives under the blow and springs back */
+  .is-hit .pl-mark-wrap { animation: pl-thud 0.72s ease-in-out; }
   @keyframes pl-thud {
-    18% { transform: translateY(3px) scale(0.985); }
-    55% { transform: translateY(-1px) scale(1.003); }
+    14% { transform: translateY(5px) scale(0.945); }
+    36% { transform: translateY(-3px) scale(1.03); }
+    58% { transform: translateY(1px) scale(0.988); }
+    78% { transform: scale(1.005); }
   }
 
   /* ---- the imprint ---- */
@@ -532,8 +553,10 @@ const g0 = letter(1), p0 = trumpet(0), d0 = draw(p0), flat = outlines(trumpet(CU
     position: relative;
     width: 100%;
     height: 100%;
-    transition: transform 1s cubic-bezier(0.65, 0, 0.2, 1);
+    transition: transform 0.98s cubic-bezier(0.6, 0, 0.2, 1.08);
   }
+  /* a dip before it jumps */
+  .is-done:not(.is-leaving) .pl-fly { transform: scale(0.92); transition: transform 0.2s cubic-bezier(0.3, 0, 0.3, 1); }
   .is-leaving .pl-fly { transform: translate(var(--tx, 0), var(--ty, 0)) scale(var(--ts, 1)); }
   .pl-fly :global(.pl-mark), .pl-print, .pl-dry { position: absolute; inset: 0; width: 100%; height: 100%; }
   .pl-print { fill: currentColor; overflow: visible; }
@@ -544,7 +567,7 @@ const g0 = letter(1), p0 = trumpet(0), d0 = draw(p0), flat = outlines(trumpet(CU
   .pl-dry {
     background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='132' height='155'%3E%3Cfilter id='n' x='0' y='0' width='1' height='1'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.42' numOctaves='3' seed='11'/%3E%3CfeColorMatrix values='0 0 0 0 .975 0 0 0 0 .975 0 0 0 0 .955 8 0 0 0 -4.1'/%3E%3C/filter%3E%3Crect width='132' height='155' filter='url(%23n)'/%3E%3C/svg%3E") center / 100% 100%;
   }
-  .is-hit .pl-dry { animation: pl-soak 1.5s ease-out 0.25s both; }
+  .is-hit .pl-dry { animation: pl-soak 1.1s ease-out 0.2s both; }
   @keyframes pl-soak { from { opacity: 0.85; } to { opacity: 0; } }
 
   /* the finished symbol takes over once the elephant is in place */
@@ -552,6 +575,7 @@ const g0 = letter(1), p0 = trumpet(0), d0 = draw(p0), flat = outlines(trumpet(CU
   .is-risen .pl-fly :global(.pl-mark) { opacity: 1; }
   .is-risen .pl-print > :not(.pl-emboss) { display: none; }
   .is-done :is(.pl-emboss, .pl-ring, .pl-orbit, .pl-bead) { opacity: 0; }
+  .is-done .pl-orbit { transition: opacity 0.3s ease 0.16s; } /* it is seen to close first */
 
   /* ---- progress: a fine circle drawn around the seal ---- */
   .pl-orbit, .pl-bead {
@@ -562,10 +586,28 @@ const g0 = letter(1), p0 = trumpet(0), d0 = draw(p0), flat = outlines(trumpet(CU
     height: 280px;
     max-width: none;
     margin: -140px 0 0 -140px;
-    transition: opacity 0.5s ease;
-    animation: pl-in 0.8s ease 0.3s backwards;
+    transition: opacity 0.4s ease;
+    animation: pl-pop 0.75s ease-in-out backwards;
   }
+  /* sprung: it arrives a little large, then settles */
+  @keyframes pl-pop {
+    0% { scale: 0.6; opacity: 0; animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1); }
+    42% { scale: 1.06; opacity: 1; }
+    66% { scale: 0.982; }
+    85% { scale: 1.006; }
+    100% { scale: 1; }
+  }
+  .pl-orbit { overflow: visible; }
   .pl-orbit circle { fill: none; }
+  .pl-ticks { stroke: #3e6b1f; stroke-width: 7; stroke-dasharray: 0.055 0.945; opacity: 0; }
+  .pl-ticks.is-on { animation: pl-crown 0.8s ease-out both; }
+  @keyframes pl-crown {
+    0% { transform: scale(0.9); opacity: 0; }
+    30% { transform: scale(1.05); opacity: 0.75; }
+    52% { transform: scale(0.995); opacity: 0.6; }
+    70% { transform: scale(1.012); opacity: 0.35; }
+    100% { transform: scale(1.01); opacity: 0; }
+  }
   .pl-track { stroke: rgba(17, 32, 89, 0.09); stroke-width: 1; }
   .pl-arc {
     stroke: #3e6b1f;
@@ -573,10 +615,8 @@ const g0 = letter(1), p0 = trumpet(0), d0 = draw(p0), flat = outlines(trumpet(CU
     stroke-linecap: round;
     stroke-dasharray: 100 200;
     stroke-dashoffset: 100;
-    transition: stroke-dashoffset 0.3s linear;
   }
   /* a small bead runs at the head of the line */
-  .pl-bead { transition: transform 0.3s linear, opacity 0.5s ease; }
   .pl-bead i {
     position: absolute;
     left: 50%;
@@ -588,67 +628,62 @@ const g0 = letter(1), p0 = trumpet(0), d0 = draw(p0), flat = outlines(trumpet(CU
     background: #3e6b1f;
     box-shadow: 0 0 0 4px #fbfbf8;
   }
-  .is-full .pl-bead { opacity: 0; } /* the circle closes */
+  .is-full .pl-arc { transition: stroke-dashoffset 0.22s ease-out; } /* the circle closes */
+  .is-full .pl-bead { transition: transform 0.22s ease-out, opacity 0.2s ease 0.1s; opacity: 0; }
 
-  /* ---- the counter and the tagline ---- */
+  /* ---- the phrases: words spring up one after another, between two lines that stretch out ---- */
   .pl-caption {
     position: absolute;
     left: 50%;
-    top: calc(50% + 150px);
+    top: calc(50% + 172px);
     translate: -50% 0;
     display: grid;
     justify-items: center;
   }
-  /* each figure is a strip that rolls past a window with soft edges */
-  .pl-count {
-    position: relative;
+  .pl-say {
+    grid-area: 1 / 1;
     display: flex;
-    font-family: var(--sans);
-    font-size: 38px;
-    font-weight: 300;
-    line-height: 1;
-    letter-spacing: -0.02em;
-    font-variant-numeric: tabular-nums;
-    animation: pl-in 0.8s ease 0.5s backwards;
-  }
-  .pl-col {
-    display: block;
-    width: 0.62em;
-    height: 1.36em;
-    overflow: hidden;
-    -webkit-mask-image: linear-gradient(transparent, #000 20%, #000 80%, transparent);
-    mask-image: linear-gradient(transparent, #000 20%, #000 80%, transparent);
-  }
-  .pl-hundreds { width: 0; transition: width 0.55s cubic-bezier(0.2, 0.8, 0.2, 1); }
-  .is-full .pl-hundreds { width: 0.5em; }
-  .pl-strip { display: block; transition: transform 0.46s cubic-bezier(0.5, 0, 0.15, 1); }
-  .pl-strip b { display: block; height: 1.36em; line-height: 1.36; font-weight: inherit; text-align: center; }
-  /* hung outside, so the figures themselves are what is centred */
-  .pl-sign {
-    position: absolute;
-    left: 100%;
-    top: 0.62em;
-    margin-left: 5px;
-    font-size: 13px;
-    font-style: normal;
-    font-weight: 500;
-    letter-spacing: 0;
-    color: #3e6b1f;
-  }
-  .pl-tag {
-    margin-top: 10px;
+    align-items: center;
+    gap: 14px;
     white-space: nowrap;
     font-family: var(--sans);
-    font-size: 11px;
-    font-weight: 500;
-    letter-spacing: 0.28em;
-    text-transform: uppercase;
-    color: rgba(17, 32, 89, 0.6);
-    animation: pl-tag 1.2s cubic-bezier(0.2, 0.8, 0.2, 1) 1.5s backwards;
+    font-size: 16px;
+    font-weight: 540;
+    line-height: 1.4;
+    letter-spacing: -0.005em;
+    visibility: hidden;
   }
+  .pl-say:is(.is-on, .is-off) { visibility: visible; }
+  .pl-say::before, .pl-say::after {
+    content: '';
+    width: 30px;
+    height: 1.5px;
+    border-radius: 1px;
+    background: #3e6b1f;
+    transform: scaleX(0);
+  }
+  .pl-say::before { transform-origin: 100% 50%; }
+  .pl-say::after { transform-origin: 0 50%; }
+  .pl-say b { display: inline-block; font-weight: inherit; opacity: 0; }
+  .pl-say.is-on::before, .pl-say.is-on::after { animation: pl-stretch 0.8s ease-in-out calc(var(--wait, 0ms) + 60ms) both; }
+  .pl-say.is-on b { animation: pl-word 0.62s ease-in-out calc(var(--wait, 0ms) + var(--i) * 55ms) both; }
+  .pl-say.is-off b { animation: pl-away 0.2s ease-in calc(var(--i) * 18ms) both; }
+  .pl-say.is-off::before, .pl-say.is-off::after { animation: pl-shrink 0.2s ease-in both; }
+  @keyframes pl-word {
+    0% { opacity: 0; transform: translateY(18px) scale(0.7); animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1); }
+    45% { opacity: 1; transform: translateY(-5px) scale(1.05); }
+    70% { transform: translateY(1.5px) scale(0.99); }
+    100% { opacity: 1; transform: none; }
+  }
+  @keyframes pl-away { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(-12px) scale(0.92); } }
+  @keyframes pl-stretch {
+    0% { transform: scaleX(0); animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1); }
+    45% { transform: scaleX(1.35); }
+    70% { transform: scaleX(0.9); }
+    100% { transform: scaleX(1); }
+  }
+  @keyframes pl-shrink { from { transform: scaleX(1); } to { transform: scaleX(0); } }
   @keyframes pl-in { from { opacity: 0; } }
-  @keyframes pl-tag { from { opacity: 0; transform: translateY(8px); filter: blur(3px); } }
-  .is-done .pl-count,
-  .is-done .pl-tag { opacity: 0; transform: translateY(-6px); transition: opacity 0.5s ease, transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1); }
-  .is-done .pl-count { transition-delay: 0.1s; }
+  .pl-caption { transition: opacity 0.3s ease, transform 0.3s cubic-bezier(0.5, 0, 0.8, 0.4); }
+  .is-done .pl-caption { opacity: 0; transform: translateY(8px); }
 </style>

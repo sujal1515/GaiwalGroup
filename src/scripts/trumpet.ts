@@ -120,7 +120,7 @@ const KEYS = [
   [3.2, -22, -68, -90, -90, -78, 95], // and straightens to its full length
   [3.65, -21, -62, -84, -76, -56, 95], // swaying from here on
 ];
-export const READY = 3.45; // the raise is done; the page may open
+export const READY = 3.2; // the raise is done; the page may open
 const SWAY = 1.7;
 function channels(t: number): number[] {
   const n = KEYS.length - 1;
@@ -143,7 +143,7 @@ export function trumpet(t: number): Pose {
   const breath = Math.sin(T * (t / 2.6));
   const head = c[0] + breath * 0.5 - w * 1.6 * sw(-0.1);
   const p: Pose = {
-    y: 120 * (1 - Math.min(1, t / 0.9) ** 1.2) ** 2.4,
+    y: t > 2.4 ? 0 : 120 * Math.exp(-4.1 * t) * Math.cos(4.4 * t), // springs up, a little over, and settles
     head, dx: -head * 0.12, dy: head * 0.1 + breath * 0.4,
     line: [], tusk: 1,
   };
