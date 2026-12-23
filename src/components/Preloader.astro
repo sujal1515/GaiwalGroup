@@ -119,7 +119,7 @@ const g0 = letter(1), p0 = trumpet(0), d0 = draw(p0), flat = outlines(trumpet(CU
     var zoom = function () { return parseFloat(getComputedStyle(center).scale) || 1; }, Z = 1; // see the media queries below
     var cv = root.querySelector('[data-pl-field]');
     var t0 = performance.now();
-    var MIN = 3000, MAX = 9000; // never hold the page hostage
+    var MIN = 2600, MAX = 9000; // never hold the page hostage
     var shown = 0, speed = 0, before = t0, stage = 20, stageAt = t0, target = 40, leaving = false;
     var beat = function (to) { stage = to; stageAt = performance.now(); };
 
@@ -207,8 +207,8 @@ const g0 = letter(1), p0 = trumpet(0), d0 = draw(p0), flat = outlines(trumpet(CU
       waves.push({ x: W / 2, y: H / 2, t: now }, { x: W / 2, y: H / 2, t: now + 130 });
       queue();
       beat(46); say(1); burst();
-      setTimeout(function () { root.dataset.rise = '1'; root.dispatchEvent(new Event('gw:rise')); beat(62); }, 230); // as the seal lifts
-      setTimeout(function () { if (!leaving) { beat(82); say(2); burst(); } }, 1500); // the trunk is up
+      setTimeout(function () { root.dataset.rise = '1'; root.dispatchEvent(new Event('gw:rise')); beat(62); }, 180); // as the seal lifts
+      setTimeout(function () { if (!leaving) { beat(82); say(2); burst(); } }, 1280); // the trunk is up
     };
 
     /* ---- the seal: each frame of its film holds colour above and opacity below; WebGL joins them ---- */
@@ -270,7 +270,7 @@ const g0 = letter(1), p0 = trumpet(0), d0 = draw(p0), flat = outlines(trumpet(CU
         }
         requestAnimationFrame(step);
       };
-      v.defaultPlaybackRate = v.playbackRate = 1.3; // brisk: the blow lands in just over a second
+      v.defaultPlaybackRate = v.playbackRate = 1.5; // brisk: the blow lands in about a second
       v.muted = true; v.playsInline = true; v.preload = 'auto';
       v.setAttribute('muted', ''); v.setAttribute('playsinline', '');
       v.addEventListener('canplaythrough', function () {
@@ -349,7 +349,7 @@ const g0 = letter(1), p0 = trumpet(0), d0 = draw(p0), flat = outlines(trumpet(CU
     const head = q('head'), trunk = q('trunk'), face = q('face'), eye = q('eye'), lift = q('rise'), clip = q('clip');
     const top = q('top'), bowl = q('bowl'), whole = q('g'), tusks = root.querySelectorAll('[data-pl-tusk]');
     const mark = root.querySelector<SVGSVGElement>('.pl-mark')!;
-    const PACE = 1.38, BACK = 1.15, CLOCK = 2.8; // how long the way back takes, and where in its round the live mark picks up
+    const PACE = 1.6, BACK = 1.15, CLOCK = 2.8; // how long the way back takes, and where in its round the live mark picks up
     let t = 0, last = 0, left = -1, pace = PACE; // brisk here, easing to the live mark's own time
     let lastY = 120, give = 0;
     const frame = (now: number) => {
