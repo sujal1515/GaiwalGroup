@@ -437,29 +437,114 @@ export async function buildBay(scene: THREE.Scene, shared: SharedUniforms, o: { 
   }
   await yieldMain();
 
-  // street lights along the inner edge of each carriageway
+  // street lights along the outer edge of each carriageway, reaching in over the lanes, as on the real
+  // sea link; every pole carries a strip of light in the colours of the flag (client, Dec 2026)
   const lampHeadMat = new THREE.MeshStandardMaterial({ color: '#d9d6cf', roughness: 0.4, emissive: new THREE.Color('#ffd49a'), emissiveIntensity: 0 });
+  const FLAG = ['#ff7a14', '#fff4e2', '#0fbf3c'].map((c) => ({ c: new THREE.Color(c), m: new THREE.MeshBasicMaterial({ color: c }) }));
   const lampPos: THREE.Vector3[] = [];
+  const lamp = (f: Frame, side: number, edge: number, foot: number, poles: THREE.BufferGeometry[], heads: THREE.BufferGeometry[], strips: THREE.BufferGeometry[][] | null) => {
+    const base = f.p.clone().addScaledVector(f.n, side * edge).setY(f.y + foot);
+    const over = f.n.clone().multiplyScalar(-side); // inwards, over the road
+    const topP = base.clone().setY(base.y + 11);
+    poles.push(member(base, topP, f.t, [0.32, 0.32], [0.2, 0.2]));
+    const armEnd = topP.clone().addScaledVector(over, 2.6).setY(topP.y + 0.35);
+    poles.push(member(topP, armEnd, f.t, [0.14, 0.14], [0.12, 0.12]));
+    const h = boxAt(1.1, 0.22, 0.45, 0, 0, 0, Math.atan2(over.x, over.z) + Math.PI / 2);
+    h.translate(armEnd.x, armEnd.y - 0.12, armEnd.z);
+    heads.push(h.toNonIndexed());
+    // saffron at the top, white, green at the foot
+    strips?.forEach((set, k) => set.push(boxAt(0.8, 2.5, 0.8, base.x, base.y + 8.6 - k * 2.5, base.z, Math.atan2(f.t.x, f.t.z)).toNonIndexed()));
+    lampPos.push(armEnd.clone().setY(f.y));
+  };
   {
-    const poles: THREE.BufferGeometry[] = [], heads: THREE.BufferGeometry[] = [];
+    const poles: THREE.BufferGeometry[] = [], heads: THREE.BufferGeometry[] = [], strips: THREE.BufferGeometry[][] = [[], [], []];
     const f = newFrame();
     for (let s = 40; s < L - 40; s += 38) {
       frameAt(s, f);
-      for (const side of [1, -1]) {
-        const base = f.p.clone().addScaledVector(f.n, side * (f.c - 8.25)).setY(f.y + 0.95);
-        const out = f.n.clone().multiplyScalar(side);
-        const topP = base.clone().setY(base.y + 11);
-        poles.push(member(base, topP, f.t, [0.32, 0.32], [0.2, 0.2]));
-        const armEnd = topP.clone().addScaledVector(out, 2.6).setY(topP.y + 0.35);
-        poles.push(member(topP, armEnd, f.t, [0.14, 0.14], [0.12, 0.12]));
-        const h = boxAt(1.1, 0.22, 0.45, 0, 0, 0, Math.atan2(out.x, out.z) + Math.PI / 2);
-        h.translate(armEnd.x, armEnd.y - 0.12, armEnd.z);
-        heads.push(h);
-        lampPos.push(armEnd.clone().setY(f.y));
-      }
+      for (const side of [1, -1]) lamp(f, side, f.c + CW - 0.3, 1.05, poles, heads, strips);
     }
     scene.add(noReflect(new THREE.Mesh(mergeGeometries(poles.map((p) => (p.index ? p.toNonIndexed() : p)))!, metal)));
-    scene.add(noReflect(new THREE.Mesh(mergeGeometries(heads.map((p) => p.toNonIndexed()))!, lampHeadMat)));
+    scene.add(noReflect(new THREE.Mesh(mergeGeometries(heads)!, lampHeadMat)));
+    strips.forEach((set, k) => scene.add(new THREE.Mesh(mergeGeometries(set)!, FLAG[k].m))); // these do show in the water
+  }
+  await yieldMain();
+
+  /* ===================== the coastal road, on from Worli towards south Bombay ===================== */
+  // It leaves the sea link just before the landing, crosses the water on a pair of tied arches, then runs
+  // along a reclaimed strip of garden off the shore, twin carriageways side by side.
+  {
+    const road = new THREE.CatmullRomCurve3(([[722, -2085], [752, -2175], [815, -2262], [930, -2322], [1120, -2352], [1420, -2372], [1850, -2402], [2400, -2442], [3000, -2492], [3700, -2560]] as V2[]).map(([x, z]) => new THREE.Vector3(x, 0, z)), false, 'centripetal');
+    const RL = road.getLength(), start = deckY(nearestS(722, -2085));
+    const rf: Frame[] = [];
+    const roadAt = (s: number): Frame => {
+      const u = Math.min(1, s / RL), p = road.getPointAt(u), t = road.getTangentAt(u).setY(0).normalize();
+      return { p, t, n: new THREE.Vector3(-t.z, 0, t.x), y: 6.5 + (start - 6.5) * (1 - smooth(0, 160, s)) + 5 * bump(s - 360, 230) - 1.6 * smooth(620, 800, s), c: 9.4, s };
+    };
+    for (let s = 0; s <= RL; s += 6) rf.push(roadAt(s));
+    for (const side of [1, -1] as const) {
+      const g = sweep(rf, [[-8.1, 0.02], [8.1, 0.02]], side, 1);
+      const uvA = g.attributes.uv as THREE.BufferAttribute;
+      for (let i = 0; i < uvA.count; i++) uvA.setXY(i, uvA.getX(i) / 16.2, uvA.getY(i) / 24);
+      scene.add(new THREE.Mesh(g, asphaltMat), new THREE.Mesh(sweep(rf, concreteProfile, side, 4), bridgeConcrete));
+    }
+    const parts: THREE.BufferGeometry[] = [], poles: THREE.BufferGeometry[] = [], heads: THREE.BufferGeometry[] = [];
+    const up = new THREE.Vector3(0, 1, 0);
+    // piers up to the strip, clear of the arches' span
+    for (let s = 30; s < 660; s += 40) {
+      if (s > 292 && s < 428) continue;
+      const f = roadAt(s);
+      for (const side of [1, -1]) {
+        const c = new THREE.CylinderGeometry(1.7, 1.9, f.y - 1, 14).toNonIndexed();
+        c.translate(f.p.x + f.n.x * f.c * side, (f.y - 3) / 2, f.p.z + f.n.z * f.c * side);
+        parts.push(c);
+      }
+    }
+    // the tied arches: a pair of ribs leaning on each other's braces, with hangers down to the deck
+    const S0 = 286, S1 = 434, RISE = 31;
+    const rib = (side: number, k: number) => {
+      const f = roadAt(S0 + (S1 - S0) * k);
+      return f.p.clone().addScaledVector(f.n, side * (18.6 - 5 * Math.sin(Math.PI * k))).setY(f.y + 0.6 + RISE * 4 * k * (1 - k));
+    };
+    for (const side of [1, -1]) for (let i = 0; i < 24; i++) {
+      const a = rib(side, i / 24), b = rib(side, (i + 1) / 24);
+      parts.push(member(a, b, up, [2, 2], [2, 2]));
+      if (i > 0) { const f = roadAt(S0 + ((S1 - S0) * i) / 24); poles.push(member(a, f.p.clone().addScaledVector(f.n, side * 18.6).setY(f.y + 0.6), f.t, [0.22, 0.22], [0.22, 0.22])); }
+    }
+    for (let i = 5; i <= 19; i += 2) parts.push(member(rib(1, i / 24), rib(-1, i / 24), up, [0.9, 0.9], [0.9, 0.9]));
+    for (let s = 40; s < RL - 60; s += 42) { const f = roadAt(s); if (s > S0 - 10 && s < S1 + 10) continue; for (const side of [1, -1]) lamp(f, side, f.c + CW - 0.3, 1.05, poles, heads, null); }
+    const flat = (g: THREE.BufferGeometry[]) => mergeGeometries(g.map((p) => (p.index ? p.toNonIndexed() : p)))!;
+    scene.add(new THREE.Mesh(flat(parts), pylonMat), noReflect(new THREE.Mesh(flat(poles), metal)), noReflect(new THREE.Mesh(flat(heads), lampHeadMat)));
+
+    // the reclaimed strip: a sea wall towards the bay, lawns and trees behind the road
+    const strip: number[] = [], wall: number[] = [], col: number[] = [];
+    const lawn = new THREE.Color('#5d6a45'), path = new THREE.Color('#b9ac94');
+    for (let s = 640; s < RL - 6; s += 12) {
+      const f = roadAt(s), g = roadAt(s + 12);
+      const at = (h: Frame, off: number, y: number) => [h.p.x + h.n.x * off, y, h.p.z + h.n.z * off];
+      for (const [o0, o1, c] of [[-120, -30, lawn], [-30, 30, path], [30, 44, lawn], [44, 52, path]] as [number, number, THREE.Color][]) {
+        const q = [at(f, o0, 3.4), at(f, o1, 3.4), at(g, o1, 3.4), at(f, o0, 3.4), at(g, o1, 3.4), at(g, o0, 3.4)];
+        q.forEach((v) => { strip.push(...(v as [number, number, number])); col.push(c.r, c.g, c.b); });
+      }
+      const w = [at(f, 52, 4.4), at(f, 60, -1), at(g, 60, -1), at(f, 52, 4.4), at(g, 60, -1), at(g, 52, 4.4)];
+      w.forEach((v) => wall.push(...(v as [number, number, number])));
+    }
+    const mk = (pos: number[], mat: THREE.Material, c?: number[]) => {
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      if (c) g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3));
+      g.computeVertexNormals();
+      scene.add(new THREE.Mesh(g, mat));
+    };
+    mk(strip, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, side: THREE.DoubleSide }), col);
+    mk(wall, new THREE.MeshStandardMaterial({ color: '#57524a', roughness: 1, side: THREE.DoubleSide }));
+    const q2 = rng(2412); // its own dice, so the rest of the city stays where it was
+    const trees = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshStandardMaterial({ color: '#46543a', roughness: 1 }), 900);
+    const m4 = new THREE.Matrix4(), qt = new THREE.Quaternion(), sc = new THREE.Vector3();
+    for (let i = 0; i < 900; i++) {
+      const f = roadAt(660 + q2() * (RL - 700)), off = q2() < 0.25 ? 32 + q2() * 10 : -34 - q2() * 80, z = 3 + q2() * 3.4;
+      trees.setMatrixAt(i, m4.compose(f.p.clone().addScaledVector(f.n, off).setY(3.4 + z * 0.7), qt, sc.set(z, z * 0.85, z)));
+    }
+    scene.add(noReflect(trees));
   }
   // pools of light on the deck at night (no halos)
   const glow = TX.glowSprite();
@@ -914,13 +999,28 @@ export async function buildBay(scene: THREE.Scene, shared: SharedUniforms, o: { 
     rm.position.y = 1.2;
     scene.add(rm);
   }
+  // south Bombay in the distance, where the coastal road is heading
+  {
+    const q2 = rng(400020);
+    const far = [new FacadeBatch(), new FacadeBatch(), new FacadeBatch(), new FacadeBatch()], tops = new FacadeBatch();
+    for (let i = 0; i < 230; i++) {
+      const x = 1750 + q2() * 1900, z = -2700 - q2() * 900 - Math.max(0, x - 2600) * 0.08;
+      const peak = Math.exp(-(((x - 2750) / 520) ** 2)), h = 24 + q2() * 60 + peak * q2() * 170, w = 20 + q2() * 18, d = 18 + q2() * 14;
+      const poly = rect(x, z, w, d), k = q2() < 0.35 ? FACADE.CURTAIN : q2() < 0.6 ? FACADE.RESI : FACADE.OFFICE;
+      far[k].prism(poly, 0, h, 9000 + i);
+      tops.cap(poly, h, 9000 + i);
+    }
+    far.forEach((b, k) => { if (b.pos.length) scene.add(new THREE.Mesh(b.geometry(), facadeMaterial(k, shared, { litBias: 0.1 }).mat)); });
+    scene.add(new THREE.Mesh(tops.geometry(), new THREE.MeshStandardMaterial({ color: '#a8a296', roughness: 0.95 })));
+  }
   await yieldMain();
 
   /* ===================== per frame ===================== */
-  const state = { night: 0 };
+  const state = { night: 0, lamps: 0 }; // lamps: how bright the lights burn, set by the hero film
   const update = (_dt: number, time: number) => {
     const n = state.night;
-    lampHeadMat.emissiveIntensity = 3.2 * smooth(0.25, 0.75, n);
+    lampHeadMat.emissiveIntensity = Math.max(3.2 * smooth(0.25, 0.75, n), state.lamps * 1.6);
+    FLAG.forEach(({ c, m }) => m.color.copy(c).multiplyScalar(Math.max(0.55, state.lamps, 3 * n)));
     poolMat.opacity = 0.16 * smooth(0.35, 0.9, n);
     pylonMat.emissiveIntensity = 0.32 * smooth(0.4, 0.95, n); // the towers are floodlit after dark
     foamMat.uniforms.uTime.value = time;

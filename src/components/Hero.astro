@@ -1,7 +1,8 @@
 ---
-// Home hero (client feedback, Dec 2026): moving scenery instead of buildings. The shot opens in the
-// low morning sun over the water, turns past the sea link and glides across the bay to the Worli
-// skyline, then melts back into the sunrise and plays again. Scrolling does not affect it.
+// Home hero (client feedback, Dec 2026): moving scenery instead of buildings. The sun rises behind the
+// towers of the sea link, the camera swings round past the bridge and the coastal road, glides across the
+// bay to the Worli skyline, then melts back into the sunrise and plays again. Scrolling does not affect
+// it, and nothing names the shots (the client preferred it without).
 // It is a real video, rendered at 60 fps from our own 3D bay (src/scripts/bay), so it plays the same on
 // every device. src/assets/hero holds a wide and a tall cut, and the opening frame of each as a still,
 // shown until the video plays (and instead of it with reduced motion or Save-Data).
@@ -11,7 +12,6 @@ import { site } from '../data/site';
 
 const words = site.headline.split(' ');
 const last = words.pop();
-const SHOTS = ['Sunrise over the bay', 'The sea link', 'Across the water', 'The Worli skyline'];
 ---
 <section class="hero" data-hero aria-label="Gaiwal Group">
   <div class="hero-poster" aria-hidden="true"></div>
@@ -31,9 +31,6 @@ const SHOTS = ['Sunrise over the bay', 'The sea link', 'Across the water', 'The 
   </div>
 
   <div class="hero-foot container hero-fade" style="--i:5" aria-hidden="true">
-    <ol class="hero-shots" role="list">
-      {SHOTS.map((s, k) => <li data-shot={k}><i></i><span>{s}</span></li>)}
-    </ol>
     <span class="hero-scroll">Scroll</span>
   </div>
 </section>
@@ -41,7 +38,6 @@ const SHOTS = ['Sunrise over the bay', 'The sea link', 'Across the water', 'The 
 <script>
   import wide from '../assets/hero/wide.mp4?url';
   import tall from '../assets/hero/tall.mp4?url';
-  import film from '../assets/hero/film.json';
 
   const root = document.querySelector<HTMLElement>('[data-hero]');
   // only the visitor's own settings turn the film off. Not the browser's guess at the connection speed
@@ -49,37 +45,15 @@ const SHOTS = ['Sunrise over the bay', 'The sea link', 'Across the water', 'The 
   const lean = matchMedia('(prefers-reduced-motion: reduce)').matches || (navigator as any).connection?.saveData;
   if (root && !lean) {
     const video = root.querySelector<HTMLVideoElement>('.hero-film')!;
-    const shots = [...root.querySelectorAll<HTMLElement>('[data-shot]')];
     const html = document.documentElement;
     const portrait = matchMedia('(max-aspect-ratio: 1/1)');
-    const marks = [0, ...film.cuts, film.length];
     let inView = true, revealed = !html.classList.contains('intro') || html.classList.contains('intro-open');
 
     const play = () => {
       if (inView && revealed && video.src) video.play().catch(() => {}); // refused (e.g. low-power mode): the still stays
       else video.pause();
     };
-    // the four labels follow the film: the current place is lit and its line fills. The video's own clock
-    // ticks about four times a second and CSS glides between the ticks, so nothing runs on every frame
-    let lastK = -1;
-    const follow = () => {
-      const t = video.currentTime;
-      let k = marks.length - 2;
-      while (k > 0 && t < marks[k]) k--;
-      if (k !== lastK) {
-        lastK = k;
-        shots.forEach((el, j) => {
-          el.classList.toggle('is-on', j === k);
-          el.classList.toggle('is-past', j < k);
-        });
-      }
-      shots[k].style.setProperty('--shot-p', Math.min(1, (t - marks[k]) / (marks[k + 1] - marks[k])).toFixed(3));
-    };
-    video.addEventListener('playing', () => {
-      root.classList.add('is-live');
-      follow();
-    });
-    video.addEventListener('timeupdate', follow);
+    video.addEventListener('playing', () => root.classList.add('is-live'));
 
     const load = () => {
       video.muted = true; // some browsers read only the property when deciding on autoplay
@@ -171,7 +145,6 @@ const SHOTS = ['Sunrise over the bay', 'The sea link', 'Across the water', 'The 
     -webkit-backdrop-filter: blur(6px);
   }
 
-  /* which shot is playing: four labels, the live one with a filling line */
   .hero-foot {
     position: absolute;
     z-index: 2;
@@ -180,23 +153,8 @@ const SHOTS = ['Sunrise over the bay', 'The sea link', 'Across the water', 'The 
     bottom: clamp(26px, 4vh, 40px);
     display: flex;
     align-items: end;
-    justify-content: space-between;
-    gap: 24px;
+    justify-content: flex-end;
   }
-  .hero-shots {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 150px));
-    gap: 14px;
-    opacity: 0;
-    transition: opacity 1s var(--ease);
-  }
-  .hero.is-live .hero-shots { opacity: 1; }
-  .hero-shots li { display: grid; gap: 10px; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: rgba(250, 250, 247, 0.55); transition: color 0.6s var(--ease); }
-  .hero-shots li.is-on { color: var(--ivory); }
-  .hero-shots i { display: block; height: 1px; background: rgba(250, 250, 247, 0.28); overflow: hidden; }
-  .hero-shots i::after { content: ''; display: block; height: 100%; background: var(--green); transform: scaleX(0); transform-origin: left; }
-  .hero-shots li.is-on i::after { transform: scaleX(var(--shot-p, 0)); transition: transform 0.3s linear; }
-  .hero-shots li.is-past i::after { transform: none; }
   .hero-scroll {
     font-size: 12px;
     letter-spacing: 0.14em;
@@ -232,8 +190,6 @@ const SHOTS = ['Sunrise over the bay', 'The sea link', 'Across the water', 'The 
     .hero-title { font-size: clamp(2.6rem, 12vw, 3.6rem); }
     .hero-lead { font-size: 15.5px; }
     .hero .btn-row { margin-top: 20px; }
-    .hero-shots { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; flex: 1; }
-    .hero-shots span { display: none; }
     .hero-scroll { display: none; }
     .hero-shade {
       background:

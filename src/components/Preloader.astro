@@ -1,19 +1,15 @@
 ---
-// Loader: the official symbol is stamped into the page. It plays on every refresh and on arrival from
-// outside the site, on every device; clicking between pages skips it (see the inline script in Base).
-// Never with reduced motion.
+// Loader: the official symbol on ivory. It plays on every refresh and on arrival from outside the site, on
+// every device; clicking between pages skips it (see the inline script in Base). Never with reduced motion.
 //
-// In: a walnut and brass desk seal, the G raised on its top, swings into view and presses the G into the
-// paper (the grid of dots jumps, the ink is patchy at first and soaks in). The seal is a short film with
-// its own opacity, rendered from a 3D model (scripts/render-stamp.mjs); if it cannot play in time, a still
-// of the same seal seen from above comes down instead. It leaves a dry impression where the elephant belongs; the
-// elephant then rises out of the bowl of the G and raises its trunk as a real one does: it swings forward and
-// up, curls back over the head, stretches out and sways (scripts/trumpet.ts). This G is drawn opened up, to
-// give the trunk room; as the symbol flies to the header it eases back into the official one, and the live
-// GaiwalMark takes over.
-// The page's real loading progress draws a fine circle around the seal. It leaps ahead on each beat (the
-// blow, the elephant coming up, the trunk going up) and settles like a spring, and a short phrase pops in
-// word by word between two lines. The bounce and the early leaps make the same wait feel shorter.
+// In: the G springs up, the elephant rises out of its bowl and raises its trunk as a real one does: it swings
+// forward and up, curls back over the head, stretches out and sways (scripts/trumpet.ts). This G is drawn
+// opened up, to give the trunk room; as the symbol flies to the header it eases back into the official one,
+// and the live GaiwalMark takes over. (The 3D seal that used to stamp the G is in archive/loader-stamp; the
+// client asked for the G to simply appear.)
+// The page's real loading progress draws a fine circle around it. It leaps ahead on each beat (the G, the
+// elephant coming up, the trunk going up) and settles like a spring, and a short phrase pops in word by word
+// between two lines. The bounce and the early leaps make the same wait feel shorter.
 // Out: the symbol glides up into the header logo, and the paper lifts away like a curtain with a soft
 // curved edge, while the page's own entrance plays underneath.
 // Interactive (Dec 2026): the dots gather toward the cursor or finger; a tap sends a ripple through
@@ -22,16 +18,14 @@
 // Its state lives on the loader element, not on <html>: switching classes on <html> restyles the whole
 // page and cost ~300 ms of blocking time on phones.
 import GaiwalMark from './GaiwalMark.astro';
+import LogoInk from './LogoInk.astro';
 import { logoPaths as P, LOGO_VIEWBOX } from '../data/logo';
-import { letter, trumpet, draw, outlines, CURL } from '../scripts/trumpet';
-import film from '../assets/stamp/stamp.mp4?url';
-import still from '../assets/stamp/stamp.webp?url';
-import info from '../assets/stamp/stamp.json';
+import { letter, trumpet, draw } from '../scripts/trumpet';
 
 // one per beat; the rest only if the page is slow to arrive
 const PHRASES = ['Drawing the plans', 'Laying the foundation', 'A legacy built on trust', 'Raising the structure', 'Adding the finishing touches'];
 
-const g0 = letter(1), p0 = trumpet(0), d0 = draw(p0), flat = outlines(trumpet(CURL));
+const g0 = letter(1), p0 = trumpet(0), d0 = draw(p0);
 ---
 <div class="preloader" aria-hidden="true" data-preloader>
   <div class="pl-sheet"></div>
@@ -44,24 +38,14 @@ const g0 = letter(1), p0 = trumpet(0), d0 = draw(p0), flat = outlines(trumpet(CU
         <circle r="131" class="pl-arc" pathLength="100" transform="rotate(-90)" data-pl-arc />
       </svg>
       <span class="pl-bead" data-pl-bead><i></i></span>
-      <span class="pl-ring"></span>
       <span class="pl-ripple"></span>
       <div class="pl-fly" data-pl-fly>
         <svg class="pl-print" viewBox={LOGO_VIEWBOX}>
           <defs>
+            <LogoInk id="pl-ink" />
             <!-- the rising elephant shows only inside the G -->
             <clipPath id="pl-in"><path d="M60 100H440V414H388C312 478 198 482 142.5 389.7L127.5 372.6 122 357 120.6 328 120.4 312 60 300Z" /></clipPath>
           </defs>
-          <g class="pl-emboss">
-            <g fill="#fff" transform="translate(1.8 2.4)"><path d={flat.arc} /><path d={flat.bowl} /></g>
-            <g fill="#c9cbd0" transform="translate(-1 -1.3)"><path d={flat.arc} /><path d={flat.bowl} /></g>
-            <!-- the elephant's place, pressed in dry; it fades as the elephant fills it -->
-            <g class="pl-blind">
-              <g fill="#fff" transform="translate(1.8 2.4)"><path d={flat.head} /><path d={flat.trunk} /></g>
-              <g fill="#c9cbd0" transform="translate(-1 -1.3)"><path d={flat.head} /><path d={flat.trunk} /></g>
-              <g fill="#ecece5"><path d={flat.head} /><path d={flat.trunk} /></g>
-            </g>
-          </g>
           <g transform={g0.fit} data-pl-g>
             <path d={g0.arc} data-pl-top />
             <g clip-path="url(#pl-in)" data-pl-clip>
@@ -79,11 +63,7 @@ const g0 = letter(1), p0 = trumpet(0), d0 = draw(p0), flat = outlines(trumpet(CU
             <path d={g0.bowl} data-pl-bowl />
           </g>
         </svg>
-        <span class="pl-dry"></span>
         <GaiwalMark size={0} reach={1400} label="" live={false} class="pl-mark" />
-      </div>
-      <div class="pl-press">
-        <canvas class="pl-seal" width="1080" height="1080" style={`--stage:${info.stage}px`} data-pl-seal data-film={film} data-still={still} data-hit={info.hit} data-length={info.length}></canvas>
       </div>
     </div></div>
     <div class="pl-caption">
@@ -119,7 +99,7 @@ const g0 = letter(1), p0 = trumpet(0), d0 = draw(p0), flat = outlines(trumpet(CU
     var zoom = function () { return parseFloat(getComputedStyle(center).scale) || 1; }, Z = 1; // see the media queries below
     var cv = root.querySelector('[data-pl-field]');
     var t0 = performance.now();
-    var MIN = 2600, MAX = 9000; // never hold the page hostage
+    var MIN = 2300, MAX = 9000; // never hold the page hostage
     var shown = 0, speed = 0, before = t0, stage = 20, stageAt = t0, target = 40, leaving = false;
     var beat = function (to) { stage = to; stageAt = performance.now(); };
 
@@ -199,91 +179,16 @@ const g0 = letter(1), p0 = trumpet(0), d0 = draw(p0), flat = outlines(trumpet(CU
       onMove(e);
     });
 
-    // the seal lands: the G is in the paper, the grid jumps, and the elephant is called
-    var hit = function () {
-      if (root.classList.contains('is-hit')) return;
+    // the G springs up, the grid answers, and the elephant is called
+    var begin = function () {
       root.classList.add('is-hit');
-      var now = performance.now();
-      waves.push({ x: W / 2, y: H / 2, t: now }, { x: W / 2, y: H / 2, t: now + 130 });
+      waves.push({ x: W / 2, y: H / 2, t: performance.now() + 120 });
       queue();
-      beat(46); say(1); burst();
-      setTimeout(function () { root.dataset.rise = '1'; root.dispatchEvent(new Event('gw:rise')); beat(62); }, 180); // as the seal lifts
-      setTimeout(function () { if (!leaving) { beat(82); say(2); burst(); } }, 1280); // the trunk is up
+      beat(46); burst();
+      setTimeout(function () { root.dataset.rise = '1'; root.dispatchEvent(new Event('gw:rise')); beat(62); say(1); }, 420);
+      setTimeout(function () { if (!leaving) { beat(82); say(2); burst(); } }, 1520); // the trunk is up
     };
-
-    /* ---- the seal: each frame of its film holds colour above and opacity below; WebGL joins them ---- */
-    (function () {
-      var c = root.querySelector('[data-pl-seal]'), HIT = +c.dataset.hit, LEN = +c.dataset.length;
-      var v = document.createElement('video'), gl = c.getContext('webgl', { premultipliedAlpha: true, antialias: false });
-      var going = false, over = false, last = -1;
-      // no film in time (slow line, power saving, no WebGL): the still comes down in its place
-      var plain = function () {
-        if (going || over) return;
-        over = true;
-        v.removeAttribute('src');
-        var im = new Image();
-        im.className = 'pl-still';
-        im.addEventListener('animationend', hit, { once: true });
-        im.onload = im.onerror = function () { setTimeout(hit, 1000); };
-        im.src = c.dataset.still;
-        c.replaceWith(im);
-      };
-      if (!gl) return plain();
-      var sh = function (type, src) { var o = gl.createShader(type); gl.shaderSource(o, src); gl.compileShader(o); gl.attachShader(pr, o); };
-      var pr = gl.createProgram();
-      sh(gl.VERTEX_SHADER, 'attribute vec2 p;varying vec2 u;void main(){u=p*.5+.5;gl_Position=vec4(p,0.,1.);}');
-      sh(gl.FRAGMENT_SHADER, 'precision mediump float;varying vec2 u;uniform sampler2D t;void main(){float y=(1.-u.y)*.5;float a=texture2D(t,vec2(u.x,max(y,.001)+.5)).r;a=clamp((a-.012)/.98,0.,1.);gl_FragColor=vec4(min(texture2D(t,vec2(u.x,min(y,.499))).rgb,vec3(a)),a);}');
-      gl.linkProgram(pr); gl.useProgram(pr);
-      gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-      gl.enableVertexAttribArray(0); gl.bindAttribLocation(pr, 0, 'p'); gl.linkProgram(pr); gl.useProgram(pr);
-      gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-      gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
-      [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T].forEach(function (k) { gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE); });
-      [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER].forEach(function (k) { gl.texParameteri(gl.TEXTURE_2D, k, gl.LINEAR); });
-      // on a tall screen the film ends below the top edge: it comes in from, and leaves to, the real edge
-      var rise = Math.max(0, H / 2 / Z - 440);
-      var soft = function (a, b, t) { var u = Math.min(1, Math.max(0, (t - a) / (b - a))); return u * u * (3 - 2 * u); };
-      var step = function () {
-        if (over) return;
-        var t = v.currentTime;
-        if (t !== last && v.readyState > 1) {
-          last = t;
-          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, v);
-          gl.drawArrays(gl.TRIANGLES, 0, 3);
-          if (rise) c.style.translate = '0 ' + (-rise * (1 - soft(0.7, 1.2, t) + soft(1.72, 2.05, t))).toFixed(1) + 'px';
-        }
-        if (t >= HIT) hit();
-        if (v.ended || t >= LEN - 0.02 || leaving) {
-          over = true;
-          c.style.visibility = 'hidden';
-          // hand the memory back once the page is open: done here it costs a frame as the elephant starts
-          addEventListener('gw:intro-done', function () {
-            setTimeout(function () {
-              var x = gl.getExtension('WEBGL_lose_context');
-              if (x) x.loseContext();
-              v.removeAttribute('src');
-              v.load();
-            }, 600);
-          }, { once: true });
-          return;
-        }
-        requestAnimationFrame(step);
-      };
-      v.defaultPlaybackRate = v.playbackRate = 1.5; // brisk: the blow lands in about a second
-      v.muted = true; v.playsInline = true; v.preload = 'auto';
-      v.setAttribute('muted', ''); v.setAttribute('playsinline', '');
-      v.addEventListener('canplaythrough', function () {
-        if (going || over) return;
-        var p = v.play();
-        going = true;
-        if (p && p.catch) p.catch(function () { going = false; plain(); });
-        requestAnimationFrame(step);
-      }, { once: true });
-      v.addEventListener('error', plain, { once: true });
-      v.src = c.dataset.film;
-      setTimeout(plain, 1800);
-    })();
+    setTimeout(begin, 200);
 
     function frame(now) {
       var el = now - t0, dt = Math.min(0.05, Math.max(0, (now - before) / 1000));
@@ -448,7 +353,7 @@ const g0 = letter(1), p0 = trumpet(0), d0 = draw(p0), flat = outlines(trumpet(CU
     to { clip-path: inset(0 0 100% 0 round 0 0 50% 50% / 0 0 30vh 30vh); }
   }
 
-  /* the seal sits exactly in the middle of the screen; the caption hangs beneath it */
+  /* the symbol sits exactly in the middle of the screen; the caption hangs beneath it */
   .pl-center {
     position: absolute;
     left: 50%;
@@ -466,72 +371,15 @@ const g0 = letter(1), p0 = trumpet(0), d0 = draw(p0), flat = outlines(trumpet(CU
     transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
   }
 
-  /* ---- the seal ---- */
-  .pl-press { position: absolute; left: 50%; top: 50%; pointer-events: none; }
-  .pl-seal {
-    position: absolute;
-    left: calc(var(--stage) / -2);
-    top: calc(var(--stage) / -2);
-    width: var(--stage);
-    height: var(--stage);
-    max-width: none;
+  .pl-print { opacity: 0; }
+  .is-hit .pl-print { opacity: 1; animation: pl-spring 0.72s ease-in-out backwards; }
+  @keyframes pl-spring {
+    0% { opacity: 0; transform: translateY(14px) scale(0.72); animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1); }
+    42% { opacity: 1; transform: translateY(-3px) scale(1.045); }
+    68% { transform: translateY(1px) scale(0.985); }
+    100% { transform: none; }
   }
-  /* the stand-in, when the film cannot play: the same seal from above */
-  .pl-press :global(.pl-still) {
-    position: absolute;
-    left: -270px;
-    top: -270px;
-    width: 540px;
-    max-width: none;
-    animation: pl-fall 0.7s cubic-bezier(0.5, 0, 0.85, 0.5) both;
-  }
-  @keyframes pl-fall {
-    0% { opacity: 0; transform: translate(-40px, -170px) scale(1.9) rotate(-14deg); }
-    25% { opacity: 1; }
-    100% { opacity: 1; transform: none; }
-  }
-  .is-hit .pl-press :global(.pl-still) { animation: pl-lift-off 0.8s cubic-bezier(0.6, 0, 0.8, 0.55) 0.15s forwards; }
-  @keyframes pl-lift-off {
-    70% { opacity: 1; }
-    100% { opacity: 0; transform: translate(70px, -46vh) scale(1.8) rotate(10deg); }
-  }
-  /* the page gives under the blow and springs back */
-  .is-hit .pl-mark-wrap { animation: pl-thud 0.72s ease-in-out; }
-  @keyframes pl-thud {
-    14% { transform: translateY(5px) scale(0.945); }
-    36% { transform: translateY(-3px) scale(1.03); }
-    58% { transform: translateY(1px) scale(0.988); }
-    78% { transform: scale(1.005); }
-  }
-
-  /* ---- the imprint ---- */
-  .pl-ring, .pl-print, .pl-dry { opacity: 0; }
-  .is-hit :is(.pl-ring, .pl-print) { opacity: 1; }
-  /* the edge of the seal, pressed into the paper without ink */
-  .pl-ring {
-    position: absolute;
-    left: 50%;
-    top: 50%;
-    width: 234px;
-    aspect-ratio: 1;
-    margin: -117px 0 0 -117px;
-    border-radius: 50%;
-    background: radial-gradient(closest-side, rgba(17, 32, 89, 0) 78%, rgba(17, 32, 89, 0.035) 100%);
-    box-shadow:
-      inset 1px 2px 3px rgba(17, 32, 89, 0.26),
-      inset -1px -1px 1px rgba(255, 255, 255, 0.9),
-      1px 1.5px 0 #fff;
-    transition: opacity 0.4s ease;
-  }
-  .pl-ring::after {
-    content: '';
-    position: absolute;
-    inset: 9px;
-    border-radius: 50%;
-    border: 1px solid rgba(17, 32, 89, 0.13);
-    box-shadow: 0.5px 1px 0 #fff, inset 0.5px 1px 0 #fff;
-  }
-  /* one soft ring runs out from the blow */
+  /* one soft ring runs out from behind it */
   .pl-ripple {
     position: absolute;
     left: 50%;
@@ -558,26 +406,17 @@ const g0 = letter(1), p0 = trumpet(0), d0 = draw(p0), flat = outlines(trumpet(CU
   /* a dip before it jumps */
   .is-done:not(.is-leaving) .pl-fly { transform: scale(0.92); transition: transform 0.2s cubic-bezier(0.3, 0, 0.3, 1); }
   .is-leaving .pl-fly { transform: translate(var(--tx, 0), var(--ty, 0)) scale(var(--ts, 1)); }
-  .pl-fly :global(.pl-mark), .pl-print, .pl-dry { position: absolute; inset: 0; width: 100%; height: 100%; }
-  .pl-print { fill: currentColor; overflow: visible; }
-  .pl-emboss { transition: opacity 0.35s ease; }
-  .pl-blind { transition: opacity 0.8s ease 0.25s; }
-  .preloader[data-rise] .pl-blind { opacity: 0; }
-  /* the ink is patchy where the seal just left, then soaks in: flecks of bare paper that fade */
-  .pl-dry {
-    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='132' height='155'%3E%3Cfilter id='n' x='0' y='0' width='1' height='1'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.42' numOctaves='3' seed='11'/%3E%3CfeColorMatrix values='0 0 0 0 .975 0 0 0 0 .975 0 0 0 0 .955 8 0 0 0 -4.1'/%3E%3C/filter%3E%3Crect width='132' height='155' filter='url(%23n)'/%3E%3C/svg%3E") center / 100% 100%;
-  }
-  .is-hit .pl-dry { animation: pl-soak 1.1s ease-out 0.2s both; }
-  @keyframes pl-soak { from { opacity: 0.85; } to { opacity: 0; } }
+  .pl-fly :global(.pl-mark), .pl-print { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .pl-print { fill: url(#pl-ink); overflow: visible; }
 
   /* the finished symbol takes over once the elephant is in place */
   .pl-fly :global(.pl-mark) { opacity: 0; }
   .is-risen .pl-fly :global(.pl-mark) { opacity: 1; }
-  .is-risen .pl-print > :not(.pl-emboss) { display: none; }
-  .is-done :is(.pl-emboss, .pl-ring, .pl-orbit, .pl-bead) { opacity: 0; }
+  .is-risen .pl-print { display: none; }
+  .is-done :is(.pl-orbit, .pl-bead) { opacity: 0; }
   .is-done .pl-orbit { transition: opacity 0.3s ease 0.16s; } /* it is seen to close first */
 
-  /* ---- progress: a fine circle drawn around the seal ---- */
+  /* ---- progress: a fine circle drawn around the symbol ---- */
   .pl-orbit, .pl-bead {
     position: absolute;
     left: 50%;

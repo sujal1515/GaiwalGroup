@@ -3,7 +3,6 @@ import Base from '../layouts/Base.astro';
 import Hero from '../components/Hero.astro';
 import Amenities from '../components/Amenities.astro';
 import Story from '../components/Story.astro';
-import Statement from '../components/Statement.astro';
 import WorldMap from '../components/WorldMap.astro';
 import Gallery from '../components/Gallery.astro';
 import Img from '../components/Img.astro';
@@ -16,22 +15,20 @@ import { stats } from '../data/site';
 // every confirmed project, numbered as on the Projects page
 const featured = projects.map((p, i) => ({ ...p, n: i + 1 }));
 ---
-<Base tone="dark" description="Gaiwal Group is a family-led Mumbai real estate group: construction, redevelopment and strategic partnerships, built on three decades of engineering experience.">
+<Base tone="dark" description="Gaiwal Group is a family-led Mumbai real estate group: construction, redevelopment and strategic partnerships, built on four decades of engineering experience.">
   <Hero />
   <Amenities />
   <Story />
 
-  <!-- Legacy -->
-  <Statement
-    eyebrow="Our legacy"
-    parts={[
-      'A family name on every agreement, <em>and every building.</em>',
-      'Gaiwal Group is a <em><span>Mumbai-based</span></em> real estate firm',
-      'focused on construction, redevelopment <em><span>and strategic</span> partnerships.</em>',
-      'From society redevelopments <em>to new builds,</em>',
-      'we create thoughtful spaces <em>built for your comfort.</em>',
-    ]}
-  />
+  <!-- Legacy: the words take their colour as they scroll up the screen (client, Dec 2026) -->
+  <section class="section legacy">
+    <div class="container">
+      <p class="eyebrow" data-reveal>Our legacy</p>
+      <h2 class="legacy-statement" data-scrub>
+        A family name on every agreement, and every building. Gaiwal Group is a Mumbai-based real estate firm focused on construction, redevelopment and strategic partnerships. From society redevelopments to new builds, we create thoughtful spaces built for your comfort.
+      </h2>
+    </div>
+  </section>
   <section class="section legacy">
     <div class="container">
       <div class="legacy-foot">
@@ -111,8 +108,8 @@ const featured = projects.map((p, i) => ({ ...p, n: i + 1 }));
 
   <Gallery
     rows={[
-      ['towersGroup', 'homeSwing', 'siteAerial', 'homeLiving', 'blueprintHands', 'homeBedroom'],
-      ['homeFamily', 'towerUp', 'siteWorkers', 'homeConsole', 'whiteBuilding', 'homeDining'],
+      ['inCrew', 'inTowersRise', 'homeLiving', 'inSeaLink', 'inFrame', 'inSociety'],
+      ['inCoastal', 'inSiteTop', 'homeSwing', 'inMarine', 'inBrick', 'homeFamily'],
     ]}
   />
 
@@ -126,7 +123,7 @@ const featured = projects.map((p, i) => ({ ...p, n: i + 1 }));
         <p class="eyebrow" data-reveal>Leadership</p>
         <h2 class="h2 mt-s" data-reveal style="--d:1">Led by the <em>Gaiwal family</em></h2>
         <p class="muted mt-m" data-reveal style="--d:2">
-          Two generations of civil engineers: thirty years in Mumbai, twenty of them at MCGM, and engineering experience from the UK, brought home. Hands-on involvement, with a long-term vision.
+          Two generations of civil engineers: forty years in Mumbai, thirty of them at MCGM, and engineering experience from the UK, brought home. Hands-on involvement, with a long-term vision.
         </p>
         <ul role="list" class="leaders mt-l">
           {leadership.map((l, i) => (
@@ -179,6 +176,16 @@ const featured = projects.map((p, i) => ({ ...p, n: i + 1 }));
 </script>
 
 <style>
+  .legacy-statement {
+    margin-top: clamp(20px, 2.4vw, 32px);
+    max-width: 30em;
+    font-size: clamp(1.45rem, 2.55vw, 2.4rem);
+    font-weight: 600;
+    letter-spacing: -0.024em;
+    line-height: 1.3;
+    color: var(--navy);
+    text-wrap: pretty;
+  }
   .legacy { padding-top: clamp(24px, 3vw, 48px); }
   .legacy-foot {
     display: grid;

@@ -795,3 +795,6 @@ html.intro .preloader:not(.is-open) ~ main .hero-rise { animation-play-state: pa
   -webkit-mask: var(--mark) center / contain no-repeat;
   mask: var(--mark) center / contain no-repeat;
 }
+
+/* words that take their colour as they are read ([data-scrub], main.ts) */
+.sw { opacity: calc(0.3 + 0.7 * var(--f, 1)); transition: opacity 0.25s linear; }

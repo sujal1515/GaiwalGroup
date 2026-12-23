@@ -47,7 +47,10 @@ const FACE = [...MOUTH.map((p, i) => ({ p, w: ss(i / 6) })), ...CROWN.map((p) =>
 const TUSK: P2[] = [[219, 339], [229, 346.5], [246, 347], [262, 333], [247, 340.5], [231, 340.5], [221, 335]];
 const ROOT: P2 = [226, 327]; // where the trunk's centre line starts, inside the head
 const N = 34;
-const girth = (s: number) => 9.4 + 18.6 * (1 - s) ** 1.2 + 1.1 * ss((s - 0.86) / 0.14); // the tip flares a little
+const girth = (s: number) => 9 + 19 * (1 - s) ** 1.2;
+
+// the curled tip of the official trunk, measured from the end of its centre line: [along, across]
+const TIP: P2[] = [[1, 4.4], [1.6, 5.9], [2, 7.8], [2.8, 10.7], [6.8, 10.8], [7.5, 7.8], [8.9, 1.6], [6, -3.4]];
 
 export type Pose = {
   y: number; // how far below its place the elephant still is
@@ -84,7 +87,11 @@ export function draw(p: Pose) {
   // a round end, inside the head
   const [a, b] = p.line, back = (girth(0) * 0.67) / (Math.hypot(b[0] - a[0], b[1] - a[1]) || 1);
   const cap = (q: string) => { const [x, y] = q.split(' ').map(Number); return f([x - (b[0] - a[0]) * back, y - (b[1] - a[1]) * back]); };
-  const trunk = `M${left.join('L')}L${right.join('L')}C${cap(right[right.length - 1])} ${cap(left[0])} ${left[0]}Z`;
+  // the tip curls over, as in the mark itself: its outline, carried along by the end of the trunk
+  const [e0, e1] = [p.line[N - 1], p.line[N]], el = Math.hypot(e1[0] - e0[0], e1[1] - e0[1]) || 1;
+  const ux = (e1[0] - e0[0]) / el, uy = (e1[1] - e0[1]) / el;
+  const tip = TIP.map(([u, v]) => f([e1[0] + ux * u - uy * v, e1[1] + uy * u + ux * v]));
+  const trunk = `M${left.join('L')}C${tip[0]} ${tip[1]} ${tip[2]}C${tip[3]} ${tip[4]} ${tip[5]}C${tip[6]} ${tip[7]} ${right[0]}L${right.join('L')}C${cap(right[right.length - 1])} ${cap(left[0])} ${left[0]}Z`;
   const k = TUSK.map((q) => f(turn([mix(TUSK[0][0], q[0], p.tusk), mix(TUSK[0][1], q[1], p.tusk)])));
   return {
     head, trunk,
@@ -93,32 +100,20 @@ export function draw(p: Pose) {
   };
 }
 
-/** the whole mark as plain outlines, for the seal: every point moved by fn */
-export function outlines(p: Pose, open = 1) {
-  const g = letter(open), d = draw(p), turn = turner(p), [tx, ty, k] = nums(g.fit);
-  const fit = ([x, y]: P2): P2 => [x * k + tx, y * k + ty];
-  const map = (path: string, fn: (q: P2) => P2) => path.replace(/(-?[\d.]+)[ ,]+(-?[\d.]+)/g, (_, x, y) => f(fn([+x, +y])));
-  return {
-    arc: map(g.arc, fit), bowl: map(g.bowl, fit), trunk: map(d.trunk, fit), tusk: map(d.tusk, fit),
-    head: map(d.head, fit) + ' ' + map(L.eye, (q) => fit(turn(q))),
-  };
-}
-
 /* ---- the performance ---- */
-export const CURL = 2.5; // the pose on the seal: the trunk curled back over the head
 // [seconds, head (deg, - is up), the trunk's direction at its root, 1/3, 2/3 and tip, its length]
 // Directions are as on screen: 90 hangs down, 0 points forward, -90 straight up, -180 back over the head.
 const KEYS = [
   [0.0, 6, 60, 80, 92, 110, 54],
-  [0.6, 7, 62, 82, 95, 114, 55], // up out of the bowl, trunk hanging
-  [0.95, 9, 70, 92, 112, 136, 54], // it gathers
+  [0.6, 7, 62, 82, 95, 114, 49], // up out of the bowl, trunk hanging
+  [0.95, 9, 70, 92, 112, 136, 47], // it gathers
   [1.3, -5, 4, 42, 78, 108, 62], // the head tips up, the trunk swings forward, tip trailing
   [1.6, -16, -48, -28, 8, 44, 74],
   [1.95, -20, -58, -82, -92, -108, 86], // up
   [2.3, -19, -54, -84, -132, -222, 91], // the tip curls back over the head
-  [2.75, -20, -56, -87, -138, -232, 91],
-  [3.2, -22, -68, -90, -90, -78, 95], // and straightens to its full length
-  [3.65, -21, -62, -84, -76, -56, 95], // swaying from here on
+  [2.75, -20, -56, -87, -138, -232, 88],
+  [3.2, -22, -68, -90, -90, -78, 91], // and straightens to its full length
+  [3.65, -21, -62, -84, -76, -56, 92], // swaying from here on
 ];
 export const READY = 3.2; // the raise is done; the page may open
 const SWAY = 1.7;

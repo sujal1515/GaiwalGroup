@@ -4,8 +4,24 @@ interface Props { rows: string[][]; eyebrow?: string; title?: string }
 const { rows, eyebrow = 'On site', title = 'Work in <em>progress</em>, always' } = Astro.props;
 // what each photo shows, for screen readers
 const ALT: Record<string, string> = {
-  towersGroup: 'Glass towers', siteAerial: 'Engineers on a building site, from above', blueprintHands: 'Working on a floor plan',
-  towerUp: 'Towers seen from the street', siteWorkers: 'Workers fixing steel on site', whiteBuilding: 'White apartment building',
+  inCrew: 'Indian building crew in hard hats and orange vests',
+  inSiteTop: 'Workers on the top floor of a brick and concrete building',
+  inTowersRise: 'Mumbai towers under construction against a blue sky',
+  inFrame: 'Apartment buildings going up, from above',
+  inBrick: 'Red brick tower under construction',
+  inBrickPair: 'Two residential towers under construction',
+  inSkyline: 'Mumbai rooftops and new towers',
+  inParel: 'High-rises going up in central Mumbai',
+  inSociety: 'Housing society in the Mumbai suburbs',
+  inHighRise: 'Residential high-rises in Mumbai',
+  inSeaLink: 'Bandra–Worli Sea Link at dusk',
+  inCoastal: 'Mumbai Coastal Road interchange from above',
+  inMarine: 'Nariman Point from Marine Drive',
+  inOldStreet: 'Older Mumbai buildings above a busy street',
+  inGreen: 'Mumbai towers behind trees',
+  inEngineers: 'Engineers talking on site',
+  inPalms: 'Mumbai apartment buildings above palm trees',
+  inSteel: 'Workers among steel bars at sunset',
   homeSwing: 'Balcony with a wooden swing', homeLiving: 'Living room with marble tables', homeBedroom: 'Bedroom with warm lighting',
   homeFamily: 'Family living room with plants', homeDining: 'Dining table set for a meal', homeConsole: 'Console table under botanical prints',
 };

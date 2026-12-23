@@ -2,18 +2,15 @@
 import Base from '../layouts/Base.astro';
 import PageIntro from '../components/PageIntro.astro';
 import EnquiryForm from '../components/EnquiryForm.astro';
-import Process from '../components/Process.astro';
 import Arrow from '../components/Arrow.astro';
 import { site, whatsappLink } from '../data/site';
-import { getVenture } from '../data/ventures';
 
-// Opportunities and the 9-step process, as confirmed in "Content for Confirmation".
+// Opportunities, as confirmed in "Content for Confirmation". The redevelopment steps are on the GAJ Infra page only.
 const who = [
   { t: 'Society redevelopment', d: 'For housing societies planning to rebuild: a reliable, transparent route from the tender package to the keys of your new homes.' },
   { t: 'Joint development', d: 'For landowners: a partnership with clear, fair sharing agreed up front, and the group’s engineering behind it.' },
   { t: 'Land partnerships', d: 'For land across Mumbai: work with us to unlock the full potential of your property.' },
 ];
-const steps = getVenture('gaj-infra').process;
 ---
 <Base title="Partner With Us" description="Housing societies, landowners and developers: partner with Gaiwal Group on redevelopment, joint development and land partnerships in Mumbai." tone="light">
   <PageIntro
@@ -21,10 +18,6 @@ const steps = getVenture('gaj-infra').process;
     label="Partner with us"
     title="Let’s rebuild <em>together.</em>"
     lead="If you are a landowner or part of a housing society exploring redevelopment, we offer a reliable and transparent approach to development. Let’s work together to unlock the full potential of your property."
-    meta={[
-      { k: 'Call back within', v: '2 working days' },
-      { k: 'Across', v: 'Mumbai' },
-    ]}
     image="handshake"
     imageAlt="Two people shaking hands across a table"
     caption={['Redevelopment · Joint development · Land partnerships', 'Mumbai']}
@@ -47,8 +40,6 @@ const steps = getVenture('gaj-infra').process;
       </ol>
     </div>
   </section>
-
-  <Process steps={steps} eyebrow="Our redevelopment process" title="Nine steps, <em>shared openly.</em>" lead="From the tender package to the keys of your new home, every step is shared with members as it happens." />
 
   <section class="section section--paper" id="form">
     <div class="container form-sec">

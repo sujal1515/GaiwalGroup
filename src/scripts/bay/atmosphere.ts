@@ -27,6 +27,8 @@ type Preset = {
 
 // keyed to story progress (0..1)
 const PRESETS: Preset[] = [
+  // the hero film opens here: first light, the lamps still on
+  { t: -0.06, el: -1.6, az: 92, turbidity: 5, rayleigh: 3, mie: 0.005, sun: '#ff8a4a', sunI: 2.2, hemiSky: '#9a86a0', hemiGround: '#241f28', hemiI: 0.5, fog: '#8a6f78', fogD: 0.00017, exposure: 0.6, env: 0.9, night: 0.32, day: 0.25, bloom: 0.045, clouds: 0.3 },
   { t: 0.0, el: 4, az: 96, turbidity: 2.6, rayleigh: 1.7, mie: 0.0032, sun: '#ffb47e', sunI: 3.1, hemiSky: '#d9c4bd', hemiGround: '#38302f', hemiI: 0.42, fog: '#a2959b', fogD: 0.00022, exposure: 0.42, env: 0.85, night: 0.24, day: 0.55, bloom: 0.045, clouds: 0.24 },
   { t: 0.16, el: 17, az: 108, turbidity: 2.6, rayleigh: 1.35, mie: 0.003, sun: '#ffe3c4', sunI: 3.9, hemiSky: '#c6d6ef', hemiGround: '#4a4239', hemiI: 0.55, fog: '#b9bcb8', fogD: 0.00028, exposure: 0.34, env: 0.95, night: 0.03, day: 0.97, bloom: 0.050, clouds: 0.22 },
   { t: 0.38, el: 52, az: 165, turbidity: 3.2, rayleigh: 1.0, mie: 0.003, sun: '#fff5ea', sunI: 4.0, hemiSky: '#bcd2f5', hemiGround: '#5a5248', hemiI: 0.7, fog: '#b9bdbb', fogD: 0.0003, exposure: 0.3, env: 1.0, night: 0.0, day: 1.0, bloom: 0.037, clouds: 0.3 },
@@ -79,6 +81,23 @@ export function createAtmosphere(scene: THREE.Scene, renderer: THREE.WebGLRender
   su.cloudSpeed.value = 0.00003;
   su.cloudDensity.value = 0.3;
   su.cloudElevation.value = 0.62;
+  // first light over the sea link, graded to the client's photo: a dusty rose haze on the water, peach above
+  // it, then mauve into slate blue. It is blended in the logarithm, or the far brighter sun would wash it out
+  su.uDawn = { value: 0 };
+  su.uGain = { value: 1 };
+  sky.material.fragmentShader = sky.material.fragmentShader
+    .replace('uniform float time;', 'uniform float time;\n\t\tuniform float uDawn;\n\t\tuniform float uGain;')
+    .replace('gl_FragColor = vec4( texColor, 1.0 );', `
+      if (uDawn > 0.001) {
+        float h = max(direction.y, 0.0), near = max(cosTheta, 0.0);
+        vec3 c = mix(vec3(0.36, 0.17, 0.14), vec3(0.66, 0.30, 0.16), smoothstep(0.0, 0.05, h));
+        c = mix(c, vec3(0.52, 0.29, 0.22), smoothstep(0.04, 0.14, h));
+        c = mix(c, vec3(0.19, 0.17, 0.25), smoothstep(0.10, 0.34, h));
+        c = mix(c, vec3(0.05, 0.08, 0.18), smoothstep(0.26, 0.62, h));
+        c += vec3(0.80, 0.46, 0.18) * (pow(near, 60.0) * 0.45 + pow(near, 700.0) * 0.6);
+        texColor = exp(mix(log(max(texColor, 1e-5)), log(c * uGain), uDawn));
+      }
+      gl_FragColor = vec4( texColor, 1.0 );`);
   scene.add(sky);
 
   const dome = new THREE.Mesh(
@@ -135,11 +154,14 @@ export function createAtmosphere(scene: THREE.Scene, renderer: THREE.WebGLRender
   };
 
   /** apply time of day; `focus` keeps the shadow frustum around what the camera looks at */
-  const update = (t: number, focus: THREE.Vector3, time: number) => {
-    const p = lerpPreset(THREE.MathUtils.clamp(t, 0, 1));
+  const update = (t: number, focus: THREE.Vector3, time: number, sunAt?: number) => {
+    const p = lerpPreset(THREE.MathUtils.clamp(t, -0.06, 1));
+    if (sunAt !== undefined) p.el = sunAt; // the film moves the sun itself, so it rises without a pause
     const el = THREE.MathUtils.degToRad(p.el), az = THREE.MathUtils.degToRad(p.az + (opts.azOffset ?? 0));
     sunDir.set(Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el));
-    su.sunPosition.value.copy(sunDir);
+    // the sky model goes black the moment the sun sets, so in the film its light waits just above the sea
+    const skyEl = sunAt === undefined ? el : THREE.MathUtils.degToRad(0.35 + Math.log(1 + Math.exp((p.el - 0.35) * 2)) / 2);
+    su.sunPosition.value.set(Math.sin(az) * Math.cos(skyEl), Math.sin(skyEl), -Math.cos(az) * Math.cos(skyEl));
     su.turbidity.value = p.turbidity;
     su.rayleigh.value = p.rayleigh;
     su.mieCoefficient.value = p.mie;
@@ -178,5 +200,11 @@ export function createAtmosphere(scene: THREE.Scene, renderer: THREE.WebGLRender
     return p;
   };
 
-  return { sky, sun, hemi, update, sunDir, preset: cur };
+  /** the film's first light: how much of it (0..1), and how bright it must be drawn to survive the exposure */
+  const setDawn = (amount: number, gain: number) => {
+    su.showSunDisc.value = 0; // the film has its own sun
+    su.uDawn.value = amount;
+    su.uGain.value = gain;
+  };
+  return { sky, sun, hemi, update, setDawn, sunDir, preset: cur };
 }

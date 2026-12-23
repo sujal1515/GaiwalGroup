@@ -7,7 +7,7 @@ export const leadership: { name: string; role: string; image: string; bio: strin
     name: 'Sandip Gaiwal',
     role: 'Founder & Partner',
     image: 'sandip-gaiwal',
-    bio: '30+ years in civil engineering, including 20 years as an officer at MCGM. A trusted technical advisor on structural integrity, compliance and setting up new projects.',
+    bio: '40+ years in civil engineering, including 30 years as an officer at MCGM. A trusted technical advisor on structural integrity, compliance and setting up new projects.',
   },
   {
     name: 'Jayant Gaiwal',

@@ -1,0 +1,1 @@
+The satellite map (Dec 2026), replaced by the dotted one at the client's request. To bring it back: WorldMap.astro -> src/components, map/ -> src/assets, map.json -> src/data, build-map.mjs -> scripts.

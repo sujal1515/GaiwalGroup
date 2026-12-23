@@ -1,0 +1,13 @@
+---
+// The gradient that colours the logo (data/logo.ts). Put it in an svg's <defs> and fill with url(#id).
+import { logoInk as I } from '../data/logo';
+interface Props { id: string }
+const { id } = Astro.props;
+---
+<linearGradient id={id} gradientUnits="userSpaceOnUse" x1="0" y1={I.y1} x2="0" y2={I.y2}>
+  {I.stops.map(([at, c], i) => <stop class="ink" offset={at} style={`stop-color:var(--ink-${'abc'[i]}, ${c})`} />)}
+</linearGradient>
+
+<style>
+  .ink { transition: stop-color 0.4s var(--ease); }
+</style>

@@ -50,6 +50,37 @@ if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
   });
 }
 
+/* ---------- words that take their colour as they are read ---------- */
+// each word fills smoothly from grey to its colour while its line climbs from low on the screen to the
+// middle; several texts can share one run (data-scrub on each)
+const scrubs = matchMedia('(prefers-reduced-motion: reduce)').matches ? [] :
+  [...document.querySelectorAll<HTMLElement>('[data-scrub]')].map((el) => ({ el, words: wrapWords(el, 'sw', false), at: -1 }));
+if (scrubs.length) {
+  let queued = false;
+  const EDGE = 5; // how many words are part-way through at once
+  const paint = () => {
+    queued = false;
+    const vh = innerHeight;
+    for (const s of scrubs) {
+      const r = s.el.getBoundingClientRect();
+      if (s.at >= 0 && (r.bottom < -vh || r.top > vh * 2)) continue;
+      const start = vh * 0.86, end = vh * 0.42;
+      const p = Math.min(1, Math.max(0, (start - r.top) / (start - end + r.height * 0.8)));
+      const at = p * (s.words.length + EDGE);
+      if (at === s.at) continue;
+      s.words.forEach((w, i) => {
+        const fill = Math.min(1, Math.max(0, (at - i) / EDGE)).toFixed(2);
+        if (w.dataset.f !== fill) { w.dataset.f = fill; w.style.setProperty('--f', fill); }
+      });
+      s.at = at;
+    }
+  };
+  const queue = () => { if (!queued) { queued = true; requestAnimationFrame(paint); } };
+  addEventListener('scroll', queue, { passive: true });
+  addEventListener('resize', queue);
+  paint();
+}
+
 /* ---------- reveal on scroll ---------- */
 const revealIO = new IntersectionObserver(
   (entries) => {

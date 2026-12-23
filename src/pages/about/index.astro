@@ -20,12 +20,12 @@ import { site } from '../../data/site';
   <section class="section ab-story">
     <div class="container">
       <p class="eyebrow" data-reveal>Our story</p>
-      <p class="ab-statement mt-m" data-reveal style="--d:1">
+      <p class="ab-statement mt-m" data-scrub>
         It started with neighbours asking the family for advice: was this agreement fair, could this building be saved, <em>what would the rules allow?</em>
       </p>
       <div class="ab-cols">
-        <p class="muted" data-reveal style="--d:2">The answers turned into a practice, and the practice into a group. Today Gaiwal Group brings together redevelopment, approvals, engineering, audits, brokerage and Vastu, each with the same family name behind it.</p>
-        <p class="muted" data-reveal style="--d:3">Gaiwal Group is a Mumbai-based real estate firm focused on construction, redevelopment and strategic partnerships. From society redevelopments to new builds, we create thoughtful spaces built for your comfort, and stay personally involved from the first drawing to the final handover.</p>
+        <p data-scrub>The answers turned into a practice, and the practice into a group. Today Gaiwal Group brings together redevelopment, approvals, engineering, audits, brokerage and Vastu, each with the same family name behind it.</p>
+        <p data-scrub>Gaiwal Group is a Mumbai-based real estate firm focused on construction, redevelopment and strategic partnerships. From society redevelopments to new builds, we create thoughtful spaces built for your comfort, and stay personally involved from the first drawing to the final handover.</p>
       </div>
     </div>
   </section>
@@ -63,7 +63,7 @@ import { site } from '../../data/site';
     </div>
   </section>
 
-  <!-- the group: a register of the six companies -->
+  <!-- the group: logo, name and a way in, nothing else (client, Dec 2026) -->
   <section class="section">
     <div class="container">
       <div class="ab-head">
@@ -77,17 +77,12 @@ import { site } from '../../data/site';
         <li class="ab-reg-parent" data-reveal>
           <span class="ab-logo"><img src="/img/logo-gaiwal-group.webp" alt="" width="230" height="240" /></span>
           <span class="ab-reg-name">Gaiwal Group</span>
-          <span class="ab-reg-what">The family group behind the six companies</span>
-          <span class="ab-reg-legal">Mumbai, Maharashtra</span>
-          <span></span>
         </li>
         {ventures.map((v, i) => (
           <li data-reveal style={`--d:${i % 3};--c:${v.accent}`}>
             <a href={`/ventures/${v.slug}`}>
               <span class="ab-logo"><img src={v.logo.src} alt="" width={v.logo.w} height={v.logo.h} loading="lazy" /></span>
               <span class="ab-reg-name">{v.name}</span>
-              <span class="ab-reg-what">{v.oneLine}</span>
-              <span class="ab-reg-legal">{v.legal}</span>
               <span class="ab-go" aria-hidden="true"><Arrow /></span>
             </a>
           </li>
@@ -155,7 +150,7 @@ import { site } from '../../data/site';
     font-size: clamp(2rem, 4.4vw, 4rem); max-width: 22ch; text-wrap: balance;
   }
   .ab-statement em { color: var(--maroon); }
-  .ab-cols { margin-top: clamp(40px, 5vw, 72px); margin-left: auto; width: min(100%, 760px); display: grid; grid-template-columns: 1fr 1fr; gap: 32px; padding-top: 24px; border-top: 1px solid var(--line); line-height: 1.7; }
+  .ab-cols { margin-top: clamp(40px, 5vw, 72px); margin-left: auto; width: min(100%, 760px); display: grid; grid-template-columns: 1fr 1fr; gap: 32px; padding-top: 24px; border-top: 1px solid var(--line); line-height: 1.7; color: var(--navy); }
 
   .ab-head { display: grid; grid-template-columns: 3fr 9fr; gap: 32px; align-items: baseline; margin-bottom: clamp(40px, 5vw, 64px); }
   .ab-note { max-width: 52ch; }
@@ -171,17 +166,15 @@ import { site } from '../../data/site';
 
   .ab-reg { border-top: 1px solid var(--line); }
   .ab-reg li > a, .ab-reg-parent {
-    display: grid; grid-template-columns: 96px minmax(0, 3fr) minmax(0, 4fr) minmax(0, 3fr) 44px; gap: 24px; align-items: center;
-    padding: 22px 0; border-bottom: 1px solid var(--line); color: var(--navy);
+    display: grid; grid-template-columns: clamp(120px, 17vw, 230px) minmax(0, 1fr) 48px; gap: clamp(20px, 3vw, 48px); align-items: center;
+    padding: clamp(20px, 2.2vw, 30px) 0; border-bottom: 1px solid var(--line); color: var(--navy);
   }
   .ab-reg-parent { background: linear-gradient(90deg, rgba(62,107,31, 0.05), transparent 70%); }
   /* each company's own logo, at one common height */
-  .ab-logo { width: 96px; height: 48px; display: flex; align-items: center; }
-  .ab-logo img { max-height: 40px; max-width: 96px; width: auto; height: auto; mix-blend-mode: multiply; }
-  .ab-reg-name { font-family: var(--serif); font-size-adjust: var(--display-adjust); font-weight: var(--display-w); letter-spacing: -0.01em; font-size: clamp(1.2rem, 1.7vw, 1.55rem); line-height: 1.1; transition: color 0.3s; }
-  .ab-reg-what { font-size: 15px; color: var(--slate); line-height: 1.5; }
-  .ab-reg-legal { font-size: 13px; color: var(--slate); }
-  .ab-go { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line); display: grid; place-items: center; transition: background 0.4s, color 0.4s, border-color 0.4s, transform 0.5s var(--ease); }
+  .ab-logo { height: 56px; display: flex; align-items: center; }
+  .ab-logo img { max-height: 54px; max-width: 160px; width: auto; height: auto; mix-blend-mode: multiply; }
+  .ab-reg-name { font-family: var(--serif); font-size-adjust: var(--display-adjust); font-weight: var(--display-w); letter-spacing: -0.01em; font-size: clamp(1.35rem, 2.3vw, 2.05rem); line-height: 1.1; transition: color 0.3s; }
+  .ab-go { width: 48px; height: 48px; border-radius: 50%; border: 1px solid var(--line); display: grid; place-items: center; transition: background 0.4s, color 0.4s, border-color 0.4s, transform 0.5s var(--ease); }
   .ab-go :global(svg) { width: 16px; }
   .ab-reg a:hover .ab-reg-name { color: var(--c); }
   .ab-reg a:hover .ab-go, .ab-reg a:focus-visible .ab-go { background: var(--c); border-color: var(--c); color: #fff; transform: translateX(4px); }
@@ -215,10 +208,6 @@ import { site } from '../../data/site';
   .ab-link:hover .ab-link-row i { background: var(--navy); color: var(--ivory); transform: translateX(4px); }
 
   @media (max-width: 1100px) {
-    .ab-reg li > a, .ab-reg-parent { grid-template-columns: 96px minmax(0, 1fr) 44px; }
-    .ab-reg-what, .ab-reg-legal { grid-column: 2; }
-    .ab-reg-parent > span:last-child { display: none; }
-    .ab-go { grid-column: 3; grid-row: 1; }
     .ab-why { grid-template-columns: 1fr 1fr; }
     .ab-why li:nth-child(3) { padding-left: 0; border-left: 0; }
     .ab-why li:nth-child(n + 3) { border-top: 1px solid var(--line); }
@@ -227,11 +216,11 @@ import { site } from '../../data/site';
     .ab-cols { grid-template-columns: 1fr; gap: 16px; }
     .ab-head { grid-template-columns: 1fr; gap: 12px; }
     .ab-chapters li { grid-template-columns: 1fr; grid-template-areas: 'n' 't' 'd'; gap: 8px; padding: 28px 0; }
-    .ab-reg li > a, .ab-reg-parent { grid-template-columns: 72px minmax(0, 1fr) 40px; gap: 4px 14px; padding: 20px 0; }
-    .ab-logo { width: 72px; }
-    .ab-logo img { max-width: 72px; max-height: 32px; }
+    .ab-reg li > a, .ab-reg-parent { grid-template-columns: 92px minmax(0, 1fr) 44px; gap: 16px; padding: 18px 0; }
+    .ab-logo { height: 44px; }
+    .ab-logo img { max-width: 92px; max-height: 40px; }
+    .ab-go { width: 44px; height: 44px; }
     .ab-vm { grid-template-columns: 1fr; }
-    .ab-reg-what, .ab-reg-legal { font-size: 13px; }
     .ab-values { grid-template-columns: 1fr; }
     .ab-values > div, .ab-values > div + div, .ab-values > div:nth-child(3) { padding: 24px 0; border-left: 0; border-top: 1px solid var(--line-light); margin-top: 0; }
     .ab-next { grid-template-columns: 1fr; }

@@ -7,6 +7,7 @@ import { createAtmosphere } from './atmosphere';
 import { createPost } from './post';
 import { buildBay } from './bay';
 import { grimeTexture } from './textures';
+import { journey } from './journey';
 import type { SharedUniforms } from './facade';
 
 export const CHAPTERS = 5;
@@ -33,23 +34,6 @@ function makeShots(poi: Poi): Shot[] {
     { from: [B.x + 70, 176, B.z + 140], to: [B.x + 10, 158, B.z - 40], look: [-150, 60, -2400], lookTo: [-210, 70, -2420], fov: 38, tod: 0.48, shift: -0.15 },
     // 4 the city: low over the Worli sea face, rising toward the towers in the late light
     { from: [280, 16, -1600], to: [130, 66, -1870], look: [-250, 96, -2420], lookTo: [-300, 128, -2450], fov: 40, tod: 0.66, shift: 0 },
-  ];
-}
-
-/** the hero loop: sunlight on the water first, then across the bay to the city, all in morning light */
-// `exp` is the camera's own exposure at each end of a shot, as a lens would adapt: stopped down against
-// the sun, opened up once it is behind, and down again for the pale, sunlit towers.
-function makeHeroShots(poi: Poi): Shot[] {
-  const B = poi.pylonB;
-  return [
-    // 0 sunrise: low over the water south of the bridge, the first tower against the rising sun
-    { from: [395, 12, -1215], to: [440, 15, -1130], look: [640, 70, -700], lookTo: [636, 76, -700], fov: 44, tod: 0.03, exp: [0.5, 0.52], shift: 0 },
-    // 1 the sea link: from the headland, the bridge sweeping across the bay toward the city
-    { from: [-262, 70, 160], to: [-236, 71, 146], look: [190, 0, -560], lookTo: [205, 0, -575], fov: 46, tod: 0.06, exp: [1.7, 1.62], shift: 0 },
-    // 2 across the water: over the second tower's tip, out over the bay toward the city
-    { from: [B.x + 70, 176, B.z + 140], to: [B.x + 10, 158, B.z - 40], look: [-150, 60, -2400], lookTo: [-210, 70, -2420], fov: 38, tod: 0.085, exp: [1.34, 1.16], shift: 0 },
-    // 3 the Worli skyline: low over the sea face, rising toward the towers
-    { from: [280, 16, -1600], to: [130, 66, -1870], look: [-250, 96, -2420], lookTo: [-300, 128, -2450], fov: 40, tod: 0.11, exp: [0.98, 0.94], shift: 0 },
   ];
 }
 
@@ -113,7 +97,7 @@ export async function initStory(
 
   const atmo = createAtmosphere(scene, renderer, { shadowSize: quality === 'high' || opts.hero ? 4096 : 2048, mobile: opts.mobile, azOffset: 42, envStep: opts.hero ? 0 : 0.012 }); // sun over the camera's shoulder, front-lighting the skyline as in the footage
   const world = await buildBay(scene, shared, { aniso, mobile: opts.mobile, water: opts.mobile ? 'simple' : 'mirror', mirrorRes: quality === 'high' || opts.hero ? 1024 : 512, mirrorEvery: quality === 'high' || opts.hero ? 1 : 2, lite: quality !== 'high', sunDir: atmo.sunDir });
-  const SHOTS = opts.hero ? makeHeroShots(world.poi) : makeShots(world.poi);
+  const SHOTS = makeShots(world.poi);
   const post = direct ? null : createPost(renderer, scene, camera, quality);
   const draw = (dt: number) => (post ? post.composer.render(dt) : renderer.render(scene, camera));
   await yieldMain();
@@ -140,28 +124,13 @@ export async function initStory(
     else idx = 2 * i + 1 + smooth(ramp(f, HOLD, 1 - HOLD)); // the glide between shots
     return Math.min(K - 1, Math.max(0, idx));
   };
-  /**
-   * hero: film time 0..1 -> index along the key points, at an even pace. Long stretches get more of
-   * the time and short ones less, joined by a smooth monotone curve, so the camera never parks on a shot.
-   */
-  const pace = (() => {
-    const w = keys.slice(1).map((k, i) => {
-      const a = keys[i];
-      return Math.hypot(k.pos[0] - a.pos[0], k.pos[1] - a.pos[1], k.pos[2] - a.pos[2]) ** 0.75;
-    });
-    const sum = w.reduce((a, b) => a + b, 0);
-    const q = [0];
-    w.forEach((v) => q.push(q[q.length - 1] + v / sum));
-    const d = w.map((v) => sum / v); // slope of each stretch; harmonic means at the joins keep it monotone
-    const m = q.map((_, i) => (i === 0 ? d[0] : i === K - 1 ? d[K - 2] : (2 * d[i - 1] * d[i]) / (d[i - 1] + d[i])));
-    return (x: number) => {
-      x = clamp01(x);
-      let i = 0;
-      while (i < K - 2 && x > q[i + 1]) i++;
-      const h = q[i + 1] - q[i], t = (x - q[i]) / h, t2 = t * t, t3 = t2 * t;
-      return (2 * t3 - 3 * t2 + 1) * i + (t3 - 2 * t2 + t) * h * m[i] + (3 * t2 - 2 * t3) * (i + 1) + (t3 - t2) * h * m[i + 1];
-    };
-  })();
+  // the hero's sun, a crisp disc a little larger than life, as a long lens sees it; it sits behind the
+  // bridge and in the water like everything else
+  const disc = new THREE.Mesh(new THREE.CircleGeometry(1, 64), new THREE.MeshBasicMaterial({ fog: false }));
+  disc.visible = !!opts.hero;
+  disc.scale.setScalar(15000 * 0.0145);
+  scene.add(disc);
+  const SUN_LOW = new THREE.Color('#ff9a3c'), SUN_HIGH = new THREE.Color('#ffeec8');
   const lerpKey = (key: 'fov' | 'tod' | 'shift' | 'exp', idx: number) => {
     const i = Math.min(K - 2, Math.floor(idx));
     return keys[i][key] + (keys[i + 1][key] - keys[i][key]) * (idx - i);
@@ -226,19 +195,6 @@ export async function initStory(
   };
 
   /* ---------- loop ---------- */
-  // hero film: seconds -> 0..1 along the journey. It gathers speed from the still opening frame, holds an
-  // even pace, and eases as the last frames dissolve back into the first.
-  const filmPos = (() => {
-    const L = opts.hero?.length ?? 1, n = 2000, table = [0];
-    for (let i = 1; i <= n; i++) {
-      const t = (i / n) * L;
-      table.push(table[i - 1] + (0.04 + 0.96 * smooth(ramp(t, 0, 2.2))) * (1 - 0.6 * smooth(ramp(t, L - 2.4, L))));
-    }
-    return (t: number) => {
-      const x = clamp01(t / L) * n, i = Math.min(n - 1, Math.floor(x));
-      return (table[i] + (table[i + 1] - table[i]) * (x - i)) / table[n];
-    };
-  })();
   const clock = new THREE.Clock();
   let raf = 0, firstFrame = true, last = performance.now();
   const frame = () => {
@@ -268,19 +224,21 @@ export async function initStory(
     const time = opts.hero ? 40 + filmAt : clock.elapsedTime;
     shared.uTime.value = time;
 
-    let heroIdx = 0;
-    if (opts.hero) {
-      heroIdx = pace(filmPos(filmAt));
-    } else prog += (target - prog) * (1 - Math.exp(-dt * 3.4));
-    const idx = opts.hero ? heroIdx : keyIndex(prog);
-    const u = idx / (K - 1);
-    posCurve.getPoint(u, camPos);
-    lookCurve.getPoint(u, look);
+    const film = opts.hero ? journey(filmAt) : null;
+    if (!film) prog += (target - prog) * (1 - Math.exp(-dt * 3.4));
+    const idx = keyIndex(prog);
+    if (film) {
+      camPos.set(...film.pos);
+      look.set(...film.look);
+    } else {
+      posCurve.getPoint(idx / (K - 1), camPos);
+      lookCurve.getPoint(idx / (K - 1), look);
+    }
     // keep the shadow map around the part of the scene nearest the lens (from the steady path, not the sway)
     focus.copy(look).sub(camPos).setY(0).normalize().multiplyScalar(Math.min(camPos.distanceTo(look) * 0.35, 220)).add(camPos).setY(0);
     // portrait screens see less sideways: open the lens up a little
     const portrait = width < height;
-    camera.fov = lerpKey('fov', idx) * (portrait ? 1.35 : 1);
+    camera.fov = (film ? film.fov : lerpKey('fov', idx)) * (portrait ? 1.35 : 1);
     // cursor parallax and a very slight handheld float
     pointerS.lerp(pointer, 1 - Math.exp(-dt * 2.5));
     const dist = camPos.distanceTo(look);
@@ -290,13 +248,13 @@ export async function initStory(
     camera.position.copy(camPos);
     camera.lookAt(look);
     // lens shift: frame the subject away from the chapter text (centred on phones, where text sits below)
-    const shift = portrait || width < 900 ? 0 : lerpKey('shift', idx);
+    const shift = film || portrait || width < 900 ? 0 : lerpKey('shift', idx);
     if (width && height) camera.setViewOffset(width, height, -shift * width, 0, width, height);
     camera.updateProjectionMatrix();
 
     sequence(prog);
-    const tod = lerpKey('tod', idx);
-    const preset = atmo.update(tod, focus, time);
+    const tod = film ? film.tod : lerpKey('tod', idx);
+    const preset = atmo.update(tod, focus, time, film?.sun);
     // early light: a low golden sun over a dim blue fill, or the pale towers burn out to chalk
     if (opts.hero) {
       atmo.sun.intensity *= 1.05;
@@ -304,10 +262,19 @@ export async function initStory(
       scene.environmentIntensity *= 0.55; // less flat sky light, so the sun models the towers
       atmo.sun.color.multiply(DAWN); // golden, against the blue of the sky's own light
     }
-    renderer.toneMappingExposure = preset.exposure * lerpKey('exp', Math.floor(idx) + smooth(ramp(idx % 1, 0.2, 0.7))); // eased, and held until the sun has left the frame
+    renderer.toneMappingExposure = preset.exposure * (film ? film.exp : lerpKey('exp', idx));
     shared.uNight.value = preset.night;
     shared.uDay.value = preset.day;
+    if (film) {
+      atmo.setDawn(0.96 * (1 - THREE.MathUtils.smoothstep(filmAt, 2.5, 11)), (0.66 + 0.29 * THREE.MathUtils.smoothstep(filmAt, 0, 5)) / renderer.toneMappingExposure);
+      disc.position.copy(atmo.sunDir).multiplyScalar(15000).add(camera.position);
+      disc.quaternion.copy(camera.quaternion);
+      // red at the horizon, gold as it climbs; held against the exposure, so it is always just past white
+      (disc.material as THREE.MeshBasicMaterial).color.copy(SUN_LOW).lerp(SUN_HIGH, THREE.MathUtils.smoothstep(film.sun, 0, 6)).multiplyScalar((film.sun < 3 ? 1.5 + 0.6 * film.sun : 3.3) * (1 + 14 * THREE.MathUtils.smoothstep(filmAt, 5.5, 8)) / renderer.toneMappingExposure);
+    }
     world.state.night = preset.night;
+    // the flag lights burn through the sunrise and pale as the day comes up
+    if (film) world.state.lamps = 2.6 - 1.7 * THREE.MathUtils.smoothstep(filmAt, 11, 20);
     sunColor.set(preset.sun);
     ambColor.copy(atmo.hemi.color).multiplyScalar(atmo.hemi.intensity * 1.4 + scene.environmentIntensity * 0.4);
     world.setSun(atmo.sunDir, sunColor, atmo.sun.intensity, ambColor);
@@ -357,12 +324,6 @@ export async function initStory(
     frame();
     return new Promise<Blob | null>((done) => canvas.toBlob(done, 'image/jpeg', 0.97));
   };
-  // when the camera reaches each of the four places, in seconds (halfway along each glide)
-  (handle as any).filmCuts = () => [1.5, 3.5, 5.5].map((k) => {
-    let t = 0;
-    while (pace(filmPos(t)) < k) t += 0.02;
-    return Math.round(t * 100) / 100;
-  });
   // start exactly where the page already is (e.g. after a reload mid-story)
   (handle as any).jump = (p: number) => {
     target = prog = clamp01(p);

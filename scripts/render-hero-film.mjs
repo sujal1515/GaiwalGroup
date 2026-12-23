@@ -2,8 +2,8 @@
 // ordinary video: 60 fps everywhere, no 3D on the visitor's device. RUN THIS AFTER ANY CHANGE TO THE SCENE.
 //   1. npm run dev
 //   2. node scripts/render-hero-film.mjs <path to ffmpeg> [path to chrome]     (about twenty minutes)
-// Writes src/assets/hero/{wide,tall}.mp4, their opening frames as .webp stills, and film.json (length and
-// the moments each place is reached). The files are fingerprinted by the build, so no browser can keep an
+// The camera, sun and light are keyed in src/scripts/bay/journey.ts (FILM_LENGTH there must match LENGTH here).
+// Writes src/assets/hero/{wide,tall}.mp4, and their opening frames as .webp stills. The files are fingerprinted by the build, so no browser can keep an
 // old copy. The last DISSOLVE seconds melt into the held opening frame, so the loop has no cut.
 import { spawn, spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url';
 
 const [ffmpeg, chromePath = 'C:/Program Files/Google/Chrome/Application/chrome.exe'] = process.argv.slice(2);
 if (!ffmpeg) throw new Error('usage: node scripts/render-hero-film.mjs <ffmpeg> [chrome]');
-const LENGTH = 22, DISSOLVE = 1.4, FPS = 60;
+const LENGTH = 26, DISSOLVE = 1.4, FPS = 60;
 // drawn larger than shown, then scaled down: finer edges than the browser could draw live
 const CUTS = [
   { name: 'wide', draw: [2880, 1440], out: [1920, 960], crf: 28, rate: 5 },
@@ -22,18 +22,20 @@ const TEST = Number(process.env.TEST || 0); // render only every nth second, as 
 const out = fileURLToPath(new URL('../src/assets/hero/', import.meta.url));
 mkdirSync(out, { recursive: true });
 const tmp = mkdtempSync(tmpdir() + '/hero-film-').replaceAll('\\', '/');
+// SITE: another dev server; with ONLY, the two cuts can be rendered side by side
+const SITE = process.env.SITE || 'http://localhost:4321', PORT = process.env.ONLY === 'tall' ? 9392 : 9391;
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const run = (args) => {
   const r = spawnSync(ffmpeg, ['-y', '-loglevel', 'error', ...args], { stdio: 'inherit' });
   if (r.status) throw new Error('ffmpeg failed');
 };
 
-const chrome = spawn(chromePath, ['--headless=new', '--no-first-run', '--remote-debugging-port=9391', '--window-size=1600,1200', '--user-data-dir=' + tmp + '/profile', 'about:blank'], { stdio: 'ignore' });
+const chrome = spawn(chromePath, ['--headless=new', '--no-first-run', '--remote-debugging-port=' + PORT, '--window-size=1600,1200', '--user-data-dir=' + tmp + '/profile', 'about:blank'], { stdio: 'ignore' });
 try {
   let page;
   for (let i = 0; i < 40 && !page; i++) {
     await wait(300);
-    try { page = (await (await fetch('http://127.0.0.1:9391/json')).json()).find((x) => x.type === 'page'); } catch {}
+    try { page = (await (await fetch(`http://127.0.0.1:${PORT}/json`)).json()).find((x) => x.type === 'page'); } catch {}
   }
   const ws = new WebSocket(page.webSocketDebuggerUrl);
   await new Promise((r) => (ws.onopen = r));
@@ -52,7 +54,7 @@ try {
       window.__shot=async(t)=>{const b=await __film.renderFilm(t,${c.draw[0]},${c.draw[1]});const r=new FileReader();return new Promise((ok)=>{r.onload=()=>ok(r.result.split(',')[1]);r.readAsDataURL(b)})}`;
     // the dev server may re-prepare its libraries on the first import and drop it: load again if so
     for (let tries = 1; ; tries++) {
-      await send('Page.navigate', { url: 'http://localhost:4321/404' });
+      await send('Page.navigate', { url: SITE + '/404' });
       await wait(4000);
       try { await ev(load); break; } catch (e) { if (tries === 3) throw e; }
     }
@@ -60,10 +62,9 @@ try {
     for (let k = 0; k < 20; k++) await ev('await __shot(-1)');
     if (TEST) {
       for (let t = 0; t <= LENGTH; t += TEST) writeFileSync(`${tmp}/${c.name}-${String(t).padStart(5, '0')}.jpg`, Buffer.from(await ev(`return __shot(${t})`), 'base64'));
-      console.log('stills in', tmp, 'cuts', await ev('return __film.filmCuts()'));
+      console.log('stills in', tmp);
       continue;
     }
-    writeFileSync(out + 'film.json', JSON.stringify({ length: LENGTH, cuts: await ev('return __film.filmCuts()') }) + '\n');
     const raw = `${tmp}/${c.name}.mp4`;
     const enc = spawn(ffmpeg, ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-c:v', 'mjpeg', '-framerate', String(FPS), '-i', '-', '-vf', `scale=${c.out.join(':')}:flags=lanczos:in_range=full:out_range=tv:out_color_matrix=bt709,format=yuv420p`, '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '8', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv', raw], { stdio: ['pipe', 'inherit', 'inherit'] });
     const first = -Math.round(DISSOLVE * FPS), last = LENGTH * FPS, began = Date.now();

@@ -92,6 +92,10 @@ const more = [
   }
   :global(body[data-tone='dark']) .site-header {
     --header-fg: var(--ivory);
+    /* the logo's gradient, light: white at the top, pale blue at the bottom */
+    --ink-a: #ffffff;
+    --ink-b: #f3f7ff;
+    --ink-c: #a9c6f7;
     --pill-bg: var(--ivory);
     --pill-fg: var(--maroon);
     --logo-accent: var(--green);
@@ -99,6 +103,9 @@ const more = [
   :global(body) .site-header.is-scrolled,
   :global(body) .site-header.menu-open {
     --header-fg: var(--navy);
+    --ink-a: initial;
+    --ink-b: initial;
+    --ink-c: initial;
     --pill-bg: var(--maroon);
     --pill-fg: var(--ivory);
     --logo-accent: var(--deep-green);

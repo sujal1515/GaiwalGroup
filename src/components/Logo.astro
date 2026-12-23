@@ -11,6 +11,6 @@ const { size = 60 } = Astro.props;
 
 <style>
   .brand { display: inline-flex; align-items: center; }
-  .brand :global(.brand-mark) { --gm-fill: var(--logo-ink, currentColor); flex: none; }
+  .brand :global(.brand-mark) { flex: none; }
   @media (max-width: 599px) { .brand :global(.brand-mark) { height: 50px !important; } }
 </style>

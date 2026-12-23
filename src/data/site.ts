@@ -7,7 +7,7 @@ export const site = {
   headline: 'A legacy built on trust', // client slogan (Content for Confirmation)
   tagline: 'A family-led real estate group — a single-point solution to your needs.',
   intro:
-    'Construction, redevelopment and strategic partnerships across Mumbai, built on three decades of engineering experience and a promise to be transparent at every step.',
+    'Construction, redevelopment and strategic partnerships across Mumbai, built on four decades of engineering experience and a promise to be transparent at every step.',
   email: 'info@gaiwalgroup.com', // PLACEHOLDER: main email still to come from the client
   phoneDisplay: '+91 93214 67834',
   phoneHref: 'tel:+919321467834',

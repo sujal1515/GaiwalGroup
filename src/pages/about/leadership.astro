@@ -18,7 +18,7 @@ import { leadership, quote } from '../../data/people';
       {leadership.map((l, i) => (
         <article class:list={['leader', { flip: i % 2 === 1 }]}>
           <div class="leader-photo media" data-reveal="mask" data-parallax>
-            <Img src={l.image} alt={`Portrait of ${l.name}`} w={900} ratio={1.25} sizes="(max-width: 899px) 100vw, 40vw" />
+            <Img src={l.image} alt={`Portrait of ${l.name}`} w={800} ratio={1.25} sizes="(max-width: 899px) 180px, 320px" />
           </div>
           <div class="leader-text">
             <p class="eyebrow" data-reveal>{l.role}</p>
@@ -43,15 +43,17 @@ import { leadership, quote } from '../../data/people';
 </Base>
 
 <style>
-  .leaders { display: grid; gap: clamp(80px, 10vw, 140px); }
-  .leader { display: grid; grid-template-columns: 5fr 6fr; gap: clamp(32px, 6vw, 96px); align-items: center; }
+  .leaders { display: grid; gap: clamp(56px, 7vw, 96px); }
+  .leader { display: grid; grid-template-columns: clamp(220px, 23vw, 320px) minmax(0, 1fr); gap: clamp(32px, 6vw, 96px); align-items: center; }
+  .leader.flip { grid-template-columns: minmax(0, 1fr) clamp(220px, 23vw, 320px); }
   .leader.flip .leader-photo { order: 2; }
   .leader-photo { aspect-ratio: 4 / 5; background: #fff; }
   .leader-text .link-arrow { display: inline-flex; }
   .quote-wrap { max-width: 980px; }
   .quote { font-family: var(--sans); font-size-adjust: var(--display-adjust); font-weight: 560; letter-spacing: -0.035em; font-size: clamp(2.1rem, 4vw, 3.6rem); line-height: 1.16; font-style: normal; margin-top: 24px; }
   @media (max-width: 899px) {
-    .leader { grid-template-columns: 1fr; }
+    .leader, .leader.flip { grid-template-columns: 1fr; gap: 24px; }
+    .leader-photo { width: 180px; }
     .leader.flip .leader-photo { order: 0; }
     .quote-wrap .btn { width: 100%; }
   }
