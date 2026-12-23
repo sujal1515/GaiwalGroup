@@ -36,7 +36,7 @@ const jsonld = {
   accent={v.accent}
   accentBright={bright}
   accentDeep={v.accentDeep}
-  image={imgUrl(v.image, 1200, 630)}
+  image={new URL(imgUrl(v.image, 1200), Astro.site).href}
   jsonld={jsonld}
 >
   <PageHero

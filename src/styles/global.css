@@ -434,10 +434,6 @@ blockquote :is(footer, cite, figcaption) { font-family: var(--sans); font-style:
   transition-delay: calc(var(--d, 0) * 90ms + var(--wi, 0) * 42ms);
 }
 .is-words.is-in .w > span { transform: none; }
-/* statements: words start faint and brighten with the scroll */
-.sw { opacity: 0.5; transition: opacity 0.45s ease; } /* unread words: still 3:1 for large text */
-.sw.is-lit { opacity: 1; }
-@media (prefers-reduced-motion: reduce) { .sw { opacity: 1; } }
 /* curtain reveal: the element stays visible to IntersectionObserver; a navy panel slides off it */
 [data-reveal='mask'] {
   transform: none;
@@ -783,7 +779,6 @@ html.intro .preloader:not(.is-open) ~ main .hero-rise { animation-play-state: pa
 :root {
   --mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cg stroke='%23000' stroke-width='3.1' stroke-linecap='round'%3E%3Cpath d='M10 2.2v15.6M2.2 10h15.6M4.5 4.5l11 11M15.5 4.5l-11 11'/%3E%3C/g%3E%3C/svg%3E");
 }
-.f-ventures i,
 .menu-ventures i,
 .pcard-meta i,
 .ct-name i,

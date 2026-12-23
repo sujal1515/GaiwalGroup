@@ -49,30 +49,6 @@ if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
     el.classList.add('is-words');
   });
 }
-// statements brighten word by word as they scroll through the screen
-const scrubs = [...document.querySelectorAll<HTMLElement>('[data-scrub]')].map((el) => ({ el, words: wrapWords(el, 'sw', false), lit: 0 }));
-if (scrubs.length) {
-  let queued = false;
-  const paint = () => {
-    queued = false;
-    const vh = innerHeight;
-    for (const s of scrubs) {
-      const r = s.el.getBoundingClientRect();
-      if (r.bottom < -vh || r.top > vh * 2) continue;
-      const start = vh * 0.88, end = vh * 0.3;
-      const p = Math.min(1, Math.max(0, (start - r.top) / (start - end + r.height * 0.5)));
-      const lit = Math.round(p * s.words.length);
-      if (lit === s.lit) continue;
-      const [a, b] = lit > s.lit ? [s.lit, lit] : [lit, s.lit];
-      for (let i = a; i < b; i++) s.words[i].classList.toggle('is-lit', i < lit);
-      s.lit = lit;
-    }
-  };
-  const queue = () => { if (!queued) { queued = true; requestAnimationFrame(paint); } };
-  addEventListener('scroll', queue, { passive: true });
-  addEventListener('resize', queue);
-  paint();
-}
 
 /* ---------- reveal on scroll ---------- */
 const revealIO = new IntersectionObserver(
@@ -96,6 +72,34 @@ document.querySelectorAll('[data-split]').forEach((el) => {
   });
   io.observe(el);
 });
+
+/* ---------- photos ---------- */
+// Once the page has opened, the photos further down are fetched quietly, three at a time, so they are
+// already there when the visitor reaches them.
+if (!(navigator as any).connection?.saveData) {
+  const early = () => {
+    const wait = [...document.querySelectorAll<HTMLImageElement>('img[loading="lazy"]')].filter(
+      (i) => !i.complete && i.getClientRects().length && !i.closest('.amen-list'), // the 3D gallery loads its own copies
+    );
+    const next = () => {
+      const i = wait.shift();
+      if (!i) return;
+      if (i.complete && i.naturalWidth) return next();
+      i.addEventListener('load', next, { once: true });
+      i.addEventListener('error', next, { once: true });
+      i.loading = 'eager';
+    };
+    next(); next(); next();
+  };
+  const idle = () => ('requestIdleCallback' in window ? requestIdleCallback(early, { timeout: 3000 }) : setTimeout(early, 800));
+  const opened = () => {
+    const h = document.documentElement;
+    if (h.classList.contains('intro') && !h.classList.contains('intro-done')) addEventListener('gw:intro-done', idle, { once: true });
+    else idle();
+  };
+  if (document.readyState === 'complete') opened();
+  else addEventListener('load', opened, { once: true });
+}
 
 /* ---------- header ---------- */
 const header = document.querySelector<HTMLElement>('[data-header]');

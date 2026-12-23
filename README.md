@@ -22,7 +22,7 @@ Node 22.12 or newer. Astro is pinned to v6 (v7 needs Node 22.23+), and Vite to v
 | Projects (client rule: image + location only, labelled “Artist’s impression”) | `src/data/projects.ts`, `src/components/ProjectTile.astro` |
 | Leadership, partners, strengths, vision, mission, values, why us, quote | `src/data/people.ts` |
 | Open roles | `src/data/roles.ts` |
-| Client images (WebP in `public/img/`, widths listed in `LOCAL`) and remaining demo image IDs (Unsplash) | `src/data/images.ts` |
+| Pictures: all are files in this project. Client images in `public/img/`, demo photos in `public/img/p/`, sizes in `src/data/photos.json`. After adding a photo, run `node --experimental-strip-types scripts/fetch-photos.mjs` | `src/data/images.ts`, `src/components/Img.astro` |
 | Design tokens, type, buttons, motion | `src/styles/global.css` |
 | Home hero: a looping 60 fps video, filmed by a camera moving across Mumbai’s bay — sunrise behind the sea-link tower, the bridge from the headland, over the tower tip, then the Worli skyline. One pass takes 22 s, then it loops. No boats or traffic (client, Dec 2026). | `src/components/Hero.astro`, `src/assets/hero/*` (the film, wide and tall, and its opening stills), rendered from our own 3D scene in `src/scripts/bay/*` by `scripts/render-hero-film.mjs`; render again after any change to the scene. The old drawn/built skyline is in `archive/hero-skyline-3d/` |
 | Home scroll story: scroll-scrubbed aerial video, 5 chapters in the group’s voice (“we”), no company names | `src/components/Story.astro`, `public/video/` |
@@ -35,7 +35,8 @@ Node 22.12 or newer. Astro is pinned to v6 (v7 needs Node 22.23+), and Vite to v
 | Leadership map (NASA satellite imagery, UK → Mumbai route, Mumbai/Navi Mumbai/Pune lens) | `src/components/WorldMap.astro`, `src/assets/map/`, `src/data/map.json` — regenerate with `node scripts/build-map.mjs` |
 | The six-companies section, taken off the home page (client feedback: focus on the group) | `archive/ventures-index/`; to bring it back, move the component to `src/components/` and place `<VenturesIndex />` before Selected projects in `src/pages/index.astro` |
 | Archived sections (not built): Our promises particle buildings, demo project detail pages | `archive/promises-particles/`, `archive/projects-demo/` |
-| Footer: centred, with a CSS 3D hall of receding frames behind it that leans with the pointer | `src/components/Footer.astro` |
+| Home "legacy" statement: five short parts at the left margin; the section holds still while each comes forward out of the distance and passes the reader | `src/components/Statement.astro` |
+| Footer: centred, with a CSS 3D hall of receding frames behind the headline that leans with the pointer | `src/components/Footer.astro` |
 | Real-world textures and sky (CC0) | `public/tex/` |
 | Site-wide behaviour (smooth scroll, reveals, menus, stepper, forms, cookies) | `src/scripts/main.ts` |
 
@@ -51,8 +52,9 @@ Every field in `src/data/*` is meant to become an editable field in the admin pa
 - Locations for project images 03 and 05 (`projects.ts`, marked `CONFIRM`); higher-resolution originals of the project images.
 - Leadership titles (marked `CONFIRM` in `people.ts`); group LinkedIn/Instagram links.
 - Amenity photos are still demos (`src/data/amenities.ts`); the seven names are the client's.
+- A photo that fails to load is asked for again automatically (`src/layouts/Base.astro`), and photos further down are fetched as soon as the page has opened (`src/scripts/main.ts`).
 - The home-page photo gallery strip and the venture-page photos are still demos.
-- **Font**: Inter Tight (variable, self-hosted) throughout, after the client's Dec 2026 reference; replaces Poppins and the brief's Cormorant Garamond + Manrope, so the client should approve it. Weight carries the hierarchy: headings ~680 with tight tracking, accent words thin (250) in green, body 400. Headings below the first screen rise word by word; the home "legacy" statement brightens word by word with the scroll. The preloaded variable font has a metric-matched Arial fallback, so nothing shifts when it arrives.
+- **Font**: Inter Tight (variable, self-hosted) throughout, after the client's Dec 2026 reference; replaces Poppins and the brief's Cormorant Garamond + Manrope, so the client should approve it. Weight carries the hierarchy: headings ~680 with tight tracking, accent words thin (250) in green, body 400. Headings below the first screen rise word by word; the home "legacy" statement is told in parts (`Statement.astro`). The preloaded variable font has a metric-matched Arial fallback, so nothing shifts when it arrives.
 
 ## Not wired yet
 

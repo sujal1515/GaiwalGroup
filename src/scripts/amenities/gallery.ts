@@ -125,7 +125,6 @@ export function initGallery(canvas: HTMLCanvasElement, opts: GalleryOpts) {
   // panels and their reflections
   const geo = new THREE.PlaneGeometry(PW, PH, 48, 1);
   const loader = new THREE.TextureLoader();
-  loader.setCrossOrigin('anonymous');
   const maxAniso = renderer.capabilities.getMaxAnisotropy();
   type Panel = { mesh: THREE.Mesh; mirror: THREE.Mesh; u: Record<string, THREE.IUniform>; mu: Record<string, THREE.IUniform> };
   const panels: Panel[] = [];
@@ -150,7 +149,7 @@ export function initGallery(canvas: HTMLCanvasElement, opts: GalleryOpts) {
     mirror.renderOrder = -1;
     scene.add(mesh, mirror);
     panels.push({ mesh, mirror, u, mu });
-    loader.load(opts.urls[i], (tex) => {
+    const arrived = (tex: THREE.Texture) => {
       tex.colorSpace = THREE.SRGBColorSpace;
       tex.anisotropy = Math.min(8, maxAniso);
       tex.minFilter = THREE.LinearMipmapLinearFilter;
@@ -160,7 +159,10 @@ export function initGallery(canvas: HTMLCanvasElement, opts: GalleryOpts) {
         x.uHasMap.value = 1;
         x.uImgAspect.value = img.width / img.height;
       }
-    });
+    };
+    // a photo that fails to arrive is asked for again, a little later each time
+    const fetchPhoto = (n = 0) => loader.load(opts.urls[i], arrived, undefined, () => setTimeout(fetchPhoto, [1000, 3000, 8000][n] ?? 20000, n + 1));
+    fetchPhoto();
   }
 
   // ---------- state ----------

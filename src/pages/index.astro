@@ -3,6 +3,7 @@ import Base from '../layouts/Base.astro';
 import Hero from '../components/Hero.astro';
 import Amenities from '../components/Amenities.astro';
 import Story from '../components/Story.astro';
+import Statement from '../components/Statement.astro';
 import WorldMap from '../components/WorldMap.astro';
 import Gallery from '../components/Gallery.astro';
 import Img from '../components/Img.astro';
@@ -20,12 +21,18 @@ const featured = [0, 1, 3, 5].map((i) => ({ ...projects[i], n: i + 1 }));
   <Story />
 
   <!-- Legacy -->
+  <Statement
+    eyebrow="Our legacy"
+    parts={[
+      'A family name on every agreement, <em>and every building.</em>',
+      'Gaiwal Group is a <em><span>Mumbai-based</span></em> real estate firm',
+      'focused on construction, redevelopment <em><span>and strategic</span> partnerships.</em>',
+      'From society redevelopments <em>to new builds,</em>',
+      'we create thoughtful spaces <em>built for your comfort.</em>',
+    ]}
+  />
   <section class="section legacy">
     <div class="container">
-      <p class="eyebrow" data-reveal>Our legacy</p>
-      <h2 class="legacy-statement mt-m" data-scrub>
-        A family name on every agreement, and every building. Gaiwal Group is a Mumbai-based real estate firm focused on construction, redevelopment and strategic partnerships. From society redevelopments to new builds, we create thoughtful spaces built for your comfort.
-      </h2>
       <div class="legacy-foot">
         <p class="muted" data-reveal>
           As a family-run business, we stay personally involved from the first drawing to the final handover — a single point of contact for everything your property needs.
@@ -171,18 +178,8 @@ const featured = [0, 1, 3, 5].map((i) => ({ ...projects[i], n: i + 1 }));
 </script>
 
 <style>
-  .legacy-statement {
-    font-size: clamp(1.9rem, 4.1vw, 3.9rem);
-    font-weight: 700;
-    letter-spacing: -0.04em;
-    line-height: 1.08;
-    max-width: 22ch;
-    color: var(--navy);
-    text-wrap: pretty;
-  }
-  @media (min-width: 900px) { .legacy-statement { max-width: none; } }
+  .legacy { padding-top: clamp(24px, 3vw, 48px); }
   .legacy-foot {
-    margin-top: clamp(32px, 4vw, 56px);
     display: grid;
     grid-template-columns: minmax(0, 46ch) auto;
     justify-content: space-between;
@@ -262,7 +259,7 @@ const featured = [0, 1, 3, 5].map((i) => ({ ...projects[i], n: i + 1 }));
   .lead-text .link-arrow { display: inline-flex; }
   .leaders { display: grid; gap: 16px; }
   .leaders li { display: flex; align-items: center; gap: 20px; padding: 16px; background: var(--ivory); border: 1px solid var(--line); border-radius: 6px; }
-  .leader-img { width: 64px; height: 80px; border-radius: 4px; overflow: hidden; flex: none; background: #fff; }
+  .leader-img { width: 64px; height: 80px; border-radius: 4px; overflow: hidden; flex: none; background: #e6e9e1; }
   .leader-img :global(img) { width: 100%; height: 100%; object-fit: cover; }
   .leader-name { font-family: var(--serif); font-size-adjust: var(--display-adjust); font-weight: var(--display-w); letter-spacing: -0.01em; font-size: 24px; line-height: 1.1; }
   .leader-role { font-size: 14px; color: var(--slate); }

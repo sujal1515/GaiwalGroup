@@ -1,0 +1,126 @@
+---
+// The legacy statement, told a few words at a time. The section holds still while each part comes
+// forward out of the distance, rests at the left margin, then passes the reader as the next arrives
+// (after the client's reference recording). Without JS or motion, the parts are simply stacked.
+interface Props { eyebrow: string; parts: string[] } // a part may contain <em>
+const { eyebrow, parts } = Astro.props;
+---
+<section class="say" data-say style={`--n:${parts.length}`}>
+  <div class="say-pin">
+    <div class="container say-in">
+      <p class="eyebrow">{eyebrow}</p>
+      <h2 class="say-h">
+        {parts.map((p) => <><span class="say-part" data-say-part set:html={p} />{' '}</>)}
+      </h2>
+      <div class="say-rail" aria-hidden="true">{parts.map(() => <i><b></b></i>)}</div>
+    </div>
+  </div>
+</section>
+
+<script>
+  const root = document.querySelector<HTMLElement>('[data-say]');
+  if (root && matchMedia('(prefers-reduced-motion: no-preference)').matches) {
+    const parts = [...root.querySelectorAll<HTMLElement>('[data-say-part]')];
+    const rail = [...root.querySelectorAll<HTMLElement>('.say-rail b')];
+    const n = parts.length;
+    const REST = 0.42; // the share of each step a part spends at rest, being read
+    const FAR = 0.52, NEAR = 2.1; // size when it first appears, and as it passes by
+    const clamp = (v: number) => Math.min(1, Math.max(0, v));
+    const ease = (t: number) => t * t * t * (t * (t * 6 - 15) + 10); // no jolt at either end
+
+    let top = 0, step = 1, vh = 1;
+    let x = NaN, raf = 0, before = 0;
+    const shown: string[] = [];
+
+    const measure = () => {
+      vh = root.querySelector<HTMLElement>('.say-pin')!.offsetHeight;
+      top = root.getBoundingClientRect().top + scrollY;
+      step = (root.offsetHeight - vh) / (n - 0.5); // the last part rests half a step before letting go
+    };
+    // where the scroll says we are: part i is at rest around i; below 0 the first is still arriving
+    const goal = () => {
+      const y = scrollY - top;
+      return y < 0 ? Math.min(0, Math.max(-1, (y + vh * 0.14) / (vh * 0.56))) : Math.min(n - 1, y / step);
+    };
+    const paint = () => {
+      const i0 = Math.floor(x), f = x - i0;
+      const m = ease(clamp((f - REST / 2) / (1 - REST))); // how far i0 has handed over to i0 + 1
+      parts.forEach((el, i) => {
+        let s = 1, o = 0;
+        if (i === i0) { s = 1 + (NEAR - 1) * m ** 1.6; o = clamp(1 - m * 1.6); }
+        else if (i === i0 + 1) { s = FAR + (1 - FAR) * m; o = clamp((m - 0.36) / 0.5); }
+        const key = o === 0 ? '' : `${s.toFixed(4)}|${o.toFixed(3)}`;
+        if (shown[i] === key) return;
+        shown[i] = key;
+        el.style.opacity = o.toFixed(3);
+        el.style.transform = o === 0 ? 'none' : `scale(${s.toFixed(4)})`;
+      });
+      rail.forEach((b, i) => (b.style.transform = `scaleX(${clamp(x - i + 1 - REST / 2).toFixed(3)})`));
+    };
+    const tick = (now: number) => {
+      const dt = Math.min(0.05, (now - before) / 1000 || 0.016);
+      before = now;
+      const to = goal();
+      x += (to - x) * (1 - Math.exp(-dt * 7.5)); // glide after the scroll, at any frame rate
+      if (Math.abs(to - x) < 0.0006) x = to;
+      paint();
+      raf = x === to ? 0 : requestAnimationFrame(tick);
+    };
+    const wake = () => {
+      if (raf) return;
+      const y = scrollY;
+      if (y < top - vh * 1.2 || y > top + root.offsetHeight + vh * 0.2) { // out of sight: just be in place
+        const to = goal();
+        if (x !== to) { x = to; paint(); }
+        return;
+      }
+      before = performance.now();
+      raf = requestAnimationFrame(tick);
+    };
+    const reset = () => { measure(); x = Number.isNaN(x) ? goal() : x; paint(); wake(); };
+    root.classList.add('is-live');
+    reset();
+    addEventListener('scroll', wake, { passive: true });
+    addEventListener('resize', reset);
+    // sections above can change height as they load
+    new ResizeObserver(reset).observe(document.body);
+  }
+</script>
+
+<style>
+  .say { position: relative; padding-top: clamp(80px, 11vw, 160px); }
+  .say-h {
+    margin-top: clamp(28px, 3.4vw, 48px);
+    display: grid;
+    gap: 0.7em;
+    font-size: clamp(2.05rem, 4.7vw, 4.7rem);
+    font-weight: 640;
+    letter-spacing: -0.022em;
+    word-spacing: 0.04em;
+    line-height: 1.22;
+    color: var(--navy);
+    text-wrap: balance;
+  }
+  .say-part { display: block; max-width: 17em; }
+  .say-part :global(em) { font-style: normal; font-weight: 300; color: var(--maroon); letter-spacing: -0.026em; }
+  .say-part :global(span) { white-space: nowrap; }
+  .say-rail { display: none; }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :global(html.js) .say { padding-top: 0; height: calc(100svh + (var(--n) - 0.5) * 66svh); }
+    :global(html.js) .say-pin { position: sticky; top: 0; height: 100svh; min-height: 420px; overflow: clip; display: grid; align-items: center; }
+    :global(html.js) .say-in { width: 100%; }
+    :global(html.js) .say-h { gap: 0; min-height: 3.7em; align-items: center; }
+    /* every part sits in the same place, growing out from the left margin */
+    :global(html.js) .say-part { grid-area: 1 / 1; opacity: 0; transform-origin: 0 50%; will-change: transform, opacity; }
+    :global(html.js) .say-rail { display: flex; gap: 8px; margin-top: clamp(32px, 3.6vw, 52px); }
+    .say-rail i { width: clamp(28px, 3vw, 44px); height: 2px; background: var(--line); overflow: hidden; }
+    .say-rail b { display: block; height: 100%; background: var(--maroon); transform: scaleX(0); transform-origin: 0 50%; }
+  }
+  @media (max-width: 899px) {
+    :global(html.js) .say { height: calc(100svh + (var(--n) - 0.5) * 56svh); }
+    .say-h { line-height: 1.2; }
+    :global(html.js) .say-h { min-height: 4.9em; }
+  }
+  @media (max-width: 899px) and (prefers-reduced-motion: reduce) { .say { height: auto !important; } }
+</style>

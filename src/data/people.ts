@@ -5,7 +5,7 @@ import type { ImgKey } from './images';
 export const leadership: { name: string; role: string; image: string; bio: string; linkedin?: string }[] = [
   {
     name: 'Sandip Gaiwal',
-    role: 'Director & Partner · Strategic Consultant', // CONFIRM title
+    role: 'Founder & Partner',
     image: 'sandip-gaiwal',
     bio: '30+ years in civil engineering, including 20 years as an officer at MCGM. A trusted technical advisor on structural integrity, compliance and setting up new projects.',
   },

@@ -1,3 +1,5 @@
+import photos from './photos.json' with { type: 'json' };
+
 // DEMO IMAGES (Unsplash). Swap for the client's portraits, renders and site photos.
 export const IMG = {
   towerUp: '1486406146926-c627a92ad1ab',
@@ -57,16 +59,16 @@ export const IMG = {
 
 export type ImgKey = keyof typeof IMG;
 
-// The client's own images, converted to WebP at these widths (public/img/<key>-<w>.webp).
-export const LOCAL: Record<string, number[]> = {"sandip-gaiwal":[240,480,800,1000],"jayant-gaiwal":[240,480,800,1000],"project-01":[480,800,1024],"project-02":[480,800,1046],"project-03":[480,800,837],"project-04":[480,800,1200,1536],"project-05":[480,800,1200,1536],"project-06":[480,800,1200,1536]};
-/** the nearest local width at or above w (or the largest) */
-export const localUrl = (key: string, w: number) => {
-  const ws = LOCAL[key];
-  return `/img/${key}-${ws.find((x) => x >= w) ?? ws[ws.length - 1]}.webp`;
+// Every picture is a file in this project (public/img): the demo photos above, brought in by
+// scripts/fetch-photos.mjs, and the client's own. Nothing is loaded from another site.
+interface Photo { r: number; w: number[]; p: string } // height / width, widths, folder
+export const photo = (key: string): Photo => {
+  const q = (photos as Record<string, Photo>)[key];
+  if (!q) throw new Error(`No picture "${key}": run scripts/fetch-photos.mjs`);
+  return q;
 };
-
-export const imgUrl = (key: ImgKey | string, w = 1600, h?: number) => {
-  if (LOCAL[key]) return localUrl(key, w);
-  const id = (IMG as Record<string, string>)[key] ?? key;
-  return `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=${w}${h ? `&h=${h}` : ''}&q=72`;
+/** the nearest width at or above w (or the largest) */
+export const imgUrl = (key: string, w = 1600) => {
+  const q = photo(key);
+  return `/img/${q.p}${key}-${q.w.find((x) => x >= w) ?? q.w[q.w.length - 1]}.webp`;
 };
