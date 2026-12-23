@@ -13,8 +13,8 @@ import { projects, IMPRESSION } from '../data/projects';
 import { leadership } from '../data/people';
 import { stats } from '../data/site';
 
-// the first four, numbered as on the Projects page
-const featured = projects.slice(0, 4).map((p, i) => ({ ...p, n: i + 1 }));
+// every confirmed project, numbered as on the Projects page
+const featured = projects.map((p, i) => ({ ...p, n: i + 1 }));
 ---
 <Base tone="dark" description="Gaiwal Group is a family-led Mumbai real estate group: construction, redevelopment and strategic partnerships, built on three decades of engineering experience.">
   <Hero />
@@ -98,7 +98,7 @@ const featured = projects.slice(0, 4).map((p, i) => ({ ...p, n: i + 1 }));
                 <span class="sp-n">{String(p.n).padStart(2, '0')}</span>
                 <span class="sp-main">
                   <span class="sp-name">{p.location.split(',')[0]}</span>
-                  <span class="sp-meta">{p.location.split(',').slice(1).join(',').trim()}</span>
+                  {p.location.includes(',') && <span class="sp-meta">{p.location.split(',').slice(1).join(',').trim()}</span>}
                 </span>
                 <span class="sp-go" aria-hidden="true"><Arrow dir="up-right" /></span>
               </a>
