@@ -19,7 +19,7 @@ Node 22.12 or newer. Astro is pinned to v6 (v7 needs Node 22.23+), and Vite to v
 |---|---|
 | Headline, phone, WhatsApp, address, stats | `src/data/site.ts` |
 | The six companies (names, legal names, colours, services, process, emails) | `src/data/ventures.ts` |
-| Projects (client rule: image + location only, labelled “Artist’s impression”) | `src/data/projects.ts`, `src/components/ProjectTile.astro` |
+| Projects (client rule: image + location only, labelled “Artist’s impression”); a project marked `standby` is kept in the file but not shown | `src/data/projects.ts`, `src/components/ProjectTile.astro`, `src/components/Impression.astro` |
 | Leadership, partners, strengths, vision, mission, values, why us, quote | `src/data/people.ts` |
 | Open roles | `src/data/roles.ts` |
 | Pictures: all are files in this project. Client images in `public/img/`, demo photos in `public/img/p/`, sizes in `src/data/photos.json`. After adding a photo, run `node --experimental-strip-types scripts/fetch-photos.mjs` | `src/data/images.ts`, `src/components/Img.astro` |

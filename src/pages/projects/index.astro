@@ -13,7 +13,7 @@ import { projects } from '../../data/projects';
     lead="Homes built for a luxurious lifestyle, designed with care and delivered with the trust our name stands for."
     meta={[
       { k: 'Projects shown', v: String(projects.length).padStart(2, '0') },
-      { k: 'Cities', v: 'Mumbai · Pune' },
+      { k: 'Cities', v: 'Mumbai · Pune · Daman' },
     ]}
   />
 
@@ -22,10 +22,10 @@ import { projects } from '../../data/projects';
       <h2 class="sr-only">Our projects</h2>
       <ul role="list" class="pj-grid">
         {projects.map((p, i) => (
-          <li><ProjectTile p={p} n={i + 1} i={i} /></li>
+          <li><ProjectTile p={p} n={i + 1} i={i} sizes={i === projects.length - 1 && i % 2 === 0 ? '(max-width: 899px) 100vw, 90vw' : undefined} /></li>
         ))}
       </ul>
-      <p class="pj-note muted">Images are artist’s impressions. Some are blurred and some locations withheld to respect client confidentiality.</p>
+      <p class="pj-note muted">Images are artist’s impressions. Some details are blurred to respect client confidentiality.</p>
     </div>
   </section>
 
@@ -43,6 +43,8 @@ import { projects } from '../../data/projects';
   /* two columns, the right one set lower: an editorial rhythm rather than a uniform grid */
   .pj-grid { margin-top: clamp(40px, 5vw, 72px); display: grid; grid-template-columns: 1fr 1fr; gap: clamp(56px, 7vw, 104px) clamp(32px, 4vw, 64px); }
   .pj-grid > li:nth-child(even) { margin-top: clamp(0px, 9vw, 140px); }
+  /* an odd one out at the end takes the full width */
+  .pj-grid > li:last-child:nth-child(odd) { grid-column: 1 / -1; }
   .pj-note { margin-top: clamp(48px, 6vw, 80px); font-size: 14px; max-width: 60ch; }
 
   .pj-cta { background: var(--paper); padding-block: clamp(80px, 10vw, 140px); text-align: center; }

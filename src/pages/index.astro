@@ -7,13 +7,14 @@ import Statement from '../components/Statement.astro';
 import WorldMap from '../components/WorldMap.astro';
 import Gallery from '../components/Gallery.astro';
 import Img from '../components/Img.astro';
+import Impression from '../components/Impression.astro';
 import Arrow from '../components/Arrow.astro';
 import { projects, IMPRESSION } from '../data/projects';
 import { leadership } from '../data/people';
 import { stats } from '../data/site';
 
-// the four with confirmed locations
-const featured = [0, 1, 3, 5].map((i) => ({ ...projects[i], n: i + 1 }));
+// the first four, numbered as on the Projects page
+const featured = projects.slice(0, 4).map((p, i) => ({ ...p, n: i + 1 }));
 ---
 <Base tone="dark" description="Gaiwal Group is a family-led Mumbai real estate group: construction, redevelopment and strategic partnerships, built on three decades of engineering experience.">
   <Hero />
@@ -85,7 +86,7 @@ const featured = [0, 1, 3, 5].map((i) => ({ ...projects[i], n: i + 1 }));
                 <Img src={p.image} alt="" w={1200} ratio={1.2} sizes="(max-width: 899px) 100vw, 45vw" />
               </div>
             ))}
-            <span class="sp-tag">{IMPRESSION}</span>
+            <Impression />
           </div>
         </div>
 
@@ -93,7 +94,7 @@ const featured = [0, 1, 3, 5].map((i) => ({ ...projects[i], n: i + 1 }));
           {featured.map((p, i) => (
             <li data-reveal style={`--d:${i}`}>
               <a href="/projects" class:list={['sp-row', { 'is-on': i === 0 }]} data-i={i}>
-                <span class="sp-thumb media"><Img src={p.image} alt={`${IMPRESSION}, ${p.location}`} w={900} ratio={0.62} sizes="100vw" /></span>
+                <span class="sp-thumb media"><Img src={p.image} alt={`${IMPRESSION}, ${p.location}`} w={900} ratio={0.62} sizes="100vw" /><Impression /></span>
                 <span class="sp-n">{String(p.n).padStart(2, '0')}</span>
                 <span class="sp-main">
                   <span class="sp-name">{p.location.split(',')[0]}</span>
@@ -228,13 +229,12 @@ const featured = [0, 1, 3, 5].map((i) => ({ ...projects[i], n: i + 1 }));
     inset: 0;
     background: linear-gradient(145deg, rgba(255, 255, 255, 0.78), rgba(255, 255, 255, 0.5) 55%, rgba(255, 255, 255, 0.62));
   }
-  .sp-media { position: relative; z-index: 1; border-radius: 6px; overflow: hidden; box-shadow: 0 30px 60px -32px rgba(27, 35, 70, 0.45); }
+  .sp-media { position: relative; z-index: 1; border-radius: 0 6px 6px 6px; overflow: hidden; box-shadow: 0 30px 60px -32px rgba(27, 35, 70, 0.45); }
   .sp-media::before { content: ''; display: block; aspect-ratio: 4 / 4.8; background: #e2e6dd; }
   .sp-img { position: absolute; inset: 0 0 auto; aspect-ratio: 4 / 4.8; overflow: hidden; opacity: 0; transition: opacity 0.7s var(--ease); }
   .sp-img :global(img) { width: 100%; height: 100%; object-fit: cover; transform: scale(1.06); transition: transform 1.6s var(--ease); }
   .sp-img.is-on { opacity: 1; }
   .sp-img.is-on :global(img) { transform: none; }
-  .sp-tag { position: absolute; left: 0; top: 0; z-index: 2; padding: 8px 12px; border-radius: 0; background: rgba(14, 28, 74, 0.72); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); color: var(--ivory); font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }
 
   .sp-list { border-top: 1px solid var(--line); }
   .sp-row {
@@ -278,7 +278,7 @@ const featured = [0, 1, 3, 5].map((i) => ({ ...projects[i], n: i + 1 }));
     .sp-body { grid-template-columns: 1fr; }
     .sp-stage { display: none; }
     .sp-row { grid-template-columns: 32px minmax(0, 1fr) 40px; gap: 12px 14px; padding: 24px 0 28px; }
-    .sp-thumb { display: block; grid-column: 1 / -1; aspect-ratio: 16 / 10; margin-bottom: 8px; }
+    .sp-thumb { display: block; grid-column: 1 / -1; aspect-ratio: 16 / 10; margin-bottom: 8px; border-top-left-radius: 0; }
     .sp-go { grid-column: 3; grid-row: 2; width: 40px; height: 40px; }
     .sp-row.is-on .sp-name { transform: none; }
     .pc-inner .btn-row { width: 100%; }

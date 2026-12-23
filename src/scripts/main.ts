@@ -91,11 +91,18 @@ if (!(navigator as any).connection?.saveData) {
     };
     next(); next(); next();
   };
-  const idle = () => ('requestIdleCallback' in window ? requestIdleCallback(early, { timeout: 3000 }) : setTimeout(early, 800));
+  let begun = false;
+  const idle = () => {
+    if (begun) return;
+    begun = true;
+    'requestIdleCallback' in window ? requestIdleCallback(early, { timeout: 3000 }) : setTimeout(early, 800);
+  };
   const opened = () => {
     const h = document.documentElement;
-    if (h.classList.contains('intro') && !h.classList.contains('intro-done')) addEventListener('gw:intro-done', idle, { once: true });
-    else idle();
+    if (h.classList.contains('intro') && !h.classList.contains('intro-done')) {
+      addEventListener('gw:intro-done', idle, { once: true });
+      setTimeout(idle, 9500); // opened by the safety timer instead (Base.astro): no event comes then
+    } else idle();
   };
   if (document.readyState === 'complete') opened();
   else addEventListener('load', opened, { once: true });
