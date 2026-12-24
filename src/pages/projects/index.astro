@@ -1,4 +1,5 @@
 ---
+import Ramp from '../../components/Ramp.astro';
 import Base from '../../layouts/Base.astro';
 import PageIntro from '../../components/PageIntro.astro';
 import ProjectTile from '../../components/ProjectTile.astro';
@@ -31,7 +32,7 @@ import { projects } from '../../data/projects';
 
   <section class="pj-cta">
     <div class="container pj-cta-in">
-      <p class="eyebrow" data-reveal>Have a property in mind?</p>
+      <p class="eyebrow" data-reveal><Ramp text="Have a property in mind?" /></p>
       <h2 class="pj-cta-t" data-reveal style="--d:1">Your building could be <em>next.</em></h2>
       <a class="btn" href="/partner" data-reveal style="--d:2">Partner with us <Arrow /></a>
     </div>

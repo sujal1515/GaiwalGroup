@@ -1,4 +1,5 @@
 ---
+import Ramp from '../components/Ramp.astro';
 import Base from '../layouts/Base.astro';
 import Hero from '../components/Hero.astro';
 import Amenities from '../components/Amenities.astro';
@@ -23,7 +24,7 @@ const featured = projects.map((p, i) => ({ ...p, n: i + 1 }));
   <!-- Legacy: the words take their colour as they scroll up the screen (client, Dec 2026) -->
   <section class="section legacy">
     <div class="container">
-      <p class="eyebrow" data-reveal>Our legacy</p>
+      <p class="eyebrow" data-reveal><Ramp text="Our legacy" /></p>
       <h2 class="legacy-statement" data-scrub>
         A family name on every agreement, and every building. Gaiwal Group is a Mumbai-based real estate firm focused on construction, redevelopment and strategic partnerships. From society redevelopments to new builds, we create thoughtful spaces built for your comfort.
       </h2>
@@ -58,7 +59,7 @@ const featured = projects.map((p, i) => ({ ...p, n: i + 1 }));
     <div class="container">
       <div class="sp-head">
         <div>
-          <p class="eyebrow" data-reveal>Selected projects</p>
+          <p class="eyebrow" data-reveal><Ramp text="Selected projects" /></p>
           <h2 class="h2 mt-s" data-reveal style="--d:1">Homes built for <em>a luxurious lifestyle.</em></h2>
         </div>
         <div class="sp-intro" data-reveal style="--d:2">
@@ -120,7 +121,7 @@ const featured = projects.map((p, i) => ({ ...p, n: i + 1 }));
         <WorldMap />
       </div>
       <div class="lead-text">
-        <p class="eyebrow" data-reveal>Leadership</p>
+        <p class="eyebrow" data-reveal><Ramp text="Leadership" /></p>
         <h2 class="h2 mt-s" data-reveal style="--d:1">Led by the <em>Gaiwal family</em></h2>
         <p class="muted mt-m" data-reveal style="--d:2">
           Two generations of civil engineers: forty years in Mumbai, thirty of them at MCGM, and engineering experience from the UK, brought home. Hands-on involvement, with a long-term vision.
@@ -145,7 +146,7 @@ const featured = projects.map((p, i) => ({ ...p, n: i + 1 }));
   <section class="partner-cta section--tight">
     <div class="container pc-inner">
       <div>
-        <p class="eyebrow" data-reveal>Partner with us</p>
+        <p class="eyebrow" data-reveal><Ramp text="Partner with us" /></p>
         <h2 class="h2 mt-s" data-reveal style="--d:1">Own land or lead a society?</h2>
         <p class="muted mt-s" data-reveal style="--d:2">Tell us about your property. A director will call you back within two working days.</p>
       </div>
@@ -272,7 +273,7 @@ const featured = projects.map((p, i) => ({ ...p, n: i + 1 }));
   .leader-role { font-size: 14px; color: var(--slate); }
 
   .partner-cta { background: var(--green); }
-  .partner-cta .eyebrow { color: var(--navy); }
+  .partner-cta .eyebrow { --mark: var(--navy); }
   .partner-cta .muted { color: #18234c; }
   .partner-cta .btn--green { --bg: var(--navy); --fg: var(--ivory); }
   .pc-inner { display: flex; justify-content: space-between; align-items: flex-end; gap: 32px; flex-wrap: wrap; }

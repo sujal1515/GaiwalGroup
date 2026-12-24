@@ -1,11 +1,12 @@
 ---
+import Ramp from '../components/Ramp.astro';
 import Base from '../layouts/Base.astro';
 import Arrow from '../components/Arrow.astro';
 ---
 <Base title="Page not found" tone="dark">
   <section class="nf on-dark">
     <div class="container">
-      <p class="eyebrow">Error 404</p>
+      <p class="eyebrow"><Ramp text="Error 404" /></p>
       <h1 class="display mt-s">This plot is <em>still empty.</em></h1>
       <p class="lead mt-m">The page you were looking for has moved or does not exist.</p>
       <div class="btn-row mt-l">

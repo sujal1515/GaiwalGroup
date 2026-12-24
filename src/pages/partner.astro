@@ -1,4 +1,5 @@
 ---
+import Ramp from '../components/Ramp.astro';
 import Base from '../layouts/Base.astro';
 import PageIntro from '../components/PageIntro.astro';
 import EnquiryForm from '../components/EnquiryForm.astro';
@@ -26,7 +27,7 @@ const who = [
   <section class="section">
     <div class="container">
       <div class="pw-head">
-        <p class="eyebrow" data-reveal>Opportunities we seek</p>
+        <p class="eyebrow" data-reveal><Ramp text="Opportunities we seek" /></p>
         <h2 class="h2" data-reveal style="--d:1">Three ways <em>to work together.</em></h2>
       </div>
       <ol class="pw-who" role="list">
@@ -44,7 +45,7 @@ const who = [
   <section class="section section--paper" id="form">
     <div class="container form-sec">
       <div class="form-sec-l">
-        <p class="eyebrow" data-reveal>Send a proposal</p>
+        <p class="eyebrow" data-reveal><Ramp text="Send a proposal" /></p>
         <h2 class="h2 mt-s" data-reveal style="--d:1">Tell us about <em>your property.</em></h2>
         <p class="muted mt-m" data-reveal style="--d:2">Your details go straight to the Gaiwal Group team. We will call you back within two working days.</p>
         <nav class="direct" aria-label="Other ways to reach us" data-reveal style="--d:3">

@@ -1,4 +1,5 @@
 ---
+import Ramp from '../../components/Ramp.astro';
 import Base from '../../layouts/Base.astro';
 import PageHero from '../../components/PageHero.astro';
 import Process from '../../components/Process.astro';
@@ -59,7 +60,7 @@ const jsonld = {
     <div class="container">
       <div class="head-row">
         <div>
-          <p class="eyebrow" data-reveal>What we do</p>
+          <p class="eyebrow" data-reveal><Ramp text="What we do" /></p>
           <h2 class="h2 mt-s" data-reveal style="--d:1">Services from <em>{v.name}</em></h2>
         </div>
         <div class="promise" data-reveal style="--d:2">
@@ -93,7 +94,7 @@ const jsonld = {
     <div class="container">
       <div class="head-row">
         <div>
-          <p class="eyebrow" data-reveal>In the field</p>
+          <p class="eyebrow" data-reveal><Ramp text="In the field" /></p>
           <h2 class="h2 mt-s" data-reveal style="--d:1">Our work, <em>on site</em></h2>
         </div>
         <a href="/projects" class="link-arrow" data-reveal>All group projects <Arrow /></a>
@@ -112,7 +113,7 @@ const jsonld = {
   <section class="section section--paper" id="enquire">
     <div class="container grid-12">
       <div class="enq-l">
-        <p class="eyebrow" data-reveal>Talk to us</p>
+        <p class="eyebrow" data-reveal><Ramp text="Talk to us" /></p>
         <h2 class="h2 mt-s" data-reveal style="--d:1">Speak with <em>{v.name}</em></h2>
         <p class="muted mt-m" data-reveal style="--d:2">Send us a few details and the right person will call you back, usually the same working day.</p>
         <ul role="list" class="enq-links mt-l" data-reveal style="--d:3">
@@ -130,7 +131,7 @@ const jsonld = {
   <!-- Other ventures -->
   <section class="section--tight others">
     <div class="container">
-      <p class="eyebrow">Also part of Gaiwal Group</p>
+      <p class="eyebrow"><Ramp text="Also part of Gaiwal Group" /></p>
       <ul role="list" class="others-list mt-m">
         {others.map((o) => (
           <li>
@@ -154,7 +155,7 @@ const jsonld = {
   .vh-chip { min-height: 52px; display: inline-flex; align-items: center; padding: 0 20px; border: 1px solid rgba(255, 255, 255, 0.3); border-radius: 4px; font-size: 15px; }
   .vh-chip:hover { border-color: #fff; }
   .promise { max-width: 380px; border-left: 2px solid var(--accent); padding-left: 24px; }
-  .promise-k { font-size: 12px; letter-spacing: 0.18em; text-transform: uppercase; font-weight: 600; color: var(--accent); }
+  .promise-k { font-size: 15px; letter-spacing: -0.005em; font-weight: 600; color: var(--accent); }
   .promise-t { font-family: var(--serif); font-size-adjust: var(--display-adjust); font-weight: var(--display-w); letter-spacing: -0.01em; font-size: 26px; line-height: 1.2; margin-top: 8px; }
   .services { display: grid; grid-template-columns: repeat(2, 1fr); gap: 24px; }
   .service { background: #fff; border: 1px solid var(--line); border-top: 3px solid var(--accent); border-radius: 4px; padding: 40px; display: grid; gap: 14px; align-content: start; }
@@ -172,7 +173,7 @@ const jsonld = {
   .enq-l { grid-column: 1 / span 5; }
   .enq-r { grid-column: 7 / span 6; }
   .enq-links li { display: grid; grid-template-columns: 110px 1fr; gap: 12px; align-items: center; padding: 14px 0; border-top: 1px solid var(--line); }
-  .enq-links span { font-size: 12px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--slate); }
+  .enq-links span { font-size: 15px; font-weight: 600; letter-spacing: -0.005em; color: var(--slate); }
   .enq-links a { color: var(--accent); font-weight: 600; min-height: 44px; display: flex; align-items: center; word-break: break-word; }
   .others { background: var(--ivory); border-top: 1px solid var(--line); }
   .others-list { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; }

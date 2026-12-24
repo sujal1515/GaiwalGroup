@@ -1,4 +1,5 @@
 ---
+import Ramp from '../../components/Ramp.astro';
 import Base from '../../layouts/Base.astro';
 import PageIntro from '../../components/PageIntro.astro';
 import Img from '../../components/Img.astro';
@@ -19,7 +20,7 @@ import { site } from '../../data/site';
   <!-- story: one large statement, then the detail in two columns -->
   <section class="section ab-story">
     <div class="container">
-      <p class="eyebrow" data-reveal>Our story</p>
+      <p class="eyebrow" data-reveal><Ramp text="Our story" /></p>
       <p class="ab-statement mt-m" data-scrub>
         It started with neighbours asking the family for advice: was this agreement fair, could this building be saved, <em>what would the rules allow?</em>
       </p>
@@ -34,7 +35,7 @@ import { site } from '../../data/site';
   <section class="section section--paper">
     <div class="container">
       <div class="ab-head">
-        <p class="eyebrow" data-reveal>Our strengths</p>
+        <p class="eyebrow" data-reveal><Ramp text="Our strengths" /></p>
         <h2 class="h2" data-reveal style="--d:1">Engineers first, <em>and family always.</em></h2>
       </div>
       <ol class="ab-chapters" role="list">
@@ -53,11 +54,11 @@ import { site } from '../../data/site';
   <section class="section">
     <div class="container ab-vm">
       <div data-reveal>
-        <p class="eyebrow">Vision</p>
+        <p class="eyebrow"><Ramp text="Vision" /></p>
         <p class="ab-vm-t">{vision}</p>
       </div>
       <div data-reveal style="--d:1">
-        <p class="eyebrow">Mission</p>
+        <p class="eyebrow"><Ramp text="Mission" /></p>
         <p class="ab-vm-t">{mission}</p>
       </div>
     </div>
@@ -67,7 +68,7 @@ import { site } from '../../data/site';
   <section class="section">
     <div class="container">
       <div class="ab-head">
-        <p class="eyebrow" data-reveal>How the group fits together</p>
+        <p class="eyebrow" data-reveal><Ramp text="How the group fits together" /></p>
         <div>
           <h2 class="h2" data-reveal style="--d:1">One family, <em>six specialists.</em></h2>
           <p class="muted mt-s ab-note" data-reveal style="--d:2">Enquiries reach the group, and the right specialist picks them up: a single point of contact for everything your property needs.</p>
@@ -95,7 +96,7 @@ import { site } from '../../data/site';
   <section class="section section--dark">
     <div class="container">
       <div class="ab-head">
-        <p class="eyebrow" data-reveal>What we stand for</p>
+        <p class="eyebrow" data-reveal><Ramp text="What we stand for" /></p>
         <h2 class="h2" data-reveal style="--d:1">Three values we <em>work by.</em></h2>
       </div>
       <div class="ab-values">
@@ -114,7 +115,7 @@ import { site } from '../../data/site';
   <section class="section">
     <div class="container">
       <div class="ab-head">
-        <p class="eyebrow" data-reveal>Why choose us</p>
+        <p class="eyebrow" data-reveal><Ramp text="Why choose us" /></p>
         <h2 class="h2" data-reveal style="--d:1">What working with a family <em>feels like.</em></h2>
       </div>
       <ul class="ab-why" role="list">
@@ -194,7 +195,7 @@ import { site } from '../../data/site';
   .ab-quote { margin: clamp(64px, 8vw, 120px) auto 0; max-width: 920px; text-align: center; }
   .ab-quote p { text-wrap: balance; }
   .ab-quote p { font-family: var(--sans); font-size-adjust: var(--display-adjust); font-style: normal; font-weight: 560; letter-spacing: -0.03em; font-size: clamp(1.9rem, 3.2vw, 2.9rem); line-height: 1.22; color: var(--navy); }
-  .ab-quote footer { margin-top: 20px; font-size: 12px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--deep-green); }
+  .ab-quote footer { margin-top: 20px; font-size: 15px; font-weight: 600; letter-spacing: -0.005em; color: var(--deep-green); }
   .ab-next { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; }
   .ab-link { display: block; color: var(--navy); }
   .ab-link-media { aspect-ratio: 16 / 11; }
@@ -202,7 +203,7 @@ import { site } from '../../data/site';
   .ab-link:hover .ab-link-media :global(img) { transform: scale(1.04); }
   .ab-link-row { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 18px 0; border-bottom: 1px solid var(--line); }
   .ab-link-row span { display: grid; gap: 6px; font-family: var(--serif); font-size-adjust: var(--display-adjust); font-weight: var(--display-w); letter-spacing: -0.01em; font-size: clamp(1.4rem, 2vw, 1.9rem); line-height: 1.1; }
-  .ab-link-row small { font-size: 12px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--maroon); }
+  .ab-link-row small { font-size-adjust: none; font-weight: 560; font-size: 15px; letter-spacing: -0.005em; color: var(--maroon); }
   .ab-link-row i { width: 48px; height: 48px; border-radius: 50%; border: 1px solid var(--line); display: grid; place-items: center; flex: none; transition: background 0.4s, color 0.4s, transform 0.5s var(--ease); }
   .ab-link-row i :global(svg) { width: 18px; }
   .ab-link:hover .ab-link-row i { background: var(--navy); color: var(--ivory); transform: translateX(4px); }

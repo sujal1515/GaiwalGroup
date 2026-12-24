@@ -1,4 +1,5 @@
 ---
+import Ramp from './Ramp.astro';
 import Img from './Img.astro';
 interface Props {
   eyebrow: string;
@@ -24,13 +25,14 @@ const { eyebrow, title, lead, image, bg = 'var(--navy)', crumbs = [] } = Astro.p
         {crumbs.map((c) => (<><span>/</span><a href={c.href}>{c.label}</a></>))}
       </nav>
     )}
-    <p class="eyebrow hero-fade" style="--i:1">{eyebrow}</p>
+    <p class="eyebrow hero-fade" style="--i:1"><Ramp text={eyebrow} /></p>
     <h1 class="h1 phero-title hero-rise" style="--i:1" set:html={title} />
     {lead && <p class="lead phero-lead hero-rise" style="--i:2">{lead}</p>}
     <slot />
   </div>
 </section>
 <style>
+  .phero .eyebrow { --mark: var(--ivory); } /* it can sit over a photograph */
   .phero {
     position: relative; background: var(--bg); color: var(--ivory); overflow: hidden;
     padding: calc(var(--header-h) + clamp(64px, 10vw, 140px)) 0 clamp(64px, 8vw, 112px);

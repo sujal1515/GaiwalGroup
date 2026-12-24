@@ -1,4 +1,5 @@
 ---
+import Ramp from '../../components/Ramp.astro';
 import Base from '../../layouts/Base.astro';
 import PageHero from '../../components/PageHero.astro';
 import Img from '../../components/Img.astro';
@@ -21,7 +22,7 @@ import { leadership, quote } from '../../data/people';
             <Img src={l.image} alt={`Portrait of ${l.name}`} w={800} ratio={1.25} sizes="(max-width: 899px) 180px, 320px" />
           </div>
           <div class="leader-text">
-            <p class="eyebrow" data-reveal>{l.role}</p>
+            <p class="eyebrow" data-reveal><Ramp text={l.role} /></p>
             <h2 class="h1 mt-s" data-reveal style="--d:1">{l.name}</h2>
             <p class="lead muted mt-m" data-reveal style="--d:2">{l.bio}</p>
             {l.linkedin && <a class="link-arrow mt-m" href={l.linkedin} target="_blank" rel="noopener" data-reveal style="--d:3">LinkedIn <Arrow dir="up-right" /></a>}
@@ -33,7 +34,7 @@ import { leadership, quote } from '../../data/people';
 
   <section class="section section--dark">
     <div class="container quote-wrap">
-      <p class="eyebrow" data-reveal>From the family</p>
+      <p class="eyebrow" data-reveal><Ramp text="From the family" /></p>
       <blockquote class="quote" data-reveal style="--d:1">
         “{quote}”
       </blockquote>

@@ -1,0 +1,15 @@
+---
+/* The words of a small label (`.eyebrow`), set from hair-thin at the first letter to bold at the last.
+   Screen readers get the plain words; the letters are only for the eye. Motion is in global.css. */
+interface Props { text: string }
+const { text } = Astro.props;
+const THIN = 200, BOLD = 800;
+const last = Math.max(text.length - 1, 1);
+let at = 0;
+const words = text.split(' ').map((word) => {
+  const from = at;
+  at += word.length + 1;
+  return [...word].map((ch, k) => ({ ch, n: from + k, w: Math.round((THIN + (BOLD - THIN) * ((from + k) / last) ** 1.15) / 50) * 50 }));
+});
+---
+<span class="sr-only">{text}</span><span class="ramp" aria-hidden="true">{words.map((w, k) => <Fragment>{k > 0 && ' '}<span class="ramp-w">{w.map((l) => <span class="lt" style={`--w:${l.w};--n:${l.n}`}>{l.ch}</span>)}</span></Fragment>)}</span>

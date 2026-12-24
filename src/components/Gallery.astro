@@ -1,4 +1,5 @@
 ---
+import Ramp from './Ramp.astro';
 import Img from './Img.astro';
 interface Props { rows: string[][]; eyebrow?: string; title?: string }
 const { rows, eyebrow = 'On site', title = 'Work in <em>progress</em>, always' } = Astro.props;
@@ -28,7 +29,7 @@ const ALT: Record<string, string> = {
 ---
 <section class="gallery section--tight">
   <div class="container gallery-head">
-    <p class="eyebrow">{eyebrow}</p>
+    <p class="eyebrow"><Ramp text={eyebrow} /></p>
     <h2 class="h2 mt-s" set:html={title} data-reveal />
   </div>
   <div class="drift-wrap" aria-label="Photo gallery">

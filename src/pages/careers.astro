@@ -1,4 +1,5 @@
 ---
+import Ramp from '../components/Ramp.astro';
 import Base from '../layouts/Base.astro';
 import PageIntro from '../components/PageIntro.astro';
 import EnquiryForm from '../components/EnquiryForm.astro';
@@ -36,7 +37,7 @@ const jsonld = {
   <section class="section">
     <div class="container cr-why">
       <div class="cr-why-l">
-        <p class="eyebrow" data-reveal>Why Gaiwal Group</p>
+        <p class="eyebrow" data-reveal><Ramp text="Why Gaiwal Group" /></p>
         <h2 class="h2 mt-s" data-reveal style="--d:1">Learn from people who <em>still go to site.</em></h2>
         <ol class="cr-perks" role="list">
           {perks.map((p, i) => (
@@ -64,7 +65,7 @@ const jsonld = {
     <div class="container">
       <div class="cr-head">
         <div>
-          <p class="eyebrow" data-reveal>Open positions</p>
+          <p class="eyebrow" data-reveal><Ramp text="Open positions" /></p>
           <h2 class="h2 mt-s" data-reveal style="--d:1">Current <em>openings.</em></h2>
         </div>
         <p class="cr-count" data-reveal style="--d:2"><strong>{String(roles.length).padStart(2, '0')}</strong> roles in Mumbai</p>
@@ -95,7 +96,7 @@ const jsonld = {
   <section class="section" id="apply">
     <div class="container form-sec">
       <div class="form-sec-l">
-        <p class="eyebrow" data-reveal>Apply</p>
+        <p class="eyebrow" data-reveal><Ramp text="Apply" /></p>
         <h2 class="h2 mt-s" data-reveal style="--d:1">Send us <em>your CV.</em></h2>
         <p class="muted mt-m" data-reveal style="--d:2">No open roles right now. Send your CV with a short note on what you’d like to do, and we will keep it on file. PDF or Word, up to 5 MB.</p>
         <nav class="direct" aria-label="Other ways to reach us" data-reveal style="--d:3">

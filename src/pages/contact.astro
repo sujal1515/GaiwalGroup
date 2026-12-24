@@ -1,4 +1,5 @@
 ---
+import Ramp from '../components/Ramp.astro';
 import Base from '../layouts/Base.astro';
 import PageIntro from '../components/PageIntro.astro';
 import EnquiryForm from '../components/EnquiryForm.astro';
@@ -29,7 +30,7 @@ const mapSrc = `https://www.google.com/maps?q=${encodeURIComponent(site.mapQuery
   <section class="section">
     <div class="container form-sec">
       <div class="form-sec-l">
-        <p class="eyebrow" data-reveal>Send an enquiry</p>
+        <p class="eyebrow" data-reveal><Ramp text="Send an enquiry" /></p>
         <h2 class="h2 mt-s" data-reveal style="--d:1">How can we <em>help?</em></h2>
         <div class="ct-office" data-reveal style="--d:2">
           <p class="ct-k">Head office</p>
@@ -50,7 +51,7 @@ const mapSrc = `https://www.google.com/maps?q=${encodeURIComponent(site.mapQuery
   <section class="section section--paper">
     <div class="container">
       <div class="ct-head">
-        <p class="eyebrow" data-reveal>Company emails</p>
+        <p class="eyebrow" data-reveal><Ramp text="Company emails" /></p>
         <h2 class="h2" data-reveal style="--d:1">Write to a <em>company directly.</em></h2>
       </div>
       <ul role="list" class="ct-reg">
@@ -71,14 +72,14 @@ const mapSrc = `https://www.google.com/maps?q=${encodeURIComponent(site.mapQuery
   .ct-quick { margin-top: clamp(40px, 5vw, 64px); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
   .ct-quick a { display: grid; grid-template-columns: 1fr 44px; grid-template-rows: auto auto; gap: 8px 16px; align-items: end; padding: 28px 28px 28px 0; color: var(--navy); }
   .ct-quick a + a { padding-left: 28px; border-left: 1px solid var(--line); }
-  .ct-quick small { font-size: 12px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--maroon); }
+  .ct-quick small { font-size: 15px; font-weight: 600; letter-spacing: -0.005em; color: var(--maroon); }
   .ct-quick span { grid-column: 1; font-family: var(--serif); font-size-adjust: var(--display-adjust); font-weight: var(--display-w); letter-spacing: -0.01em; font-size: clamp(1.3rem, 2vw, 1.9rem); line-height: 1.1; overflow-wrap: anywhere; }
   .ct-quick i { grid-column: 2; grid-row: 1 / span 2; width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line); display: grid; place-items: center; transition: background 0.4s, color 0.4s, transform 0.5s var(--ease); }
   .ct-quick i :global(svg) { width: 16px; }
   .ct-quick a:hover i { background: var(--navy); color: var(--ivory); transform: rotate(-45deg); }
 
   .ct-office { margin-top: 32px; padding: 28px; background: var(--maroon); color: var(--ivory); border-radius: 6px; display: grid; gap: 12px; }
-  .ct-k { font-size: 12px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--green); }
+  .ct-k { font-size: 15px; font-weight: 600; letter-spacing: -0.005em; color: var(--green); }
   .ct-office address { font-style: normal; font-family: var(--serif); font-size-adjust: var(--display-adjust); font-weight: var(--display-w); letter-spacing: -0.01em; font-size: clamp(1.3rem, 1.9vw, 1.7rem); line-height: 1.25; }
   .ct-hours { font-size: 14px; color: rgba(250,250,247, 0.78); }
   .ct-map { margin-top: 16px; aspect-ratio: 4 / 3; }

@@ -251,27 +251,37 @@ blockquote :is(footer, cite, figcaption) { font-family: var(--sans); font-style:
 .on-dark em {
   color: var(--accent-bright);
 }
+/* the small label over a heading: only the words, thin at the first letter and bold at the last
+   (Ramp.astro), the reverse of the headings. The weight ripples through as it appears */
 .eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: 12px;
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--accent);
+  --mark: var(--accent);
+  width: fit-content;
+  height: fit-content; /* never stretched by a grid */
+  font-size: 20px;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+  color: var(--mark);
 }
-.eyebrow::before {
-  content: '';
-  width: 28px;
-  height: 1px;
-  background: currentColor;
+.ramp-w { white-space: nowrap; }
+/* the weight moves in steps of 50: too fine to see at this size, but the browser only prepares 13 cuts
+   of the font instead of hundreds, so neither page load nor the ripple slows down */
+@property --wt { syntax: '<number>'; inherits: false; initial-value: 200; }
+.lt { font-weight: var(--w); }
+@supports (font-weight: round(1, 1)) {
+  .lt { --wt: var(--w); font-weight: round(var(--wt), 50); transition: --wt 0.7s var(--ease) calc(var(--n) * 26ms + 0.25s); }
+  [data-reveal]:not(.is-in) .lt { --wt: 200; }
+  .hero-fade .lt { animation: ramp 0.9s var(--ease) calc(var(--n) * 32ms + var(--intro) + 0.4s) backwards; }
+  @media (hover: hover) {
+    .eyebrow:hover .lt { --wt: calc(1000 - var(--w)); transition-delay: calc(var(--n) * 14ms); } /* flips: bold to thin */
+  }
 }
+@keyframes ramp { from { --wt: 200; } }
+/* "Scroll": a slow nod downwards */
+.eyebrow--scroll { font-size: 16px; animation: nod 2.4s ease-in-out infinite; }
+@keyframes nod { 50% { translate: 0 6px; } }
 .section--dark .eyebrow,
 .section--midnight .eyebrow,
-.on-dark .eyebrow {
-  color: var(--accent-bright);
-}
+.on-dark .eyebrow { --mark: var(--accent-bright); }
 .lead {
   font-size: clamp(1.1rem, 1.5vw, 1.3rem);
   line-height: 1.6;
@@ -379,30 +389,48 @@ blockquote :is(footer, cite, figcaption) { font-family: var(--sans); font-style:
     width: 100%;
   }
 }
+/* the arrow button: plain words beside a green disc. Only the disc is coloured, and only the disc moves:
+   on hover it slides on and swells a little while the arrow runs through it */
 .link-arrow {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: 16px;
+  width: fit-content;
+  min-height: 52px;
+  color: var(--navy);
   font-weight: 600;
-  font-size: 15px;
-  min-height: 44px;
-  background-image: linear-gradient(currentColor, currentColor);
-  background-size: 0 1px;
-  background-position: 0 calc(100% - 10px);
-  background-repeat: no-repeat;
-  transition: background-size 0.45s var(--ease);
-}
-.link-arrow:hover {
-  background-size: calc(100% - 28px) 1px;
+  font-size: 18px;
+  line-height: 1.2;
+  letter-spacing: -0.012em;
+  white-space: nowrap;
 }
 .link-arrow svg {
-  width: 18px;
-  height: 18px;
-  transition: transform 0.4s var(--ease);
+  flex: none;
+  width: 46px;
+  height: 46px;
+  padding: 13px;
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--green);
+  color: var(--navy);
+  stroke-width: 2.1;
+  transition: translate 0.5s var(--ease), scale 0.5s var(--ease);
 }
-.link-arrow:hover svg {
-  transform: translateX(4px);
+@media (hover: hover) {
+  .link-arrow:hover svg { translate: 6px 0; scale: 1.08; }
+  .link-arrow:hover svg path { animation: arrow-through 0.55s var(--ease); }
 }
+.link-arrow:focus-visible svg { translate: 6px 0; scale: 1.08; }
+.link-arrow:active svg { scale: 0.94; }
+@keyframes arrow-through {
+  0% { transform: none; }
+  45% { transform: translateX(32px); }
+  45.1% { transform: translateX(-32px); }
+  100% { transform: none; }
+}
+.section--dark .link-arrow,
+.section--midnight .link-arrow,
+.on-dark .link-arrow { color: var(--ivory); }
 
 /* ---------- reveal motion ---------- */
 [data-reveal] {
@@ -712,6 +740,7 @@ blockquote :is(footer, cite, figcaption) { font-family: var(--sans); font-style:
 html.intro { --intro: 0.15s; }
 html.intro .preloader:not(.is-open) ~ main .split-line > span,
 html.intro .preloader:not(.is-open) ~ main .hero-fade,
+html.intro .preloader:not(.is-open) ~ main .hero-fade .lt,
 html.intro .preloader:not(.is-open) ~ main .hero-rise { animation-play-state: paused; }
 
 /* Page-to-page transitions (cross-document View Transitions; browsers without support just navigate). */
@@ -753,7 +782,7 @@ html.intro .preloader:not(.is-open) ~ main .hero-rise { animation-play-state: pa
 /* direct lines: call, WhatsApp, email as ruled rows */
 .direct { margin-top: 32px; border-top: 1px solid var(--line); }
 .direct a { display: grid; grid-template-columns: 96px minmax(0, 1fr) 20px; gap: 16px; align-items: center; min-height: 64px; border-bottom: 1px solid var(--line); color: var(--navy); }
-.direct small { font-size: 12px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--slate); }
+.direct small { font-size: 15px; font-weight: 600; letter-spacing: -0.005em; color: var(--slate); }
 .direct span { font-weight: 600; letter-spacing: -0.005em; font-size: 1.1rem; overflow-wrap: anywhere; transition: color 0.3s; }
 .direct svg { width: 16px; transition: transform 0.4s var(--ease); }
 .direct a:hover span { color: var(--maroon); }

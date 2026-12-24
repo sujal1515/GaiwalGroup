@@ -1,4 +1,5 @@
 ---
+import Ramp from './Ramp.astro';
 interface Props {
   steps: { title: string; text: string }[];
   eyebrow?: string;
@@ -21,7 +22,7 @@ const pad = (n: number) => String(n + 1).padStart(2, '0');
   <div class="process-pin" data-step-pin>
     <div class="container process-grid">
       <div class="process-head">
-        <p class="eyebrow">{eyebrow}</p>
+        <p class="eyebrow"><Ramp text={eyebrow} /></p>
         <h2 class="h2 mt-s" set:html={title} />
         <p class="muted mt-m process-lead">{lead}</p>
       </div>
@@ -57,7 +58,8 @@ const pad = (n: number) => String(n + 1).padStart(2, '0');
 
 <style>
   .process { background: var(--pbg); color: var(--ivory); overflow: hidden; }
-  .process .eyebrow, .process :global(em) { color: var(--pc); }
+  .process .eyebrow { --mark: var(--pc); }
+  .process :global(em) { color: var(--pc); }
   .process .muted { color: rgba(250,250,247, 0.7); }
   .process-pin { min-height: 100vh; display: flex; align-items: center; padding-block: 120px; }
   .process-grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 64px; align-items: center; }
@@ -85,7 +87,7 @@ const pad = (n: number) => String(n + 1).padStart(2, '0');
     color: transparent; -webkit-text-stroke: 1px var(--pc);
   }
   .pstep-n::before { content: attr(data-n); }
-  .pstep-k { font-size: 12px; letter-spacing: 0.18em; text-transform: uppercase; color: rgba(250,250,247, 0.7); font-weight: 600; margin-bottom: 12px; }
+  .pstep-k { font-size: 15px; letter-spacing: -0.005em; color: rgba(250,250,247, 0.7); font-weight: 600; margin-bottom: 12px; }
   .pstep .h3 { font-size: clamp(2rem, 3vw, 2.8rem); }
   .pstep-t { margin-top: 16px; font-size: 18px; color: rgba(250,250,247, 0.78); max-width: 38ch; }
   .process-swipe { display: none; }

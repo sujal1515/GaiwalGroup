@@ -1,4 +1,5 @@
 ---
+import Ramp from '../../components/Ramp.astro';
 import Base from '../../layouts/Base.astro';
 import PageHero from '../../components/PageHero.astro';
 import Arrow from '../../components/Arrow.astro';
@@ -16,7 +17,7 @@ import { partners } from '../../data/people';
     <div class="container">
       <div class="head-row">
         <div>
-          <p class="eyebrow" data-reveal>Partners</p>
+          <p class="eyebrow" data-reveal><Ramp text="Partners" /></p>
           <h2 class="h2 mt-s" data-reveal style="--d:1">People we <em>work alongside</em></h2>
         </div>
         <p class="muted head-copy" data-reveal style="--d:2">We choose partners the way our clients choose us: on track record, transparency and how they treat people.</p>
@@ -49,7 +50,7 @@ import { partners } from '../../data/people';
   .plist { border-top: 1px solid var(--line); }
   .pitem { display: grid; grid-template-columns: 48px minmax(0, 4fr) minmax(0, 7fr); gap: 16px 32px; padding: clamp(28px, 3vw, 40px) 0; border-bottom: 1px solid var(--line); align-items: start; }
   .pitem-name { font-family: var(--serif); font-size-adjust: var(--display-adjust); font-weight: var(--display-w); letter-spacing: -0.01em; font-size: clamp(1.6rem, 2.4vw, 2.2rem); line-height: 1.05; color: var(--navy); }
-  .pitem-firm { margin-top: 8px; font-size: 13px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--deep-green); }
+  .pitem-firm { margin-top: 8px; font-size: 14px; font-weight: 600; letter-spacing: -0.005em; color: var(--deep-green); }
   .pitem-text { line-height: 1.7; max-width: 62ch; }
   @media (max-width: 899px) {
     .pitem { grid-template-columns: 1fr; gap: 10px; }
