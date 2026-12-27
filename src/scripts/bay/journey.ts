@@ -24,10 +24,12 @@ const KEYS: Key[] = [
   [25, [164, 50.9, -1805.4], [-287.9, 120.2, -2442], 40, 0.114, 1.19],
   [26, [130, 66, -1870], [-300, 128, -2450], 40, 0.115, 1.195],
 ];
-export const FILM_LENGTH = 26;
+/** the film plays its keys at twice their pace (client, Dec 2026) */
+export const PACE = 2;
+export const FILM_LENGTH = 26 / PACE;
 // the sun is behind the camera and only climbs a little, so the whole sky slowly brightens
 const SUN: [number, number][] = [[0, 29], [26, 36]];
-const BUILD: [number, number] = [16.6, 24.4]; // when the two towers go up
+const BUILD: [number, number] = [15.4, 23.8]; // when the two towers go up
 
 /** a cubic through the keys with matching speed and acceleration, starting and ending at rest */
 function spline(ts: number[], v: number[]) {
@@ -57,9 +59,10 @@ const P = [0, 1, 2].map((i) => ch((k) => k[1][i])), L = [0, 1, 2].map((i) => ch(
 const fov = ch((k) => k[3]), tod = ch((k) => k[4]), exp = ch((k) => k[5]);
 const aside = spline([0, 5, 9, 12.5, 16, 19], [0.11, 0.26, 0.36, 0.27, 0.09, 0]);
 
-/** where the film is at t seconds; below zero it holds the opening. The tall cut sees far less sideways, so it
+/** where the film is after so many seconds of playing; below zero it holds the opening. The tall cut sees far less sideways, so it
  *  stays turned towards the great towers and joins the wide one's line as the camera reaches the city */
-export const journey = (t: number, tall = false) => {
+export const journey = (at: number, tall = false) => {
+  const t = at * PACE;
   const pos = P.map((f) => f(t)) as V3, look = L.map((f) => f(t)) as V3;
   const turn = tall ? aside(t) : 0;
   if (turn) {

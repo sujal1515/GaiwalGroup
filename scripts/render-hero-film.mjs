@@ -1,7 +1,7 @@
 // Renders the home hero's film from the 3D bay scene (src/scripts/bay), frame by frame, so it plays as an
 // ordinary video: 60 fps everywhere, no 3D on the visitor's device. RUN THIS AFTER ANY CHANGE TO THE SCENE.
 //   1. npm run dev
-//   2. node scripts/render-hero-film.mjs <path to ffmpeg> [path to chrome]     (about twenty minutes)
+//   2. node scripts/render-hero-film.mjs <path to ffmpeg> [path to chrome]     (a few minutes on a separate graphics card)
 // The camera, sun and light are keyed in src/scripts/bay/journey.ts (FILM_LENGTH there must match LENGTH here).
 // Writes src/assets/hero/{wide,tall}.mp4, and their opening frames as .webp stills. The files are fingerprinted by the build, so no browser can keep an
 // old copy. The last DISSOLVE seconds melt into the held opening frame, so the loop has no cut.
@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url';
 
 const [ffmpeg, chromePath = 'C:/Program Files/Google/Chrome/Application/chrome.exe'] = process.argv.slice(2);
 if (!ffmpeg) throw new Error('usage: node scripts/render-hero-film.mjs <ffmpeg> [chrome]');
-const LENGTH = 26, DISSOLVE = 1.4, FPS = 60;
+const LENGTH = 13, DISSOLVE = 1, FPS = 60;
 // drawn larger than shown, then scaled down: finer edges than the browser could draw live
 const CUTS = [
   { name: 'wide', draw: [2880, 1440], out: [1920, 960], crf: 28, rate: 5 },
@@ -30,7 +30,7 @@ const run = (args) => {
   if (r.status) throw new Error('ffmpeg failed');
 };
 
-const chrome = spawn(chromePath, ['--headless=new', '--no-first-run', '--remote-debugging-port=' + PORT, '--window-size=1600,1200', '--user-data-dir=' + tmp + '/profile', 'about:blank'], { stdio: 'ignore' });
+const chrome = spawn(chromePath, ['--headless=new', '--no-first-run', '--force_high_performance_gpu', '--remote-debugging-port=' + PORT, '--window-size=1600,1200', '--user-data-dir=' + tmp + '/profile', 'about:blank'], { stdio: 'ignore' });
 try {
   let page;
   for (let i = 0; i < 40 && !page; i++) {

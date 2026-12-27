@@ -9,6 +9,7 @@ import { createPost } from './post';
 import { buildBay } from './bay';
 import { grimeTexture } from './textures';
 import { journey } from './journey';
+import { HAZE } from './clearsky';
 import type { SharedUniforms } from './facade';
 
 export const CHAPTERS = 5;
@@ -96,10 +97,20 @@ export async function initStory(
   };
   await yieldMain();
 
-  const atmo = createAtmosphere(scene, renderer, { shadowSize: quality === 'high' || opts.hero ? 4096 : 2048, mobile: opts.mobile, azOffset: opts.hero ? HERO_SUN : 42, envStep: opts.hero ? 0 : 0.012 }); // sun over the camera's shoulder, front-lighting the skyline as in the footage
+  const atmo = createAtmosphere(scene, renderer, { shadowSize: quality === 'high' || opts.hero ? 4096 : 2048, mobile: opts.mobile, azOffset: opts.hero ? HERO_SUN : 42, envStep: opts.hero ? 1 : 0.012 }); // sun over the camera's shoulder, front-lighting the skyline as in the footage
+  const sky = opts.hero ? atmo.clearSky(HERO_SUN + 102, 32) : null;
   const world = await buildBay(scene, shared, { aniso, mobile: opts.mobile, water: opts.mobile ? 'simple' : 'mirror', mirrorRes: quality === 'high' || opts.hero ? 1024 : 512, mirrorEvery: quality === 'high' || opts.hero ? 1 : 2, lite: quality !== 'high', sunDir: atmo.sunDir });
   const SHOTS = makeShots(world.poi);
   const post = direct ? null : createPost(renderer, scene, camera, quality);
+  if (sky) {
+    if (post) {
+      post.finish.uniforms.uClear.value = 1;
+      post.finish.uniforms.uVignette.value *= 0.35;
+    }
+    post?.setAO(false); // over these distances it only blackens the bridge's deck
+    atmo.sky.onBeforeRender = (_r: any, _s: any, cam: any) => { sky.uniforms.uSoft.value = cam === camera ? 0 : 1; sky.uniformsNeedUpdate = true; };
+    world.water?.material.uniforms?.waterColor.value.set('#2c4654'); // the sea of a clear morning, not silt
+  }
   const draw = (dt: number) => (post ? post.composer.render(dt) : renderer.render(scene, camera));
   await yieldMain();
 
@@ -253,10 +264,14 @@ export async function initStory(
     if (opts.hero) {
       atmo.hemi.intensity *= 0.75;
       scene.environmentIntensity *= 0.7;
-      atmo.hideSun();
-      (scene.fog as THREE.FogExp2).color.set('#bfced9'); // clear morning haze
+      const fog = scene.fog as THREE.FogExp2;
+      // far things fade into the very colour of the horizon. Drawn straight to the screen, fog is mixed in after
+      // the grading, so there it needs the graded colour
+      if (post) fog.color.copy(HAZE); else fog.color.setRGB(0.682, 0.745, 0.796, THREE.LinearSRGBColorSpace);
+      fog.density = 0.00014;
+      sky!.uniforms.uDrift.value = time * 0.00012; // the clouds drift, just
     }
-    renderer.toneMappingExposure = preset.exposure * (film ? film.exp : lerpKey('exp', idx));
+    renderer.toneMappingExposure = preset.exposure * (film ? film.exp * 1.16 : lerpKey('exp', idx));
     shared.uNight.value = preset.night;
     shared.uDay.value = preset.day;
     world.state.night = preset.night;

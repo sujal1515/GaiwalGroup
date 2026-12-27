@@ -1,6 +1,6 @@
 import photos from './photos.json' with { type: 'json' };
 
-// DEMO IMAGES (Unsplash). Swap for the client's portraits, renders and site photos.
+// DEMO IMAGES (Unsplash; 'pexels:' ids are from Pexels). Swap for the client's portraits, renders and site photos.
 export const IMG = {
   towerUp: '1486406146926-c627a92ad1ab',
   aptBlue: '1545324418-cc1a3fa10c00',
@@ -54,7 +54,7 @@ export const IMG = {
   inPalms: '1750715831822-b9156ee618a5',
   inSteel: '1630309904321-4f320230bced',
   meeting: '1517245386807-bb43f82c33c4',
-  team: '1556761175-5973dc0f32e7',
+  teamIndia: 'pexels:7581119', // an Indian office team over a folder (RDNE Stock project)
   handshake: '1521791136064-7986c2920216',
   openOffice: '1504384308090-c894fdcc538d',
   reflections: '1431576901776-e539bd916ba2',

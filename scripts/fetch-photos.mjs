@@ -29,7 +29,8 @@ const one = async ({ key, id, widths, crop }) => {
   const urls = widths.map((w) => new URL(`${key}-${w}.webp`, out));
   if (!(await Promise.all(urls.map(exists))).every(Boolean)) {
     const top = Math.max(...widths);
-    const r = await fetch(`https://images.unsplash.com/photo-${id}?auto=format&fm=jpg&fit=crop&w=${top}${crop ? `&h=${top * crop}` : ''}&q=88`);
+    const px = id.match(/^pexels:(\d+)$/)?.[1];
+    const r = await fetch(px ? `https://images.pexels.com/photos/${px}/pexels-photo-${px}.jpeg?auto=compress&cs=tinysrgb&w=${top}` : `https://images.unsplash.com/photo-${id}?auto=format&fm=jpg&fit=crop&w=${top}${crop ? `&h=${top * crop}` : ''}&q=88`);
     if (!r.ok) throw new Error(`${key}: ${r.status}`);
     const src = Buffer.from(await r.arrayBuffer());
     await Promise.all(widths.map((w, i) => sharp(src).resize({ width: w }).webp({ quality: w > 1200 ? 66 : 72, effort: 5 }).toFile(urls[i].pathname.replace(/^\/([A-Z]:)/i, '$1').replaceAll('%20', ' '))));

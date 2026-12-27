@@ -2,6 +2,7 @@
 // World axes: east = +x, west (the Arabian Sea) = -x, north = -z.
 import * as THREE from 'three';
 import { Sky } from 'three/examples/jsm/objects/Sky.js';
+import { bakeSky } from './clearsky';
 
 type Preset = {
   t: number;
@@ -179,7 +180,14 @@ export function createAtmosphere(scene: THREE.Scene, renderer: THREE.WebGLRender
     return p;
   };
 
-  /** the film never shows the sun itself */
-  const hideSun = () => { su.showSunDisc.value = 0; };
-  return { sky, sun, hemi, update, hideSun, sunDir, preset: cur };
+  /** the film's own sky: no sun in it, natural clouds, lit from this direction (azimuth and height, degrees) */
+  const clearSky = (azimuth: number, height: number) => {
+    const el = THREE.MathUtils.degToRad(height), az = THREE.MathUtils.degToRad(azimuth);
+    const m = bakeSky(renderer, new THREE.Vector3(Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el)));
+    (sky as THREE.Mesh).material = m;
+    envSky.material = m as any;
+    lastEnvT = -1;
+    return m;
+  };
+  return { sky, sun, hemi, update, clearSky, sunDir, preset: cur };
 }

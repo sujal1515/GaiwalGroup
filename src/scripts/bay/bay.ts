@@ -119,6 +119,36 @@ function deckTexture(aniso: number) {
   return t;
 }
 
+/** the towers' concrete, 8 m of it: poured in 4 m lifts, each a slightly different shade, with a dark joint and a
+ *  bright lip between them, board marks up the face, and rain streaks under every joint */
+function pylonTexture(aniso: number, grain: HTMLCanvasElement) {
+  const c = document.createElement('canvas'), S = 512, q = rng(5126);
+  c.width = c.height = S;
+  const x = c.getContext('2d')!;
+  x.fillStyle = '#eeeae0'; x.fillRect(0, 0, S, S);
+  x.fillStyle = '#ddd7ca'; x.fillRect(0, S / 2, S, S / 2);
+  x.globalAlpha = 0.3; x.globalCompositeOperation = 'multiply'; x.drawImage(grain, 0, 0, S, S);
+  x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1;
+  for (let i = 0; i <= 8; i++) { x.fillStyle = 'rgba(96,84,66,0.16)'; x.fillRect((i * S) / 8, 0, 2, S); }
+  for (const y of [0, S / 2]) {
+    for (let i = 0; i < 46; i++) {
+      const g = x.createLinearGradient(0, y, 0, y + 60 + q() * 150);
+      g.addColorStop(0, `rgba(92,80,62,${0.05 + q() * 0.13})`); g.addColorStop(1, 'rgba(92,80,62,0)');
+      x.fillStyle = g; x.fillRect(q() * S, y, 2 + q() * 9, 210);
+    }
+    x.fillStyle = 'rgba(74,64,50,0.62)'; x.fillRect(0, y, S, 11);
+    x.fillStyle = 'rgba(255,250,238,0.75)'; x.fillRect(0, y + 11, S, 6);
+    x.fillStyle = 'rgba(70,60,46,0.5)';
+    for (let i = 0; i < 4; i++) for (const v of [80, 190]) { x.beginPath(); x.arc((i + 0.5) * (S / 4), y + v, 4, 0, 7); x.fill(); }
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(0.5, 0.5); // members are mapped 4 m to the tile
+  t.anisotropy = aniso;
+  return t;
+}
+
 /* ---------------- geometry helpers ---------------- */
 type Frame = { p: THREE.Vector3; t: THREE.Vector3; n: THREE.Vector3; y: number; c: number; s: number };
 
@@ -228,10 +258,10 @@ export async function buildBay(scene: THREE.Scene, shared: SharedUniforms, o: { 
   const boulderNor = loadTex('/tex/boulder_nor.webp', o.aniso, false);
 
   // weathered off-white concrete of the sea link
-  const bridgeConcrete = new THREE.MeshStandardMaterial({ color: '#e6e0d4', map: concrete.map, normalMap: concrete.normal, normalScale: new THREE.Vector2(0.5, 0.5), roughness: 0.86 });
+  const bridgeConcrete = new THREE.MeshStandardMaterial({ color: '#d6d1c5', map: concrete.map, normalMap: concrete.normal, normalScale: new THREE.Vector2(0.5, 0.5), roughness: 0.86 });
   const pierMat = new THREE.MeshStandardMaterial({ color: '#ffffff', map: concrete.map, normalMap: concrete.normal, normalScale: new THREE.Vector2(0.6, 0.6), roughness: 0.88, vertexColors: true });
   const capMat = new THREE.MeshStandardMaterial({ color: '#3d3a35', map: concrete.map, roughness: 0.95 });
-  const pylonMat = new THREE.MeshStandardMaterial({ color: '#f3efe6', map: concrete.map, normalMap: concrete.normal, normalScale: new THREE.Vector2(0.4, 0.4), roughness: 0.8, emissive: new THREE.Color('#f3e4c4'), emissiveIntensity: 0 });
+  const pylonMat = new THREE.MeshStandardMaterial({ color: '#f4f2ec', map: pylonTexture(16, concrete.map.image as HTMLCanvasElement), normalMap: concrete.normal, normalScale: new THREE.Vector2(0.45, 0.45), roughness: 0.82, emissive: new THREE.Color('#f3e4c4'), emissiveIntensity: 0 });
   const metal = new THREE.MeshStandardMaterial({ color: '#7d8084', roughness: 0.45, metalness: 0.75 });
 
   /* ===================== the sea link ===================== */
@@ -416,7 +446,7 @@ export async function buildBay(scene: THREE.Scene, shared: SharedUniforms, o: { 
   // HDPE-sheathed steel strands: pale grey, with a soft sheen along their length
   const stayMat = new THREE.MeshStandardMaterial({ color: '#f4f5f6', roughness: 0.45, metalness: 0 });
   {
-    const rod = new THREE.CylinderGeometry(0.15, 0.15, 1, 8);
+    const rod = new THREE.CylinderGeometry(0.2, 0.2, 1, 8);
     const im = new THREE.InstancedMesh(rod, stayMat, stayRods.length);
     stayRods.forEach((m, i) => im.setMatrixAt(i, m));
     im.castShadow = true;
@@ -442,10 +472,10 @@ export async function buildBay(scene: THREE.Scene, shared: SharedUniforms, o: { 
     sx.fillRect(0, 0, 5, 4);
     const sailTex = new THREE.CanvasTexture(sc);
     sailTex.anisotropy = o.aniso;
-    sailMat = new THREE.MeshStandardMaterial({ color: '#ffffff', map: sailTex, roughness: 0.5, metalness: 0, transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthWrite: false });
+    sailMat = new THREE.MeshStandardMaterial({ color: '#ffffff', map: sailTex, roughness: 0.5, metalness: 0, transparent: true, opacity: 0.4, side: THREE.DoubleSide, depthWrite: false });
     const sail = new THREE.Mesh(vg, sailMat);
     sail.renderOrder = 3;
-    scene.add(im, sail);
+    scene.add(im, noReflect(sail)); // mirrored, the sails would lie on the water as one pale sheet
   }
   await yieldMain();
 
@@ -943,8 +973,18 @@ export async function buildBay(scene: THREE.Scene, shared: SharedUniforms, o: { 
     const towerP = (x: number, z: number) => clusters.reduce((m, c) => Math.max(m, c.w * Math.exp(-(((x - c.x) ** 2 + (z - c.z) ** 2) / (c.r * c.r)))), 0);
     const pts = farCurve.getSpacedPoints(1200);
     const spare = new FacadeBatch(); // whatever would hide the group's towers goes in here and is never shown, so the rest of the skyline stays put
+    // Room to breathe (client, Dec 2026: fewer buildings): a tower is left out if it would crowd one already
+    // standing, and a few more go by lot. It has its own dice, so the ones that stay do not move.
+    const lot = rng(90210), stood: V2[] = [];
+    let skip = false;
+    const crowded = (x: number, z: number, h: number) => {
+      const near = 74 + (h > 120 ? 14 : 0);
+      if (lot() < 0.24 || stood.some(([a, b]) => Math.hypot(a - x, b - z) < near)) return true;
+      stood.push([x, z]);
+      return false;
+    };
     const add = (poly: V2[], h: number, style: number, y0 = 0) => {
-      const s = seed++, hidden = inTheWay(poly, h), walls = hidden ? spare : batches[style], roofs = hidden ? spare : tops;
+      const s = seed++, hidden = skip || inTheWay(poly, h), walls = hidden ? spare : batches[style], roofs = hidden ? spare : tops;
       walls.prism(poly, y0, h, s);
       roofs.cap(poly, h, s);
       // roof plant: lift machine rooms and water tanks, as on every Mumbai roof
@@ -986,12 +1026,13 @@ export async function buildBay(scene: THREE.Scene, shared: SharedUniforms, o: { 
         d = 14 + r() * 18;
       }
       const poly = h > 100 && r() < 0.4 ? chamfer(w, d, 4).map(([px, pz]) => [px + x, pz + z] as V2) : rect(x, z, w, d);
+      skip = h > 42 ? crowded(x, z, h) : lot() < 0.3;
       if (h > 60) {
         // towers stand on a car-park and retail podium, and some step back at the crown
         const ph = 9 + r() * 12;
         const pod = rect(x + (r() - 0.5) * 6, z + (r() - 0.5) * 6, w + 10 + r() * 16, d + 8 + r() * 14);
         const ps = seed++;
-        const podAt = batches[r() < 0.6 ? FACADE.OFFICE : FACADE.OLD], away = inTheWay(pod, ph);
+        const podAt = batches[r() < 0.6 ? FACADE.OFFICE : FACADE.OLD], away = skip || inTheWay(pod, ph);
         (away ? spare : podAt).prism(pod, 0, ph, ps);
         (away ? spare : tops).cap(pod, ph, ps);
         if (r() < 0.4) {

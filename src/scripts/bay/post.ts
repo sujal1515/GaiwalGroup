@@ -19,13 +19,14 @@ const FinishShader = {
     uTexel: { value: new THREE.Vector2(1 / 1920, 1 / 1080) },
     uFringe: { value: 0.0 },
     uWarm: { value: 0 },
+    uClear: { value: 0 }, // the film's clear air: deeper darks, a little more colour
   },
   vertexShader: /* glsl */ `
     varying vec2 vUv;
     void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
   fragmentShader: /* glsl */ `
     uniform sampler2D tDiffuse;
-    uniform float uTime, uVignette, uGrain, uFringe, uWarm, uSharpen;
+    uniform float uTime, uVignette, uGrain, uFringe, uWarm, uSharpen, uClear;
     uniform vec2 uTexel;
     varying vec2 vUv;
     float rnd(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233)) + uTime * 7.13) * 43758.5453); }
@@ -45,6 +46,8 @@ const FinishShader = {
       float l = dot(col, vec3(0.2126, 0.7152, 0.0722));
       col = mix(col, col * vec3(0.96, 1.0, 1.05), (1.0 - l) * 0.25);
       col = mix(col, col * vec3(1.05, 1.0, 0.94), l * (0.15 + uWarm * 0.2));
+      vec3 deep = clamp(mix(vec3(l), col, 1.14), 0.0, 1.0);
+      col = mix(col, mix(deep, deep * deep * (3.0 - 2.0 * deep), 0.42), uClear);
       col *= 1.0 - uVignette * smoothstep(0.08, 0.55, r2 * 1.4);
       col += (rnd(vUv * 1000.0) - 0.5) * uGrain;
       gl_FragColor = vec4(col, 1.0);
