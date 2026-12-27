@@ -3,10 +3,11 @@
 // every device; clicking between pages skips it (see the inline script in Base). Never with reduced motion.
 //
 // In: the G springs up, the elephant rises out of its bowl and raises its trunk as a real one does: it swings
-// forward and up, curls back over the head, stretches out and sways (scripts/trumpet.ts). This G is drawn
-// opened up, to give the trunk room; as the symbol flies to the header it eases back into the official one,
-// and the live GaiwalMark takes over. (The 3D seal that used to stamp the G is in archive/loader-stamp; the
-// client asked for the G to simply appear.)
+// forward and up, curls back over the head, reaches out and sways (scripts/trumpet.ts). The G is the official
+// one at its full weight, never thinned (client, Dec 2026); where the trunk comes near it, a fine line of paper
+// keeps the two apart. As the symbol flies to the header the elephant eases into its official pose, and the live
+// GaiwalMark takes over. (The 3D seal that used to stamp the G is in archive/loader-stamp; the client asked for
+// the G to simply appear.)
 // The page's real loading progress draws a fine circle around it. It leaps ahead on each beat (the G, the
 // elephant coming up, the trunk going up) and settles like a spring, and a short phrase pops in word by word
 // between two lines. The bounce and the early leaps make the same wait feel shorter.
@@ -20,12 +21,12 @@
 import GaiwalMark from './GaiwalMark.astro';
 import LogoInk from './LogoInk.astro';
 import { logoPaths as P, LOGO_VIEWBOX } from '../data/logo';
-import { letter, trumpet, draw } from '../scripts/trumpet';
+import { ARC, BOWL, trumpet, draw } from '../scripts/trumpet';
 
 // one per beat; the rest only if the page is slow to arrive
 const PHRASES = ['Drawing the plans', 'Laying the foundation', 'A legacy built on trust', 'Raising the structure', 'Adding the finishing touches'];
 
-const g0 = letter(1), p0 = trumpet(0), d0 = draw(p0);
+const p0 = trumpet(0), d0 = draw(p0);
 ---
 <div class="preloader" aria-hidden="true" data-preloader>
   <div class="pl-sheet"></div>
@@ -44,12 +45,13 @@ const g0 = letter(1), p0 = trumpet(0), d0 = draw(p0);
           <defs>
             <LogoInk id="pl-ink" />
             <!-- the rising elephant shows only inside the G -->
-            <clipPath id="pl-in"><path d="M60 100H440V414H388C312 478 198 482 142.5 389.7L127.5 372.6 122 357 120.6 328 120.4 312 60 300Z" /></clipPath>
+            <clipPath id="pl-in"><path d="M60 100H440V405.6H374.64C304.1 460.58 200.91 465.6 142.54 389.66L129 372 122 357 120.6 328 120.4 312 60 300Z" /></clipPath>
           </defs>
-          <g transform={g0.fit} data-pl-g>
-            <path d={g0.arc} data-pl-top />
+          <g>
+            <path d={ARC} />
             <g clip-path="url(#pl-in)" data-pl-clip>
               <g transform={`translate(0 ${p0.y})`} data-pl-rise>
+                <path d={d0.trunk} fill="#fcfcfa" stroke="#fcfcfa" stroke-width="8" stroke-linejoin="round" data-pl-trunk />
                 <path d={d0.head} data-pl-head />
                 <path d={d0.trunk} data-pl-trunk />
                 <!-- the eye, and a thin line that parts the tusk from the trunk: painted in the colour of the
@@ -60,7 +62,7 @@ const g0 = letter(1), p0 = trumpet(0), d0 = draw(p0);
               </g>
             </g>
             <!-- in front, so nothing shows through it while the elephant is still down there -->
-            <path d={g0.bowl} data-pl-bowl />
+            <path d={BOWL} />
           </g>
         </svg>
         <GaiwalMark size={0} reach={1400} label="" live={false} class="pl-mark" />
@@ -246,13 +248,13 @@ const g0 = letter(1), p0 = trumpet(0), d0 = draw(p0);
 
 <script>
   // the elephant rises out of the bowl of the G and raises its trunk; it sways until the page is ready, then
-  // G and elephant ease back into the official mark in flight, and the live one takes over
-  import { letter, trumpet, settle, draw, READY } from '../scripts/trumpet';
+  // it eases into its official pose in flight, and the live mark takes over
+  import { trumpet, settle, draw, READY } from '../scripts/trumpet';
   const root = document.querySelector<HTMLElement>('[data-preloader]');
   if (root && document.documentElement.classList.contains('intro') && !root.classList.contains('is-gone')) {
     const q = <T extends Element>(n: string) => root.querySelector<T>(`[data-pl-${n}]`)!;
-    const head = q('head'), trunk = q('trunk'), face = q('face'), eye = q('eye'), lift = q('rise'), clip = q('clip');
-    const top = q('top'), bowl = q('bowl'), whole = q('g'), tusks = root.querySelectorAll('[data-pl-tusk]');
+    const head = q('head'), trunks = root.querySelectorAll('[data-pl-trunk]'), face = q('face'), eye = q('eye'), lift = q('rise'), clip = q('clip');
+    const tusks = root.querySelectorAll('[data-pl-tusk]');
     const mark = root.querySelector<SVGSVGElement>('.pl-mark')!;
     const PACE = 1.6, BACK = 1.15, CLOCK = 2.8; // how long the way back takes, and where in its round the live mark picks up
     let t = 0, last = 0, left = -1, pace = PACE; // brisk here, easing to the live mark's own time
@@ -267,16 +269,10 @@ const g0 = letter(1), p0 = trumpet(0), d0 = draw(p0);
       const u = left < 0 ? 0 : Math.min(1, (t - left) / BACK), k = u * u * u * (u * (u * 6 - 15) + 10);
       pace = PACE + (1 - PACE) * k;
       let p = trumpet(t);
-      if (k) {
-        p = settle(p, CLOCK + t - left, k);
-        const g = letter(1 - k);
-        top.setAttribute('d', g.arc);
-        bowl.setAttribute('d', g.bowl);
-        whole.setAttribute('transform', g.fit);
-      }
+      if (k) p = settle(p, CLOCK + t - left, k);
       const d = draw(p);
       head.setAttribute('d', d.head);
-      trunk.setAttribute('d', d.trunk);
+      trunks.forEach((x) => x.setAttribute('d', d.trunk));
       face.setAttribute('transform', d.face);
       tusks.forEach((x) => x.setAttribute('d', d.tusk));
       tusks[0].setAttribute('stroke-width', (4.5 * p.tusk).toFixed(2));

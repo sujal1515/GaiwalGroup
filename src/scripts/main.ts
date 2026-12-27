@@ -367,7 +367,7 @@ document.querySelectorAll<HTMLFormElement>('form[data-form]').forEach((form) => 
       btn?.removeAttribute('disabled');
       if (status) {
         status.className = 'form-status is-ok';
-        status.textContent = form.dataset.success || 'Thank you. We have received your message and will reply within one working day.';
+        status.textContent = form.dataset.success || 'Thank you. We have received your message and will be in touch.';
         status.focus();
       }
     }, 700);

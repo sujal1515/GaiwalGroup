@@ -287,7 +287,7 @@ vec3 fNTan = vec3(0.0, 0.0, 1.0);
     vec2 tilt = vec2(h21(id + seed) - 0.5, h21(id.yx - seed) - 0.5);
     fNTan = normalize(vec3(tilt * 0.03 * pane, 1.0));
     float lit;
-    vec3 inside = room(vec2(f.x, (f.y - 0.28) / 0.65), id + seed * 13.0, V, N, vec3(cell.x, cell.y, 10.0), 1.0, lit);
+    vec3 inside = room(clamp(vec2(f.x, (f.y - 0.28) / 0.65), 0.002, 0.998), id + seed * 13.0, V, N, vec3(cell.x, cell.y, 10.0), 1.0, lit);
     float gf = gridFade(g);
     inside = mix(inside, roomAvg(1.0), gf);
     fEmit += mix(pane, 0.6, gf) * inside * (1.0 - F) * 0.6;
@@ -326,7 +326,7 @@ export function facadeMaterial(style: number, shared: SharedUniforms, extra: { c
       .replace('#include <common>', '#include <common>\n' + common)
       .replace('#include <metalnessmap_fragment>', fragCompute + '\nroughnessFactor = fRough;\nmetalnessFactor = fMetal;')
       .replace('#include <normal_fragment_maps>', fragNormal)
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += fEmit;');
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += clamp(fEmit, vec3(0.0), vec3(8.0));');
   };
   mat.customProgramCacheKey = () => 'facade' + style;
   return { mat, uniforms: own };

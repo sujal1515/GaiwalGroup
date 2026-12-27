@@ -8,7 +8,7 @@ export interface Venture {
   logo: { src: string; w: number; h: number }; // the company's own logo, trimmed, 240px tall
   accent: string; // brand accent, passes 4.5:1 on ivory
   accentDeep: string; // hero background
-  email: string;
+  email: string; // the addresses in use for now (client, Dec 2026), until the gaiwalgroup.com ones are bought
   oneLine: string;
   tagline: string;
   intro: string;
@@ -28,7 +28,7 @@ export const ventures: Venture[] = [
     initials: 'GAJ',
     accent: '#2F5FD0',
     accentDeep: '#12265A',
-    email: 'gajinfra@gaiwalgroup.com',
+    email: 'gajinfrallp@gmail.com',
     oneLine: 'Society redevelopment, joint development and land partnerships.',
     tagline: 'Redevelopment, done with the residents — not to them.',
     intro:
@@ -60,7 +60,7 @@ export const ventures: Venture[] = [
     initials: 'S',
     accent: '#3E6B1F',
     accentDeep: '#1A2E0D',
-    email: 'somtil@gaiwalgroup.com',
+    email: 'somtil2015@gmail.com',
     oneLine: 'DC rules, plans for approval, and legal, arbitration and court matters.',
     tagline: 'Approvals, without the guesswork.',
     intro:
@@ -90,7 +90,7 @@ export const ventures: Venture[] = [
     initials: 'SC',
     accent: '#A4532A',
     accentDeep: '#3B1E10',
-    email: 'sucheta@gaiwalgroup.com',
+    email: 'info@scellp.org',
     oneLine: 'Structural and RCC audits, design advice, estimating and costing.',
     tagline: 'Engineering eyes on every slab.',
     intro:
@@ -120,7 +120,7 @@ export const ventures: Venture[] = [
     initials: 'VE',
     accent: '#6E4A63',
     accentDeep: '#2B1A27',
-    email: 'vaishnavi@gaiwalgroup.com',
+    email: 'vaishentp2015@gmail.com',
     oneLine: 'Civil engineering, feasibility studies, site supervision and PMC (Project Managing Consultant).',
     tagline: 'Sound engineering from the first sketch.',
     intro:
@@ -151,7 +151,7 @@ export const ventures: Venture[] = [
     initials: 'NV',
     accent: '#86691F',
     accentDeep: '#2E240A',
-    email: 'nripesh@gaiwalgroup.com',
+    email: 'nripeshllp@gmail.com',
     oneLine: 'Property, brokerage and interiors, and consultancy for media and entertainment.',
     tagline: 'The right home, then the right interiors.',
     intro:
@@ -183,7 +183,7 @@ export const ventures: Venture[] = [
     initials: 'GA',
     accent: '#8E2C3F',
     accentDeep: '#33101A',
-    email: 'associates@gaiwalgroup.com',
+    email: 'gaiwal.associates@gmail.com',
     oneLine: 'Vastu analysis, remedies and Vastu-compliant shortlisting.',
     tagline: 'Spaces in balance.',
     intro:

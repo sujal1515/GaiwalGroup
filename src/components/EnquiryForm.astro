@@ -6,8 +6,8 @@ interface Props { variant?: 'contact' | 'partner' | 'careers'; preset?: string; 
 const { variant = 'contact', preset, id = variant } = Astro.props;
 const f = (name: string) => `${id}-${name}`;
 const success = {
-  contact: 'Thank you. Your enquiry has reached the Gaiwal Group team and we will reply within one working day.',
-  partner: 'Thank you. A director will review your proposal and contact you within two working days.',
+  contact: 'Thank you. Your enquiry has reached the Gaiwal Group team, and the right person will be in touch.',
+  partner: 'Thank you. A director will review your proposal and get in touch.',
   careers: 'Thank you for applying. We have received your details and CV and will be in touch if there is a fit.',
 }[variant];
 ---

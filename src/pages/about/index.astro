@@ -5,11 +5,11 @@ import PageIntro from '../../components/PageIntro.astro';
 import Img from '../../components/Img.astro';
 import Arrow from '../../components/Arrow.astro';
 import { ventures } from '../../data/ventures';
-import { values, strengths, whyUs, vision, mission, quote } from '../../data/people';
+import { values, whyUs, vision, mission, quote } from '../../data/people';
 import { site } from '../../data/site';
 
 ---
-<Base title="About us" description="Gaiwal Group is a Mumbai-based real estate firm focused on construction, redevelopment and strategic partnerships. Our story, strengths, vision and values." tone="light">
+<Base title="About us" description="Gaiwal Group is a Mumbai-based real estate firm focused on construction, redevelopment and strategic partnerships. Our story, vision and values." tone="light">
   <PageIntro
     index="02"
     label="About"
@@ -31,27 +31,8 @@ import { site } from '../../data/site';
     </div>
   </section>
 
-  <!-- strengths as an index -->
-  <section class="section section--paper">
-    <div class="container">
-      <div class="ab-head">
-        <p class="eyebrow" data-reveal><Ramp text="Our strengths" /></p>
-        <h2 class="h2" data-reveal style="--d:1">Engineers first, <em>and family always.</em></h2>
-      </div>
-      <ol class="ab-chapters" role="list">
-        {strengths.map((c, i) => (
-          <li data-reveal style={`--d:${i}`}>
-            <span class="ab-n">{String(i + 1).padStart(2, '0')}</span>
-            <h3 class="ab-t">{c.title}</h3>
-            <p class="muted">{c.text}</p>
-          </li>
-        ))}
-      </ol>
-    </div>
-  </section>
-
   <!-- vision and mission -->
-  <section class="section">
+  <section class="section section--paper">
     <div class="container ab-vm">
       <div data-reveal>
         <p class="eyebrow"><Ramp text="Vision" /></p>
@@ -134,7 +115,7 @@ import { site } from '../../data/site';
   <section class="section">
     <div class="container ab-next">
       <a href="/about/leadership" class="ab-link" data-reveal>
-        <div class="media ab-link-media"><Img src="sandip-gaiwal" alt="" w={1000} ratio={0.7} sizes="(max-width: 899px) 100vw, 50vw" /></div>
+        <div class="media ab-link-media ab-link-media--whole"><Img src="sandip-gaiwal"alt="" w={1000} ratio={0.7} sizes="(max-width: 899px) 100vw, 50vw" /></div>
         <div class="ab-link-row"><span><small>Leadership</small>Meet Sandip and Jayant</span><i aria-hidden="true"><Arrow /></i></div>
       </a>
       <a href="/about/people" class="ab-link" data-reveal style="--d:1">
@@ -155,15 +136,6 @@ import { site } from '../../data/site';
 
   .ab-head { display: grid; grid-template-columns: 3fr 9fr; gap: 32px; align-items: baseline; margin-bottom: clamp(40px, 5vw, 64px); }
   .ab-note { max-width: 52ch; }
-
-  .ab-chapters { border-top: 1px solid rgba(27,35,70, 0.2); }
-  .ab-chapters li {
-    display: grid; grid-template-columns: 3fr 3fr 6fr; grid-template-areas: 'n t d'; gap: 4px 32px;
-    padding: 32px 0; border-bottom: 1px solid rgba(27,35,70, 0.2); align-items: start;
-  }
-  .ab-n { grid-area: n; font-size: 13px; font-weight: 600; color: var(--maroon); font-variant-numeric: tabular-nums; }
-  .ab-t { grid-area: t; font-family: var(--serif); font-size-adjust: var(--display-adjust); font-weight: var(--display-w); letter-spacing: -0.01em; line-height: 1.02; font-size: clamp(1.6rem, 2.6vw, 2.4rem); }
-  .ab-chapters .muted { grid-area: d; max-width: 46ch; line-height: 1.65; padding-top: 4px; }
 
   .ab-reg { border-top: 1px solid var(--line); }
   .ab-reg li > a, .ab-reg-parent {
@@ -199,6 +171,12 @@ import { site } from '../../data/site';
   .ab-next { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; }
   .ab-link { display: block; color: var(--navy); }
   .ab-link-media { aspect-ratio: 16 / 11; }
+  /* the portrait is shown whole, on its own white (client, Dec 2026) */
+  .ab-link-media--whole { background: #fefefe; }
+  .ab-link-media--whole :global(img) {
+    width: auto !important; height: 100% !important; aspect-ratio: 4 / 5 !important; margin-inline: auto; transform-origin: 50% 100%;
+    mask-image: linear-gradient(90deg, #000 93%, transparent); /* the photo ends at the sleeve: let it fade, not stop */
+  }
   .ab-link-media :global(img) { transition: transform 1.4s var(--ease); }
   .ab-link:hover .ab-link-media :global(img) { transform: scale(1.04); }
   .ab-link-row { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 18px 0; border-bottom: 1px solid var(--line); }
@@ -216,7 +194,6 @@ import { site } from '../../data/site';
   @media (max-width: 899px) {
     .ab-cols { grid-template-columns: 1fr; gap: 16px; }
     .ab-head { grid-template-columns: 1fr; gap: 12px; }
-    .ab-chapters li { grid-template-columns: 1fr; grid-template-areas: 'n' 't' 'd'; gap: 8px; padding: 28px 0; }
     .ab-reg li > a, .ab-reg-parent { grid-template-columns: 92px minmax(0, 1fr) 44px; gap: 16px; padding: 18px 0; }
     .ab-logo { height: 44px; }
     .ab-logo img { max-width: 92px; max-height: 40px; }

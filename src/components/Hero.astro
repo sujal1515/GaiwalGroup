@@ -1,9 +1,10 @@
 ---
 import Ramp from './Ramp.astro';
-// Home hero (client feedback, Dec 2026): moving scenery instead of buildings. The sun rises behind the
-// towers of the sea link, the camera swings round past the bridge and the coastal road, glides across the
-// bay to the Worli skyline, then melts back into the sunrise and plays again. Scrolling does not affect
-// it, and nothing names the shots (the client preferred it without).
+// Home hero (client feedback, Dec 2026): moving scenery instead of buildings. A bright morning over the sea
+// link: the great pair of towers and the two small pairs toward south Bombay, as on the real bridge. The
+// camera swings round to the city, where two towers in the logo's blues go up floor by floor, then the film
+// melts back into its opening and plays again. The sun itself is never shown: the bridge faces west, where it
+// does not rise. Scrolling does not affect the film, and nothing names the shots (the client preferred it so).
 // It is a real video, rendered at 60 fps from our own 3D bay (src/scripts/bay), so it plays the same on
 // every device. src/assets/hero holds a wide and a tall cut, and the opening frame of each as a still,
 // shown until the video plays (and instead of it with reduced motion or Save-Data).
@@ -104,13 +105,13 @@ const last = words.pop();
   /* the film's first frame is the still, so it can simply take its place */
   .hero-film { display: block; object-fit: cover; opacity: 0; transition: opacity 0.35s linear; pointer-events: none; }
   .hero.is-live .hero-film { opacity: 1; }
-  /* a quiet shade for the copy: deeper at the foot and the left, clear across the sky */
+  /* a quiet shade behind the words and the header only: the sky stays bright (client, Dec 2026) */
   .hero-shade {
     pointer-events: none;
     background:
-      linear-gradient(0deg, rgba(10, 16, 38, 0.72) 0%, rgba(10, 16, 38, 0.34) 34%, rgba(10, 16, 38, 0) 62%),
-      linear-gradient(90deg, rgba(10, 16, 38, 0.52) 0%, rgba(10, 16, 38, 0) 60%),
-      linear-gradient(180deg, rgba(10, 16, 38, 0.32) 0%, rgba(10, 16, 38, 0) 18%);
+      radial-gradient(62% 56% at 6% 66%, rgba(10, 16, 38, 0.62) 0%, rgba(10, 16, 38, 0.36) 45%, rgba(10, 16, 38, 0) 100%),
+      linear-gradient(0deg, rgba(10, 16, 38, 0.62) 0%, rgba(10, 16, 38, 0.2) 38%, rgba(10, 16, 38, 0) 60%),
+      linear-gradient(180deg, rgba(10, 16, 38, 0.42) 0%, rgba(10, 16, 38, 0) 17%);
   }
 
   .hero-copy {
@@ -120,14 +121,14 @@ const last = words.pop();
     right: 0;
     bottom: clamp(96px, 15vh, 150px);
   }
-  .hero .eyebrow { --mark: var(--ivory); text-shadow: 0 1px 16px rgba(10, 16, 38, 0.55); }
+  .hero .eyebrow { --mark: var(--ivory); text-shadow: 0 1px 14px rgba(10, 16, 38, 0.7); }
   .hero-title {
     margin-top: 16px;
     max-width: 13ch;
     font-size: clamp(2.9rem, 6.4vw, 6.4rem);
     line-height: 0.98;
     color: var(--ivory);
-    text-shadow: 0 2px 30px rgba(10, 16, 38, 0.25);
+    text-shadow: 0 2px 30px rgba(10, 16, 38, 0.38);
   }
   .hero-title :global(em) { color: var(--green); }
   .hero-lead {
@@ -169,8 +170,8 @@ const last = words.pop();
     .hero-foot { display: none; }
     .hero-shade {
       background:
-        linear-gradient(0deg, rgba(10, 16, 38, 0.8) 0%, rgba(10, 16, 38, 0.45) 45%, rgba(10, 16, 38, 0) 75%),
-        linear-gradient(180deg, rgba(10, 16, 38, 0.35) 0%, rgba(10, 16, 38, 0) 20%);
+        linear-gradient(0deg, rgba(10, 16, 38, 0.82) 0%, rgba(10, 16, 38, 0.56) 42%, rgba(10, 16, 38, 0.34) 54%, rgba(10, 16, 38, 0) 70%),
+        linear-gradient(180deg, rgba(10, 16, 38, 0.4) 0%, rgba(10, 16, 38, 0) 16%);
     }
   }
 </style>

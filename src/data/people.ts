@@ -68,12 +68,6 @@ export const values = [
   { title: 'Hands-on approach', text: 'Directors personally involved from the first drawing to the final handover.' },
 ];
 
-export const strengths = [
-  { title: 'Family-led', text: 'Hands-on involvement from two generations of civil engineers.' },
-  { title: 'Rooted in Mumbai', text: 'A strong local network built over decades in the city.' },
-  { title: 'Engineering-first', text: 'Structural integrity, compliance and quality in every decision.' },
-];
-
 export const whyUs = ['Personalised attention', 'Transparent dealings', 'Faster decision-making', 'A strong local network'];
 
 export const vision = 'Real estate is built on trust as much as it is built on concrete.';

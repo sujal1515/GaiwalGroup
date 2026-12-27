@@ -1,9 +1,9 @@
 // The loader's elephant: it raises its trunk the way a real one does (keyed from the client's reference
 // film, Dec 2026). The trunk hangs; the head tips up and the trunk swings forward and up, the tip trailing;
 // it curls back over the head, holds, then straightens to its full length and sways.
-// The official G has no room for that, so the loader's G is drawn opened up: a slimmer top stroke, a short
-// bar and a deeper bowl. As the page opens, G and elephant ease back into the official artwork, and the live
-// mark (scripts/elephant.ts) carries on from there.
+// The G is always the official one, at its full weight (client, Dec 2026), so the trunk plays inside it: up as
+// far as the letter leaves room, back over the head, then out through its opening, where it sways. As the page
+// opens it eases into the official pose, and the live mark (scripts/elephant.ts) carries on from there.
 // The head is the official outline. The trunk is drawn along a centre line, so it can take any pose.
 import { logoPaths as L } from '../data/logo.ts';
 import { makeElephant, gesture, NECK } from './elephant.ts';
@@ -13,28 +13,10 @@ const D = Math.PI / 180;
 const ss = (x: number) => { const t = Math.min(1, Math.max(0, x)); return t * t * (3 - 2 * t); };
 const mix = (a: number, b: number, k: number) => a + (b - a) * k;
 
-/* ---- the G: the same strokes drawn twice, official and opened up ---- */
-const ARC = [
-  [127.58, 277.88, 148.18, 180.58, 254.63, 168.25, 336.19, 194.37, 331.53, 214.89, 291.07, 219.66, 286.41, 240.18, 266.14, 234.78, 232.57, 231.98, 208.15, 251.69, 195.79, 250.52, 182.34, 253.39, 166.33, 265.6, 153.21, 261.7, 140.36, 268.47, 127.58, 277.88],
-  [118, 262, 138, 152, 256, 132, 350, 167, 346, 184, 314, 186, 308, 204, 279, 191, 235, 188, 200, 206, 185, 207, 167, 216, 153, 233, 140, 233, 129, 246, 118, 262],
-];
+/* ---- the G: the official strokes; the bowl is the body without the elephant ---- */
+export const ARC = L.arc;
 // from the jaw, round the outside, up the right edge, along the bar and back through the bowl to the chin
-const BOWL = [
-  [154.64, 373.91, 148.28, 376.62, 140.24, 377.03, 129.12, 372.2, 133.6, 378, 138, 384, 142.54, 389.66, 200.91, 465.6, 304.1, 460.58, 374.64, 405.6, 374.64, 365, 374.64, 325, 374.64, 285.02, 339, 285.02, 303, 285.02, 267.58, 285.02, 270.32, 300.35, 273.05, 315.69, 275.79, 331.02, 285.2, 343.23, 306.3, 335.29, 324.12, 335.29, 316.89, 348.75, 303.52, 360.79, 290.19, 368.23, 245.72, 393.06, 260.23, 354.3, 239.72, 363.32, 229.31, 367.9, 214.39, 377.21, 202.8, 364.83, 198.77, 360.53, 195.28, 357.63, 192.18, 355.82],
-  [154.64, 373.91, 148.28, 376.62, 140.24, 377.03, 129.12, 372.2, 133.6, 378, 138, 384, 142.54, 389.66, 198, 482, 312, 478, 388, 414, 388, 377, 388, 338, 388, 300, 366, 300, 345, 300, 323, 300, 324.5, 312, 326, 324, 328, 336, 332, 341, 338, 340, 346, 340, 342, 363, 330, 384, 310, 398, 287, 414, 261, 418, 240, 412, 222, 406, 211, 394, 204, 376, 200, 366, 196, 360, 192.18, 355.82],
-];
-const cubic = (n: number[]) => {
-  let d = `M${n[0].toFixed(2)} ${n[1].toFixed(2)}`;
-  for (let i = 2; i < n.length; i += 6) d += 'C' + n.slice(i, i + 6).map((v) => v.toFixed(2)).join(' ');
-  return d + 'Z';
-};
-/** open: 1 with room inside, 0 the official G */
-export const letter = (open: number) => {
-  const at = ([a, b]: number[][]) => cubic(a.map((v, i) => mix(v, b[i], open)));
-  // opened up it is a little larger, so it is drawn smaller about its middle and keeps its size on the page
-  const k = 1 - 0.1 * open;
-  return { arc: at(ARC), bowl: at(BOWL), fit: `translate(${(248 - (248 + 5 * open) * k).toFixed(3)} ${(315 - (315 - 13 * open) * k).toFixed(3)}) scale(${k.toFixed(4)})` };
-};
+export const BOWL = 'M154.64 373.91C148.28 376.62 140.24 377.03 129.12 372.2L142.54 389.66C200.91 465.6 304.1 460.58 374.64 405.6V285.02H267.58C270.32 300.35 273.05 315.69 275.79 331.02 285.2 343.23 306.3 335.29 324.12 335.29 316.89 348.75 303.52 360.79 290.19 368.23 245.72 393.06 260.23 354.3 239.72 363.32 229.31 367.9 214.39 377.21 202.8 364.83 198.77 360.53 195.28 357.63 192.18 355.82Z';
 
 /* ---- the elephant ---- */
 const nums = (s: string) => (s.match(/-?\d*\.?\d+/g) || []).map(Number);
@@ -107,15 +89,16 @@ const KEYS = [
   [0.0, 6, 60, 80, 92, 110, 54],
   [0.6, 7, 62, 82, 95, 114, 49], // up out of the bowl, trunk hanging
   [0.95, 9, 70, 92, 112, 136, 47], // it gathers
-  [1.3, -5, 4, 42, 78, 108, 62], // the head tips up, the trunk swings forward, tip trailing
-  [1.6, -16, -48, -28, 8, 44, 74],
-  [1.95, -20, -58, -82, -92, -108, 86], // up
-  [2.3, -19, -54, -84, -132, -222, 91], // the tip curls back over the head
-  [2.75, -20, -56, -87, -138, -232, 88],
-  [3.2, -22, -68, -90, -90, -78, 91], // and straightens to its full length
-  [3.65, -21, -62, -84, -76, -56, 92], // swaying from here on
+  [1.3, -5, 4, 42, 78, 108, 54], // the head tips up, the trunk swings forward, tip trailing
+  [1.6, -13, -50, -40, -6, 36, 58],
+  [1.95, -18, -66, -84, -92, -100, 49], // up, as high as the G has room for
+  [2.3, -18, -58, -84, -132, -222, 63], // the tip curls back over the head
+  [2.72, -19, -56, -86, -138, -232, 66],
+  [3.0, -20, -60, -78, -84, -88, 52],
+  [3.35, -20, -72, -64, -34, -4, 76], // and reaches out through the opening of the G
+  [3.8, -19, -73, -64, -30, 2, 80], // swaying from here on
 ];
-export const READY = 3.2; // the raise is done; the page may open
+export const READY = 3.35; // the raise is done; the page may open
 const SWAY = 1.7;
 function channels(t: number): number[] {
   const n = KEYS.length - 1;
@@ -134,7 +117,7 @@ function channels(t: number): number[] {
 /** t: seconds since the elephant was called */
 export function trumpet(t: number): Pose {
   const c = channels(t), T = Math.PI * 2;
-  const w = ss((t - 3.0) / 0.9), sw = (late: number) => Math.sin((T * (t - 3.6 - late)) / SWAY);
+  const w = ss((t - 3.15) / 0.9), sw = (late: number) => Math.sin((T * (t - 3.75 - late)) / SWAY);
   const breath = Math.sin(T * (t / 2.6));
   const head = c[0] + breath * 0.5 - w * 1.6 * sw(-0.1);
   const p: Pose = {

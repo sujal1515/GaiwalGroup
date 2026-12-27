@@ -1,7 +1,8 @@
 // Mumbai's bay at the sea link. Two modes:
 // - story: scroll progress (0..1) drives the camera and the time of day, morning to night;
-// - hero: the home page's opening scene plays on its own, a loop that starts in the low morning
-//   sun over the water and glides across the bay to the Worli skyline (client feedback, Dec 2026).
+// - hero: the home page's opening scene plays on its own, a loop that starts beside the sea link on a bright
+//   morning and glides across the bay to the Worli skyline. The sun is never in the picture: the film opens
+//   looking out to sea, which is west (client feedback, Dec 2026).
 import * as THREE from 'three';
 import { createAtmosphere } from './atmosphere';
 import { createPost } from './post';
@@ -37,7 +38,7 @@ function makeShots(poi: Poi): Shot[] {
   ];
 }
 
-const DAWN = new THREE.Color(1, 0.8, 0.56);
+const HERO_SUN = 142; // brings the film's sun round to the east, behind the camera and out of sight
 const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
 const ramp = (x: number, a: number, b: number) => clamp01((x - a) / (b - a));
 const smooth = (x: number) => x * x * x * (x * (x * 6 - 15) + 10);
@@ -95,7 +96,7 @@ export async function initStory(
   };
   await yieldMain();
 
-  const atmo = createAtmosphere(scene, renderer, { shadowSize: quality === 'high' || opts.hero ? 4096 : 2048, mobile: opts.mobile, azOffset: 42, envStep: opts.hero ? 0 : 0.012 }); // sun over the camera's shoulder, front-lighting the skyline as in the footage
+  const atmo = createAtmosphere(scene, renderer, { shadowSize: quality === 'high' || opts.hero ? 4096 : 2048, mobile: opts.mobile, azOffset: opts.hero ? HERO_SUN : 42, envStep: opts.hero ? 0 : 0.012 }); // sun over the camera's shoulder, front-lighting the skyline as in the footage
   const world = await buildBay(scene, shared, { aniso, mobile: opts.mobile, water: opts.mobile ? 'simple' : 'mirror', mirrorRes: quality === 'high' || opts.hero ? 1024 : 512, mirrorEvery: quality === 'high' || opts.hero ? 1 : 2, lite: quality !== 'high', sunDir: atmo.sunDir });
   const SHOTS = makeShots(world.poi);
   const post = direct ? null : createPost(renderer, scene, camera, quality);
@@ -124,13 +125,6 @@ export async function initStory(
     else idx = 2 * i + 1 + smooth(ramp(f, HOLD, 1 - HOLD)); // the glide between shots
     return Math.min(K - 1, Math.max(0, idx));
   };
-  // the hero's sun, a crisp disc a little larger than life, as a long lens sees it; it sits behind the
-  // bridge and in the water like everything else
-  const disc = new THREE.Mesh(new THREE.CircleGeometry(1, 64), new THREE.MeshBasicMaterial({ fog: false }));
-  disc.visible = !!opts.hero;
-  disc.scale.setScalar(15000 * 0.0145);
-  scene.add(disc);
-  const SUN_LOW = new THREE.Color('#ff9a3c'), SUN_HIGH = new THREE.Color('#ffeec8');
   const lerpKey = (key: 'fov' | 'tod' | 'shift' | 'exp', idx: number) => {
     const i = Math.min(K - 2, Math.floor(idx));
     return keys[i][key] + (keys[i + 1][key] - keys[i][key]) * (idx - i);
@@ -224,7 +218,7 @@ export async function initStory(
     const time = opts.hero ? 40 + filmAt : clock.elapsedTime;
     shared.uTime.value = time;
 
-    const film = opts.hero ? journey(filmAt) : null;
+    const film = opts.hero ? journey(filmAt, height > width) : null;
     if (!film) prog += (target - prog) * (1 - Math.exp(-dt * 3.4));
     const idx = keyIndex(prog);
     if (film) {
@@ -255,26 +249,21 @@ export async function initStory(
     sequence(prog);
     const tod = film ? film.tod : lerpKey('tod', idx);
     const preset = atmo.update(tod, focus, time, film?.sun);
-    // early light: a low golden sun over a dim blue fill, or the pale towers burn out to chalk
+    // soft morning light: less flat light from the sky, so the sun models the towers
     if (opts.hero) {
-      atmo.sun.intensity *= 1.05;
-      atmo.hemi.intensity *= 0.6;
-      scene.environmentIntensity *= 0.55; // less flat sky light, so the sun models the towers
-      atmo.sun.color.multiply(DAWN); // golden, against the blue of the sky's own light
+      atmo.hemi.intensity *= 0.75;
+      scene.environmentIntensity *= 0.7;
+      atmo.hideSun();
+      (scene.fog as THREE.FogExp2).color.set('#bfced9'); // clear morning haze
     }
     renderer.toneMappingExposure = preset.exposure * (film ? film.exp : lerpKey('exp', idx));
     shared.uNight.value = preset.night;
     shared.uDay.value = preset.day;
-    if (film) {
-      atmo.setDawn(0.96 * (1 - THREE.MathUtils.smoothstep(filmAt, 2.5, 11)), (0.66 + 0.29 * THREE.MathUtils.smoothstep(filmAt, 0, 5)) / renderer.toneMappingExposure);
-      disc.position.copy(atmo.sunDir).multiplyScalar(15000).add(camera.position);
-      disc.quaternion.copy(camera.quaternion);
-      // red at the horizon, gold as it climbs; held against the exposure, so it is always just past white
-      (disc.material as THREE.MeshBasicMaterial).color.copy(SUN_LOW).lerp(SUN_HIGH, THREE.MathUtils.smoothstep(film.sun, 0, 6)).multiplyScalar((film.sun < 3 ? 1.5 + 0.6 * film.sun : 3.3) * (1 + 14 * THREE.MathUtils.smoothstep(filmAt, 5.5, 8)) / renderer.toneMappingExposure);
-    }
     world.state.night = preset.night;
-    // the flag lights burn through the sunrise and pale as the day comes up
-    if (film) world.state.lamps = 2.6 - 1.7 * THREE.MathUtils.smoothstep(filmAt, 11, 20);
+    if (film) {
+      world.state.lamps = 1; // the flag lights still show by day
+      world.state.built = film.built;
+    }
     sunColor.set(preset.sun);
     ambColor.copy(atmo.hemi.color).multiplyScalar(atmo.hemi.intensity * 1.4 + scene.environmentIntensity * 0.4);
     world.setSun(atmo.sunDir, sunColor, atmo.sun.intensity, ambColor);

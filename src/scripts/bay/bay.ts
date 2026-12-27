@@ -1,5 +1,6 @@
 // The story's world: Mumbai's bay at Bandra–Worli, after the reference footage. A cable-stayed sea
-// link sweeps across the water on paired piers, its two inverted-Y towers hung with fans of stays;
+// link sweeps across the water on paired piers, one great pair of towers over the main channel and two small
+// pairs towards Worli, as it really stands (client's photo, Dec 2026);
 // the Worli and Lower Parel skyline stands in the haze across the bay over calm, olive-grey water;
 // and the camera's own headland is wave-cut basalt, palms and scrub. No traffic and no boats (client, Dec 2026).
 // Not a survey model: proportions are tuned to read right from the shots in engine.ts.
@@ -10,6 +11,7 @@ import * as TX from './textures';
 import { rng, FacadeBatch, rect, chamfer, yieldMain } from './world';
 import { leafClusterTexture, grassTexture, frondTexture, crownGeometry, tuftGeometry, frondGeometry, swayMaterial } from './foliage';
 import { WATER_FRAG } from './water';
+import { risingTowers, inTheWay } from './rising';
 
 type V2 = [number, number];
 
@@ -19,7 +21,16 @@ const BRIDGE: V2[] = [
   [-1180, 150], [-860, 40], [-520, -55], [-170, -130], [150, -215], [395, -345],
   [535, -525], [590, -760], [612, -1050], [640, -1450], [700, -1950], [790, -2420],
 ];
-const PYLON_AT: V2[] = [[596, -800], [620, -1160]];
+// Each carriageway has its own towers, side by side: one pair 126 m high over the Bandra channel, then two
+// low pairs over the Worli channel, on the south Bombay side.
+type Pylon = { at: V2; top: number; fork: number; leg: number; foot: number; part: number; k: number; stays: number; first: number; step: number };
+const PYLONS: Pylon[] = [
+  // top and fork: heights; leg: half the stance at the deck; foot: at the water; part: half the gap between the
+  // carriageways; k: thickness; stays per fan, the first one's distance along the deck, and the step between them
+  { at: [620, -1160], top: 146, fork: 92, leg: 12.4, foot: 6.4, part: 21, k: 1, stays: 25, first: 24, step: 8.2 },
+  { at: [668, -1700], top: 66, fork: 45, leg: 11.2, foot: 7.4, part: 15.5, k: 0.52, stays: 9, first: 13, step: 7 },
+  { at: [690, -1848], top: 66, fork: 45, leg: 11.2, foot: 7.4, part: 15.5, k: 0.52, stays: 9, first: 13, step: 7 },
+];
 // near shore: the headland juts out in front of the camera
 export const shoreZ = (x: number) => 65 - 62 * Math.exp(-(((x + 150) / 230) ** 2)) + 18 * Math.sin(x * 0.006);
 // far shore across the bay
@@ -217,10 +228,10 @@ export async function buildBay(scene: THREE.Scene, shared: SharedUniforms, o: { 
   const boulderNor = loadTex('/tex/boulder_nor.webp', o.aniso, false);
 
   // weathered off-white concrete of the sea link
-  const bridgeConcrete = new THREE.MeshStandardMaterial({ color: '#ddd3c0', map: concrete.map, normalMap: concrete.normal, normalScale: new THREE.Vector2(0.5, 0.5), roughness: 0.86 });
+  const bridgeConcrete = new THREE.MeshStandardMaterial({ color: '#e6e0d4', map: concrete.map, normalMap: concrete.normal, normalScale: new THREE.Vector2(0.5, 0.5), roughness: 0.86 });
   const pierMat = new THREE.MeshStandardMaterial({ color: '#ffffff', map: concrete.map, normalMap: concrete.normal, normalScale: new THREE.Vector2(0.6, 0.6), roughness: 0.88, vertexColors: true });
   const capMat = new THREE.MeshStandardMaterial({ color: '#3d3a35', map: concrete.map, roughness: 0.95 });
-  const pylonMat = new THREE.MeshStandardMaterial({ color: '#e7dcc4', map: concrete.map, normalMap: concrete.normal, normalScale: new THREE.Vector2(0.4, 0.4), roughness: 0.8, emissive: new THREE.Color('#f3e4c4'), emissiveIntensity: 0 });
+  const pylonMat = new THREE.MeshStandardMaterial({ color: '#f3efe6', map: concrete.map, normalMap: concrete.normal, normalScale: new THREE.Vector2(0.4, 0.4), roughness: 0.8, emissive: new THREE.Color('#f3e4c4'), emissiveIntensity: 0 });
   const metal = new THREE.MeshStandardMaterial({ color: '#7d8084', roughness: 0.45, metalness: 0.75 });
 
   /* ===================== the sea link ===================== */
@@ -247,17 +258,18 @@ export async function buildBay(scene: THREE.Scene, shared: SharedUniforms, o: { 
     }
     return best * STEP;
   };
-  const pylonS = PYLON_AT.map(([x, z]) => nearestS(x, z));
+  const pylonS = PYLONS.map(({ at: [x, z] }) => nearestS(x, z));
+  const reach = PYLONS.map((p) => p.first + (p.stays - 1) * p.step); // how far the cables hold the deck
   const deckY = (s: number) => {
     let y = 4 + 9.5 * smooth(0, 300, s);
-    for (const ps of pylonS) y += 7.5 * bump(s - ps, 330);
+    y += 7.5 * bump(s - pylonS[0], 380) + 1.5 * bump(s - (pylonS[1] + pylonS[2]) / 2, 260);
     y -= 7 * smooth(L - 320, L, s);
     return y;
   };
   const halfSep = (s: number) => {
-    let c = 10.3;
-    for (const ps of pylonS) c += 10 * bump(s - ps, 230);
-    return c;
+    let c = 0;
+    pylonS.forEach((ps, i) => (c = Math.max(c, (PYLONS[i].part - 10.3) * bump(s - ps, i ? 170 : 300))));
+    return 10.3 + c;
   };
   const frameAt = (s: number, out: Frame) => {
     const f = Math.min(NS - 1.001, Math.max(0, s / STEP));
@@ -313,7 +325,7 @@ export async function buildBay(scene: THREE.Scene, shared: SharedUniforms, o: { 
     const f = newFrame();
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), pp = new THREE.Vector3();
     for (let s = 150; s < L - 60; s += 44) {
-      if (pylonS.some((ps) => Math.abs(s - ps) < 200)) continue;
+      if (pylonS.some((ps, i) => Math.abs(s - ps) < reach[i] + 6)) continue;
       frameAt(s, f);
       if (landH(f.p.x, f.p.z) > 1.5) continue; // on land the deck rests on the approach
       const rot = Math.atan2(f.t.x, f.t.z);
@@ -348,49 +360,53 @@ export async function buildBay(scene: THREE.Scene, shared: SharedUniforms, o: { 
   }
   await yieldMain();
 
-  // the two towers: inverted Y in the median, a single shaft carrying the stays
-  const stays: number[] = [];
+  // the towers: over each carriageway a pair of legs, splayed from a narrow foot to clear the road, then
+  // leaning in to meet and run on as one slender needle; the cables hold both edges of the deck
+  const fans: number[][] = []; // one list of cables per fan: anchor, then deck
   const stayRods: THREE.Matrix4[] = [];
   {
     const parts: THREE.BufferGeometry[] = [];
     const f = newFrame(), g = newFrame();
     const up = new THREE.Vector3(0, 1, 0);
-    for (const ps of pylonS) {
+    PYLONS.forEach((p, i) => {
+      const ps = pylonS[i], k = p.k;
       frameAt(ps, f);
-      const base = f.p.clone();
-      const fork = 112, top = 150;
-      for (const side of [-1, 1]) {
-        const a = base.clone().addScaledVector(f.n, side * 10.6).setY(1.5);
-        const b = base.clone().addScaledVector(f.n, side * 1.3).setY(fork);
-        parts.push(member(a, b, f.n, [6.2, 8.4], [3.6, 6]));
-      }
-      // shaft, tapering into a point
-      parts.push(member(base.clone().setY(fork - 6), base.clone().setY(top - 10), f.n, [6, 6.6], [3.8, 4.6]));
-      parts.push(member(base.clone().setY(top - 10), base.clone().setY(top + 6), f.n, [3.8, 4.6], [0.3, 0.4]));
-      // strut under the deck, pile cap
-      parts.push(member(base.clone().addScaledVector(f.n, -9.6).setY(f.y - 4.2), base.clone().addScaledVector(f.n, 9.6).setY(f.y - 4.2), f.t, [3.2, 4.2], [3.2, 4.2]));
-      const capG = boxAt(36, 4.5, 18, 0, 0, 0, Math.atan2(f.t.x, f.t.z));
-      capG.translate(base.x, -0.6, base.z);
-      const capM = new THREE.Mesh(capG, capMat);
-      capM.receiveShadow = true;
-      scene.add(capM);
-      // stays: fans in both directions to the inner edge of both carriageways
-      for (const dir of [-1, 1]) {
+      const f0 = { p: f.p.clone(), n: f.n.clone(), t: f.t.clone(), y: f.y, c: f.c };
+      const heading = Math.atan2(f0.t.x, f0.t.z);
+      for (const way of [-1, 1]) {
+        const base = f0.p.clone().addScaledVector(f0.n, way * f0.c);
+        const at = (off: number, y: number, along = 0) => base.clone().addScaledVector(f0.n, off).addScaledVector(f0.t, along).setY(y);
+        const waist = f0.y - 3; // the widest point, just under the deck
         for (const side of [-1, 1]) {
-          for (let k = 0; k < 15; k++) {
-            const s = ps + dir * (22 + k * 7.4);
-            frameAt(s, g);
-            const deck = g.p.clone().addScaledVector(g.n, side * (g.c - 8.3)).setY(g.y + 1.2);
-            const anchor = base.clone().addScaledVector(f.n, side * 0.9).addScaledVector(f.t, dir * 1.2).setY(fork + 6 + k * 2.0);
-            stays.push(anchor.x, anchor.y, anchor.z, deck.x, deck.y, deck.z);
+          parts.push(member(at(side * p.foot, 1.2), at(side * p.leg, waist + 0.6), f0.n, [4.6 * k + 0.6, 8.2 * k + 0.6], [3.7 * k + 0.4, 7.2 * k + 0.4]));
+          parts.push(member(at(side * p.leg, waist - 0.6), at(side * 1.7 * k, p.fork), f0.n, [3.7 * k + 0.4, 7.2 * k + 0.4], [3 * k, 5.6 * k]));
+          // the needle: two fins with a shadow gap between them, drawing together at the tip
+          parts.push(member(at(side * 1.7 * k, p.fork - 2), at(side * 1.15 * k, p.top - 9 * k), f0.n, [2.5 * k, 5.6 * k], [1.7 * k, 3.6 * k]));
+          parts.push(member(at(side * 1.15 * k, p.top - 9 * k), at(side * 0.5 * k, p.top + (side > 0 ? 3 : 0) * k), f0.n, [1.7 * k, 3.6 * k], [0.7 * k, 1.1 * k]));
+        }
+        parts.push(member(at(0, p.fork - 3), at(0, p.top - 6 * k), f0.n, [2.4 * k, 4.2 * k], [1.6 * k, 2.6 * k])); // the web between the fins
+        parts.push(member(at(-p.leg, waist - 1.2), at(p.leg, waist - 1.2), f0.t, [4.4 * k + 0.6, 3 * k + 0.8], [4.4 * k + 0.6, 3 * k + 0.8])); // the beam under the road
+        const capG = boxAt(p.foot * 2 + 9 * k + 2, 4.5, 17 * k + 3, 0, 0, 0, heading);
+        capG.translate(base.x, -0.6, base.z);
+        const capM = new THREE.Mesh(capG, capMat);
+        capM.receiveShadow = true;
+        scene.add(capM);
+        for (const dir of [-1, 1]) for (const side of [-1, 1]) {
+          const fan: number[] = [];
+          for (let c = 0; c < p.stays; c++) {
+            frameAt(ps + dir * (p.first + c * p.step), g);
+            const deck = g.p.clone().addScaledVector(g.n, way * g.c + side * (CW + 0.1)).setY(g.y + 0.4);
+            const anchor = at(side * 1.6 * k, p.fork + 4 * k + (c * (p.top - 11 * k - p.fork)) / p.stays, dir * 1.6 * k);
+            fan.push(anchor.x, anchor.y, anchor.z, deck.x, deck.y, deck.z);
             const len = anchor.distanceTo(deck);
             const mid = anchor.clone().add(deck).multiplyScalar(0.5);
             const q = new THREE.Quaternion().setFromUnitVectors(up, deck.clone().sub(anchor).normalize());
             stayRods.push(new THREE.Matrix4().compose(mid, q, new THREE.Vector3(1, len, 1)));
           }
+          fans.push(fan);
         }
       }
-    }
+    });
     const pyl = new THREE.Mesh(mergeGeometries(parts.map((p) => (p.index ? p.toNonIndexed() : p)))!, pylonMat);
     pyl.castShadow = pyl.receiveShadow = true;
     scene.add(pyl);
@@ -398,20 +414,16 @@ export async function buildBay(scene: THREE.Scene, shared: SharedUniforms, o: { 
   // stays: thin rods up close, plus hairlines so the fans still read as sails from far away
   let sailMat: THREE.MeshStandardMaterial;
   // HDPE-sheathed steel strands: pale grey, with a soft sheen along their length
-  const stayMat = new THREE.MeshStandardMaterial({ color: '#d9d7d2', roughness: 0.32, metalness: 0.45 });
+  const stayMat = new THREE.MeshStandardMaterial({ color: '#f4f5f6', roughness: 0.45, metalness: 0 });
   {
-    const rod = new THREE.CylinderGeometry(0.1, 0.1, 1, 8);
+    const rod = new THREE.CylinderGeometry(0.15, 0.15, 1, 8);
     const im = new THREE.InstancedMesh(rod, stayMat, stayRods.length);
     stayRods.forEach((m, i) => im.setMatrixAt(i, m));
     im.castShadow = true;
-    const lg = new THREE.BufferGeometry();
-    lg.setAttribute('position', new THREE.Float32BufferAttribute(stays, 3));
-    void lg;
     // far away a cable is thinner than a pixel and would flicker; one mipmapped line per quad draws it
     // smoothly instead. The quads are clear between cables, so the fan reads as strands, not a sheet
     const vp: number[] = [], vu: number[] = [];
-    for (let i = 0; i + 6 < stays.length; i += 6) {
-      if ((i / 6) % 15 === 14) continue; // last cable of a fan
+    for (const stays of fans) for (let i = 0; i + 6 < stays.length; i += 6) {
       const a = stays.slice(i, i + 6), b = stays.slice(i + 6, i + 12);
       vp.push(a[0], a[1], a[2], a[3], a[4], a[5], b[3], b[4], b[5], a[0], a[1], a[2], b[3], b[4], b[5], b[0], b[1], b[2]);
       vu.push(0, 0, 0, 1, 1, 1, 0, 0, 1, 1, 1, 0);
@@ -427,10 +439,10 @@ export async function buildBay(scene: THREE.Scene, shared: SharedUniforms, o: { 
     const sx = sc.getContext('2d')!;
     sx.clearRect(0, 0, 64, 4);
     sx.fillStyle = 'rgba(255,255,255,1)';
-    sx.fillRect(0, 0, 3, 4);
+    sx.fillRect(0, 0, 5, 4);
     const sailTex = new THREE.CanvasTexture(sc);
     sailTex.anisotropy = o.aniso;
-    sailMat = new THREE.MeshStandardMaterial({ color: '#e4e2dc', map: sailTex, roughness: 0.35, metalness: 0.3, transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthWrite: false });
+    sailMat = new THREE.MeshStandardMaterial({ color: '#ffffff', map: sailTex, roughness: 0.5, metalness: 0, transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthWrite: false });
     const sail = new THREE.Mesh(vg, sailMat);
     sail.renderOrder = 3;
     scene.add(im, sail);
@@ -920,7 +932,7 @@ export async function buildBay(scene: THREE.Scene, shared: SharedUniforms, o: { 
   }
   {
     const batches: Record<number, FacadeBatch> = { 0: new FacadeBatch(), 1: new FacadeBatch(), 2: new FacadeBatch(), 3: new FacadeBatch() };
-    const roofs = new FacadeBatch();
+    const tops = new FacadeBatch();
     let seed = 1;
     const clusters = [
       { x: -650, z: -2350, r: 520, w: 1.0 }, // Lower Parel
@@ -930,9 +942,10 @@ export async function buildBay(scene: THREE.Scene, shared: SharedUniforms, o: { 
     ];
     const towerP = (x: number, z: number) => clusters.reduce((m, c) => Math.max(m, c.w * Math.exp(-(((x - c.x) ** 2 + (z - c.z) ** 2) / (c.r * c.r)))), 0);
     const pts = farCurve.getSpacedPoints(1200);
+    const spare = new FacadeBatch(); // whatever would hide the group's towers goes in here and is never shown, so the rest of the skyline stays put
     const add = (poly: V2[], h: number, style: number, y0 = 0) => {
-      const s = seed++;
-      batches[style].prism(poly, y0, h, s);
+      const s = seed++, hidden = inTheWay(poly, h), walls = hidden ? spare : batches[style], roofs = hidden ? spare : tops;
+      walls.prism(poly, y0, h, s);
       roofs.cap(poly, h, s);
       // roof plant: lift machine rooms and water tanks, as on every Mumbai roof
       const cx = poly.reduce((a, p) => a + p[0], 0) / poly.length, cz = poly.reduce((a, p) => a + p[1], 0) / poly.length;
@@ -978,8 +991,9 @@ export async function buildBay(scene: THREE.Scene, shared: SharedUniforms, o: { 
         const ph = 9 + r() * 12;
         const pod = rect(x + (r() - 0.5) * 6, z + (r() - 0.5) * 6, w + 10 + r() * 16, d + 8 + r() * 14);
         const ps = seed++;
-        batches[r() < 0.6 ? FACADE.OFFICE : FACADE.OLD].prism(pod, 0, ph, ps);
-        roofs.cap(pod, ph, ps);
+        const podAt = batches[r() < 0.6 ? FACADE.OFFICE : FACADE.OLD], away = inTheWay(pod, ph);
+        (away ? spare : podAt).prism(pod, 0, ph, ps);
+        (away ? spare : tops).cap(pod, ph, ps);
         if (r() < 0.4) {
           add(poly, h * 0.88, style, ph - 0.5);
           add(rect(x, z, w * 0.72, d * 0.72), h, style, h * 0.88 - 0.5);
@@ -994,11 +1008,12 @@ export async function buildBay(scene: THREE.Scene, shared: SharedUniforms, o: { 
       m.position.y = 1.2;
       scene.add(m);
     });
-    const rg = roofs.geometry();
+    const rg = tops.geometry();
     const rm = new THREE.Mesh(rg, new THREE.MeshStandardMaterial({ color: '#a8a296', roughness: 0.95 }));
     rm.position.y = 1.2;
     scene.add(rm);
   }
+  const rise = risingTowers(scene, metal);
   // south Bombay in the distance, where the coastal road is heading
   {
     const q2 = rng(400020);
@@ -1016,7 +1031,7 @@ export async function buildBay(scene: THREE.Scene, shared: SharedUniforms, o: { 
   await yieldMain();
 
   /* ===================== per frame ===================== */
-  const state = { night: 0, lamps: 0 }; // lamps: how bright the lights burn, set by the hero film
+  const state = { night: 0, lamps: 0, built: 1 }; // lamps: how bright the lights burn; built: how far up the group's towers are (0..1); both set by the hero film
   const update = (_dt: number, time: number) => {
     const n = state.night;
     lampHeadMat.emissiveIntensity = Math.max(3.2 * smooth(0.25, 0.75, n), state.lamps * 1.6);
@@ -1026,6 +1041,7 @@ export async function buildBay(scene: THREE.Scene, shared: SharedUniforms, o: { 
     foamMat.uniforms.uTime.value = time;
     foamMat.uniforms.uLight.value = 1 - 0.8 * n;
     wind.value = time;
+    rise(state.built);
     if (water?.material?.uniforms?.time) water.material.uniforms.time.value = time;
   };
   /** sun direction, colour and intensity, plus the sky light, so the water is lit like the land */
@@ -1038,10 +1054,10 @@ export async function buildBay(scene: THREE.Scene, shared: SharedUniforms, o: { 
     }
   };
   // for the camera rig: points of interest
-  const fA = frameAt(pylonS[0], newFrame()), fB = frameAt(pylonS[1], newFrame());
+  const fA = frameAt(pylonS[0], newFrame());
   const poi = {
     pylonA: fA.p.clone().setY(70),
-    pylonB: fB.p.clone().setY(70),
+    pylonB: fA.p.clone().setY(70),
     deckAt: (s: number) => {
       const f = frameAt(s, newFrame());
       return { p: f.p.clone().setY(f.y), t: f.t.clone(), n: f.n.clone(), c: f.c };
