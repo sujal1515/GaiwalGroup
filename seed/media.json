@@ -1,0 +1,1376 @@
+[
+{
+"id": "amenity-banquet",
+"kind": "image",
+"ext": "webp",
+"name": "Banquet hall",
+"folder": "Amenities",
+"alt": "Banquet hall",
+"ratio": 0.625,
+"width": 1200,
+"widths": [
+600,
+900,
+1200
+],
+"bytes": 149912,
+"sha": "0fe3d60dcf261a982eff3b255ecfd7bf"
+},
+{
+"id": "amenity-cafe",
+"kind": "image",
+"ext": "webp",
+"name": "Café",
+"folder": "Amenities",
+"alt": "Café",
+"ratio": 0.625,
+"width": 1200,
+"widths": [
+600,
+900,
+1200
+],
+"bytes": 220158,
+"sha": "87d7f98088b71a54e2497db41b459291"
+},
+{
+"id": "amenity-coworking",
+"kind": "image",
+"ext": "webp",
+"name": "Coworking space",
+"folder": "Amenities",
+"alt": "Coworking space",
+"ratio": 0.625,
+"width": 1200,
+"widths": [
+600,
+900,
+1200
+],
+"bytes": 224644,
+"sha": "95ca296eb54a2c470e3e1fcf6b015366"
+},
+{
+"id": "amenity-gym",
+"kind": "image",
+"ext": "webp",
+"name": "Gym",
+"folder": "Amenities",
+"alt": "Gym",
+"ratio": 0.625,
+"width": 1200,
+"widths": [
+600,
+900,
+1200
+],
+"bytes": 128446,
+"sha": "409f34f1d537c5ddddb4bc45d9ead1af"
+},
+{
+"id": "amenity-lobby",
+"kind": "image",
+"ext": "webp",
+"name": "Lobby and concierge",
+"folder": "Amenities",
+"alt": "Lobby and concierge",
+"ratio": 0.625,
+"width": 1200,
+"widths": [
+600,
+900,
+1200
+],
+"bytes": 133518,
+"sha": "ac8a7b9852fd9c816c1d27eb7ca29c35"
+},
+{
+"id": "amenity-lounge",
+"kind": "image",
+"ext": "webp",
+"name": "Sky lounge",
+"folder": "Amenities",
+"alt": "Sky lounge",
+"ratio": 0.625,
+"width": 1200,
+"widths": [
+600,
+900,
+1200
+],
+"bytes": 123800,
+"sha": "5e81f9a6ff139bf1599d7f388e4c2f38"
+},
+{
+"id": "amenity-pool",
+"kind": "image",
+"ext": "webp",
+"name": "Pool",
+"folder": "Amenities",
+"alt": "Pool",
+"ratio": 0.625,
+"width": 1200,
+"widths": [
+600,
+900,
+1200
+],
+"bytes": 246604,
+"sha": "868a38798a3f9fa8e61faf7bdefc2a76"
+},
+{
+"id": "aptBuildings",
+"kind": "image",
+"ext": "webp",
+"name": "Apartment buildings",
+"folder": "Mumbai and sites",
+"alt": "",
+"ratio": 0.74,
+"width": 1800,
+"widths": [
+480,
+800,
+1200,
+1800
+],
+"bytes": 369908,
+"sha": "ad5af359ebf8aa3090f9654f3b0b6317"
+},
+{
+"id": "aptFacade",
+"kind": "image",
+"ext": "webp",
+"name": "Apartment facade",
+"folder": "Mumbai and sites",
+"alt": "",
+"ratio": 0.6667,
+"width": 1800,
+"widths": [
+480,
+800,
+1200,
+1800
+],
+"bytes": 240804,
+"sha": "da386953dafd8b722a66f3631fb78d11"
+},
+{
+"id": "blueprint",
+"kind": "image",
+"ext": "webp",
+"name": "Drawing board",
+"folder": "Mumbai and sites",
+"alt": "",
+"ratio": 0.5625,
+"width": 1800,
+"widths": [
+480,
+800,
+1200,
+1800
+],
+"bytes": 79856,
+"sha": "9f263bb9b896bbdc9ea2bc6844d0d3db"
+},
+{
+"id": "blueprintHands",
+"kind": "image",
+"ext": "webp",
+"name": "Hands on a drawing",
+"folder": "Mumbai and sites",
+"alt": "",
+"ratio": 0.5628,
+"width": 1800,
+"widths": [
+480,
+800,
+1200,
+1800
+],
+"bytes": 116130,
+"sha": "8ec1793b2d4767c787f06f19a64818b2"
+},
+{
+"id": "buildingSky",
+"kind": "image",
+"ext": "webp",
+"name": "Building against the sky",
+"folder": "Mumbai and sites",
+"alt": "",
+"ratio": 0.6694,
+"width": 1800,
+"widths": [
+480,
+800,
+1200,
+1800
+],
+"bytes": 270662,
+"sha": "37e978ac494b91b4b6408515d4d6392d"
+},
+{
+"id": "handshake",
+"kind": "image",
+"ext": "webp",
+"name": "Two people shaking hands across a table",
+"folder": "People at work",
+"alt": "Two people shaking hands across a table",
+"ratio": 0.6687,
+"width": 1800,
+"widths": [
+480,
+800,
+1200,
+1800
+],
+"bytes": 136620,
+"sha": "2e306fd8755293cb040e85156f7c49e9"
+},
+{
+"id": "hero-film-tall",
+"kind": "video",
+"ext": "mp4",
+"name": "Home film, phones",
+"folder": "Films",
+"alt": "",
+"ratio": 1.6667,
+"width": 900,
+"widths": [],
+"bytes": 3398814,
+"sha": "757cd9f6218666d0b93519942875fed5"
+},
+{
+"id": "hero-film-wide",
+"kind": "video",
+"ext": "mp4",
+"name": "Home film, wide",
+"folder": "Films",
+"alt": "",
+"ratio": 0.5,
+"width": 1920,
+"widths": [],
+"bytes": 5959135,
+"sha": "d31921037e6f63df8145d013c0760362"
+},
+{
+"id": "hero-still-tall",
+"kind": "image",
+"ext": "webp",
+"name": "Home film, opening still for phones",
+"folder": "Films",
+"alt": "",
+"ratio": 1.6667,
+"width": 900,
+"widths": [
+900
+],
+"bytes": 71920,
+"sha": "998b53bf919f16fc9fe6eb3ffaeff26e"
+},
+{
+"id": "hero-still-wide",
+"kind": "image",
+"ext": "webp",
+"name": "Home film, opening still",
+"folder": "Films",
+"alt": "",
+"ratio": 0.5,
+"width": 1920,
+"widths": [
+1920
+],
+"bytes": 113238,
+"sha": "aba5b8c9244440c445592c6e731f8da5"
+},
+{
+"id": "homeBedroom",
+"kind": "image",
+"ext": "webp",
+"name": "Bedroom with warm lighting",
+"folder": "Homes",
+"alt": "Bedroom with warm lighting",
+"ratio": 0.75,
+"width": 1800,
+"widths": [
+480,
+800,
+1200,
+1800
+],
+"bytes": 293468,
+"sha": "01038803fd61bb7c966131b7f7bd86c7"
+},
+{
+"id": "homeConsole",
+"kind": "image",
+"ext": "webp",
+"name": "Console table under botanical prints",
+"folder": "Homes",
+"alt": "Console table under botanical prints",
+"ratio": 0.6667,
+"width": 1800,
+"widths": [
+480,
+800,
+1200,
+1800
+],
+"bytes": 95958,
+"sha": "adfd5d37553f8ff942f5bec17d0b9b19"
+},
+{
+"id": "homeDining",
+"kind": "image",
+"ext": "webp",
+"name": "Dining table set for a meal",
+"folder": "Homes",
+"alt": "Dining table set for a meal",
+"ratio": 0.6667,
+"width": 1800,
+"widths": [
+480,
+800,
+1200,
+1800
+],
+"bytes": 155128,
+"sha": "663caadec5bff88271416da205b11db4"
+},
+{
+"id": "homeFamily",
+"kind": "image",
+"ext": "webp",
+"name": "Family living room with plants",
+"folder": "Homes",
+"alt": "Family living room with plants",
+"ratio": 0.6479,
+"width": 1800,
+"widths": [
+480,
+800,
+1200,
+1800
+],
+"bytes": 261168,
+"sha": "c8f29caf82bf168255a6720a6c41e78e"
+},
+{
+"id": "homeLiving",
+"kind": "image",
+"ext": "webp",
+"name": "Living room with marble tables",
+"folder": "Homes",
+"alt": "Living room with marble tables",
+"ratio": 0.6667,
+"width": 1800,
+"widths": [
+480,
+800,
+1200,
+1800
+],
+"bytes": 203046,
+"sha": "a3befdd60ad8e5b6e75989c99ebd10e3"
+},
+{
+"id": "homeSwing",
+"kind": "image",
+"ext": "webp",
+"name": "Balcony with a wooden swing",
+"folder": "Homes",
+"alt": "Balcony with a wooden swing",
+"ratio": 0.6667,
+"width": 1800,
+"widths": [
+480,
+800,
+1200,
+1800
+],
+"bytes": 304212,
+"sha": "0d0d59218c293b6391a6a18353a39093"
+},
+{
+"id": "house",
+"kind": "image",
+"ext": "webp",
+"name": "House",
+"folder": "Mumbai and sites",
+"alt": "",
+"ratio": 0.6667,
+"width": 1800,
+"widths": [
+480,
+800,
+1200,
+1800
+],
+"bytes": 665140,
+"sha": "e811bcf8167531a81400f2ac3a2e1296"
+},
+{
+"id": "houseKey",
+"kind": "image",
+"ext": "webp",
+"name": "House keys",
+"folder": "Mumbai and sites",
+"alt": "",
+"ratio": 0.7511,
+"width": 1800,
+"widths": [
+480,
+800,
+1200,
+1800
+],
+"bytes": 97350,
+"sha": "33ab11a90624a928e2a0ae84ab78a4e4"
+},
+{
+"id": "inBrick",
+"kind": "image",
+"ext": "webp",
+"name": "Red brick tower under construction",
+"folder": "Mumbai and sites",
+"alt": "Red brick tower under construction",
+"ratio": 1.325,
+"width": 1800,
+"widths": [
+480,
+800,
+1200,
+1800
+],
+"bytes": 559270,
+"sha": "11e39cb09b7a6af60414dd2247867293"
+},
+{
+"id": "inBrickPair",
+"kind": "image",
+"ext": "webp",
+"name": "Two residential towers under construction",
+"folder": "Mumbai and sites",
+"alt": "Two residential towers under construction",
+"ratio": 1.1125,
+"width": 1800,
+"widths": [
+480,
+800,
+1200,
+1800
+],
+"bytes": 455914,
+"sha": "6d92edfea2c4fe60e2aad5e74bc242a2"
+},
+{
+"id": "inCoastal",
+"kind": "image",
+"ext": "webp",
+"name": "Mumbai Coastal Road interchange from above",
+"folder": "Mumbai and sites",
+"alt": "Mumbai Coastal Road interchange from above",
+"ratio": 1.1917,
+"width": 1800,
+"widths": [
+480,
+800,
+1200,
+1800
+],
+"bytes": 479532,
+"sha": "614f1ddef20e4b77ae6543ca453d9a01"
+},
+{
+"id": "inCrew",
+"kind": "image",
+"ext": "webp",
+"name": "Indian building crew in hard hats and orange vests",
+"folder": "People at work",
+"alt": "Indian building crew in hard hats and orange vests",
+"ratio": 0.6667,
+"width": 1800,
+"widths": [
+480,
+800,
+1200,
+1800
+],
+"bytes": 407750,
+"sha": "bacf80f2292ba5f5944c4982e81fab0d"
+},
+{
+"id": "inEngineers",
+"kind": "image",
+"ext": "webp",
+"name": "Engineers talking on site",
+"folder": "People at work",
+"alt": "Engineers talking on site",
+"ratio": 1.3333,
+"width": 1800,
+"widths": [
+480,
+800,
+1200,
+1800
+],
+"bytes": 330816,
+"sha": "42384f8ed853697f2a570da6f74fa55e"
+},
+{
+"id": "inFrame",
+"kind": "image",
+"ext": "webp",
+"name": "Apartment buildings going up, from above",
+"folder": "Mumbai and sites",
+"alt": "Apartment buildings going up, from above",
+"ratio": 0.9979,
+"width": 1800,
+"widths": [
+480,
+800,
+1200,
+1800
+],
+"bytes": 627036,
+"sha": "6869dfb192df54f1b05a61fca6a4ed43"
+},
+{
+"id": "inGreen",
+"kind": "image",
+"ext": "webp",
+"name": "Mumbai towers behind trees",
+"folder": "Mumbai and sites",
+"alt": "Mumbai towers behind trees",
+"ratio": 0.6396,
+"width": 1800,
+"widths": [
+480,
+800,
+1200,
+1800
+],
+"bytes": 486890,
+"sha": "28dff210bf1d27cd24e6bebf5e211a22"
+},
+{
+"id": "inHighRise",
+"kind": "image",
+"ext": "webp",
+"name": "Residential high-rises in Mumbai",
+"folder": "Mumbai and sites",
+"alt": "Residential high-rises in Mumbai",
+"ratio": 0.5625,
+"width": 1800,
+"widths": [
+480,
+800,
+1200,
+1800
+],
+"bytes": 329214,
+"sha": "f50b7ce9ff11846aaf64adf2b9d8faee"
+},
+{
+"id": "inMarine",
+"kind": "image",
+"ext": "webp",
+"name": "Nariman Point from Marine Drive",
+"folder": "Mumbai and sites",
+"alt": "Nariman Point from Marine Drive",
+"ratio": 0.5625,
+"width": 1800,
+"widths": [
+480,
+800,
+1200,
+1800
+],
+"bytes": 179270,
+"sha": "6cd055f73b55be29c7e7a0a90c14dd76"
+},
+{
+"id": "inOldStreet",
+"kind": "image",
+"ext": "webp",
+"name": "Older Mumbai buildings above a busy street",
+"folder": "Mumbai and sites",
+"alt": "Older Mumbai buildings above a busy street",
+"ratio": 0.7,
+"width": 1800,
+"widths": [
+480,
+800,
+1200,
+1800
+],
+"bytes": 591012,
+"sha": "41e6fd6d97b8fb9f2023c856fc34bd77"
+},
+{
+"id": "inPalms",
+"kind": "image",
+"ext": "webp",
+"name": "Mumbai apartment buildings above palm trees",
+"folder": "Mumbai and sites",
+"alt": "Mumbai apartment buildings above palm trees",
+"ratio": 0.6708,
+"width": 1800,
+"widths": [
+480,
+800,
+1200,
+1800
+],
+"bytes": 491962,
+"sha": "4b260b95fa8b274f826e7963c41cfa1c"
+},
+{
+"id": "inParel",
+"kind": "image",
+"ext": "webp",
+"name": "High-rises going up in central Mumbai",
+"folder": "Mumbai and sites",
+"alt": "High-rises going up in central Mumbai",
+"ratio": 1.3354,
+"width": 1800,
+"widths": [
+480,
+800,
+1200,
+1800
+],
+"bytes": 898662,
+"sha": "b73e2facd6dc1af7ea6e221f35fd9353"
+},
+{
+"id": "inSeaLink",
+"kind": "image",
+"ext": "webp",
+"name": "Bandra–Worli Sea Link at dusk",
+"folder": "Mumbai and sites",
+"alt": "Bandra–Worli Sea Link at dusk",
+"ratio": 0.7479,
+"width": 1800,
+"widths": [
+480,
+800,
+1200,
+1800
+],
+"bytes": 428330,
+"sha": "e34ce8ba00b4ba7d6d07cb46473432f9"
+},
+{
+"id": "inSiteTop",
+"kind": "image",
+"ext": "webp",
+"name": "Workers on the top floor of a brick and concrete building",
+"folder": "Mumbai and sites",
+"alt": "Workers on the top floor of a brick and concrete building",
+"ratio": 1.5104,
+"width": 1800,
+"widths": [
+480,
+800,
+1200,
+1800
+],
+"bytes": 646638,
+"sha": "1b7d0626854ff755467284534b7fec3f"
+},
+{
+"id": "inSkyline",
+"kind": "image",
+"ext": "webp",
+"name": "Mumbai rooftops and new towers",
+"folder": "Mumbai and sites",
+"alt": "Mumbai rooftops and new towers",
+"ratio": 0.5625,
+"width": 1800,
+"widths": [
+480,
+800,
+1200,
+1800
+],
+"bytes": 562504,
+"sha": "feaaaaec078a500f89fa7aa398efca12"
+},
+{
+"id": "inSociety",
+"kind": "image",
+"ext": "webp",
+"name": "Housing society in the Mumbai suburbs",
+"folder": "Mumbai and sites",
+"alt": "Housing society in the Mumbai suburbs",
+"ratio": 0.6833,
+"width": 1800,
+"widths": [
+480,
+800,
+1200,
+1800
+],
+"bytes": 334974,
+"sha": "daae2a6704529de31d9966f2c26fee17"
+},
+{
+"id": "inSteel",
+"kind": "image",
+"ext": "webp",
+"name": "Workers among steel bars at sunset",
+"folder": "Mumbai and sites",
+"alt": "Workers among steel bars at sunset",
+"ratio": 0.6667,
+"width": 1800,
+"widths": [
+480,
+800,
+1200,
+1800
+],
+"bytes": 375318,
+"sha": "9dfd00998b0cc8aea03db1f71b1f31f6"
+},
+{
+"id": "inTowersRise",
+"kind": "image",
+"ext": "webp",
+"name": "Mumbai towers under construction against a blue sky",
+"folder": "Mumbai and sites",
+"alt": "Mumbai towers under construction against a blue sky",
+"ratio": 0.75,
+"width": 1800,
+"widths": [
+480,
+800,
+1200,
+1800
+],
+"bytes": 530100,
+"sha": "8b23d7393dde67a09878f98157a9c2d4"
+},
+{
+"id": "interior1",
+"kind": "image",
+"ext": "webp",
+"name": "Interior, living room",
+"folder": "Homes",
+"alt": "",
+"ratio": 0.68,
+"width": 1800,
+"widths": [
+480,
+800,
+1200,
+1800
+],
+"bytes": 292220,
+"sha": "04dd5259b32217adc2091f09b8c336d5"
+},
+{
+"id": "interior2",
+"kind": "image",
+"ext": "webp",
+"name": "Interior, lounge",
+"folder": "Homes",
+"alt": "",
+"ratio": 0.75,
+"width": 1800,
+"widths": [
+480,
+800,
+1200,
+1800
+],
+"bytes": 315986,
+"sha": "c5ee581b9b792cf19c4286bff718a18a"
+},
+{
+"id": "interior3",
+"kind": "image",
+"ext": "webp",
+"name": "Interior, sofa",
+"folder": "Homes",
+"alt": "",
+"ratio": 0.5272,
+"width": 1800,
+"widths": [
+480,
+800,
+1200,
+1800
+],
+"bytes": 317724,
+"sha": "92cc7c17234459971d77e14bb0fb724a"
+},
+{
+"id": "jayant-gaiwal",
+"kind": "image",
+"ext": "webp",
+"name": "Jayant Gaiwal",
+"folder": "People",
+"alt": "Portrait of Jayant Gaiwal",
+"ratio": 1.25,
+"width": 1000,
+"widths": [
+240,
+480,
+800,
+1000
+],
+"bytes": 99092,
+"sha": "3fac0065744ac79c70ecb31b9c698fa2"
+},
+{
+"id": "logo-gaiwal-associates",
+"kind": "image",
+"ext": "webp",
+"name": "Gaiwal Associates logo",
+"folder": "Logos",
+"alt": "Gaiwal Associates logo",
+"ratio": 0.3822,
+"width": 628,
+"widths": [
+628
+],
+"bytes": 12420,
+"sha": "2b540cd586f69778bd79e99c2ad97e62"
+},
+{
+"id": "logo-gaiwal-group",
+"kind": "image",
+"ext": "webp",
+"name": "Gaiwal Group logo",
+"folder": "Logos",
+"alt": "Gaiwal Group logo",
+"ratio": 1.0435,
+"width": 230,
+"widths": [
+230
+],
+"bytes": 6124,
+"sha": "8ad9fb6fad9e81305b3f8f7addb6bb4c"
+},
+{
+"id": "logo-gaj-infra",
+"kind": "image",
+"ext": "webp",
+"name": "GAJ Infra logo",
+"folder": "Logos",
+"alt": "GAJ Infra logo",
+"ratio": 0.9917,
+"width": 242,
+"widths": [
+242
+],
+"bytes": 10806,
+"sha": "54754aaa539ba76b78bd2195e886e23c"
+},
+{
+"id": "logo-nripesh",
+"kind": "image",
+"ext": "webp",
+"name": "Nripesh Ventures logo",
+"folder": "Logos",
+"alt": "Nripesh Ventures logo",
+"ratio": 0.6936,
+"width": 346,
+"widths": [
+346
+],
+"bytes": 7752,
+"sha": "e76e8aa861c8e0d17389ffc63b3c98e9"
+},
+{
+"id": "logo-somtil",
+"kind": "image",
+"ext": "webp",
+"name": "Somtil logo",
+"folder": "Logos",
+"alt": "Somtil logo",
+"ratio": 0.2844,
+"width": 844,
+"widths": [
+844
+],
+"bytes": 16114,
+"sha": "7844406fe450d8cdbbe4521ae5949748"
+},
+{
+"id": "logo-sucheta",
+"kind": "image",
+"ext": "webp",
+"name": "Sucheta Commercial logo",
+"folder": "Logos",
+"alt": "Sucheta Commercial logo",
+"ratio": 0.2612,
+"width": 919,
+"widths": [
+919
+],
+"bytes": 12974,
+"sha": "d6c5119a713f0f240f74474a09092471"
+},
+{
+"id": "logo-vaishnavi",
+"kind": "image",
+"ext": "webp",
+"name": "Vaishnavi Enterprises logo",
+"folder": "Logos",
+"alt": "Vaishnavi Enterprises logo",
+"ratio": 1.0127,
+"width": 237,
+"widths": [
+237
+],
+"bytes": 8812,
+"sha": "7beb80fa27d0c28d92cba661c595f3fe"
+},
+{
+"id": "map-dots",
+"kind": "file",
+"ext": "svg",
+"name": "Dotted world map",
+"folder": "Brand",
+"alt": "",
+"ratio": 0.4766,
+"width": 128,
+"widths": [],
+"bytes": 181217,
+"sha": "247e3b7ae33697a8266325bdd833f73d"
+},
+{
+"id": "meeting",
+"kind": "image",
+"ext": "webp",
+"name": "Team meeting around a table",
+"folder": "People at work",
+"alt": "Team meeting around a table",
+"ratio": 0.6667,
+"width": 1800,
+"widths": [
+480,
+800,
+1200,
+1800
+],
+"bytes": 136820,
+"sha": "bdc00f27949404074348f75491f3f347"
+},
+{
+"id": "office",
+"kind": "image",
+"ext": "webp",
+"name": "Office",
+"folder": "People at work",
+"alt": "",
+"ratio": 0.6678,
+"width": 1800,
+"widths": [
+480,
+800,
+1200,
+1800
+],
+"bytes": 198930,
+"sha": "e1d56805fcf37dd173caa4b23c469930"
+},
+{
+"id": "project-01",
+"kind": "image",
+"ext": "webp",
+"name": "Warje, Pune",
+"folder": "Projects",
+"alt": "Artist's impression of a home project in Warje, Pune",
+"ratio": 0.75,
+"width": 1024,
+"widths": [
+480,
+800,
+1024
+],
+"bytes": 108488,
+"sha": "a395f56253a7c67f25e92822d05d52ce"
+},
+{
+"id": "project-02",
+"kind": "image",
+"ext": "webp",
+"name": "Baner, Pune",
+"folder": "Projects",
+"alt": "Artist's impression of a home project in Baner, Pune",
+"ratio": 1.1855,
+"width": 1046,
+"widths": [
+480,
+800,
+1046
+],
+"bytes": 214750,
+"sha": "04c1ca131b3338bde8502b729a24554a"
+},
+{
+"id": "project-03",
+"kind": "image",
+"ext": "webp",
+"name": "Project 03 (on hold)",
+"folder": "Projects",
+"alt": "Artist's impression of a home project",
+"ratio": 1.5292,
+"width": 837,
+"widths": [
+480,
+800,
+837
+],
+"bytes": 371158,
+"sha": "51b6c1b0c905f62a83a0f6b93e5ef269"
+},
+{
+"id": "project-04",
+"kind": "image",
+"ext": "webp",
+"name": "Bandra, Mumbai",
+"folder": "Projects",
+"alt": "Artist's impression of a home project in Bandra, Mumbai",
+"ratio": 0.6667,
+"width": 1536,
+"widths": [
+480,
+800,
+1200,
+1536
+],
+"bytes": 400020,
+"sha": "89a9944ee96315e7cea9759259d09400"
+},
+{
+"id": "project-06",
+"kind": "image",
+"ext": "webp",
+"name": "Sanpada, Navi Mumbai",
+"folder": "Projects",
+"alt": "Artist's impression of a home project in Sanpada, Navi Mumbai",
+"ratio": 0.6667,
+"width": 1536,
+"widths": [
+480,
+800,
+1200,
+1536
+],
+"bytes": 470884,
+"sha": "35d7bf6ed0fe0002b093e28e34b2dff5"
+},
+{
+"id": "project-daman",
+"kind": "image",
+"ext": "webp",
+"name": "Daman",
+"folder": "Projects",
+"alt": "Artist's impression of a home project in Daman",
+"ratio": 0.5906,
+"width": 1280,
+"widths": [
+480,
+800,
+1280
+],
+"bytes": 130188,
+"sha": "982dc87e98c9eec48fced9e725c4f578"
+},
+{
+"id": "reflections",
+"kind": "image",
+"ext": "webp",
+"name": "Glass reflections",
+"folder": "Mumbai and sites",
+"alt": "",
+"ratio": 0.6667,
+"width": 1800,
+"widths": [
+480,
+800,
+1200,
+1800
+],
+"bytes": 542786,
+"sha": "473932a0c4b81e0bf07279010cb7b11a"
+},
+{
+"id": "sandip-gaiwal",
+"kind": "image",
+"ext": "webp",
+"name": "Sandip Gaiwal",
+"folder": "People",
+"alt": "Portrait of Sandip Gaiwal",
+"ratio": 1.25,
+"width": 1000,
+"widths": [
+240,
+480,
+800,
+1000
+],
+"bytes": 232226,
+"sha": "ea01738e6a3cb7ac050da4c0b9759275"
+},
+{
+"id": "share-image",
+"kind": "file",
+"ext": "jpg",
+"name": "Picture shown when the site is shared",
+"folder": "Brand",
+"alt": "",
+"ratio": 0.525,
+"width": 1200,
+"widths": [],
+"bytes": 37372,
+"sha": "5af1ff828b11abf53eb5865ec46a187e"
+},
+{
+"id": "site-icon-apple",
+"kind": "file",
+"ext": "png",
+"name": "iPhone home screen icon",
+"folder": "Brand",
+"alt": "",
+"ratio": 1.0,
+"width": 180,
+"widths": [],
+"bytes": 7296,
+"sha": "b70b9eb965f77ddd8bc9007176f60f6c"
+},
+{
+"id": "site-icon",
+"kind": "file",
+"ext": "svg",
+"name": "Browser tab icon",
+"folder": "Brand",
+"alt": "",
+"ratio": 1.0,
+"width": 300,
+"widths": [],
+"bytes": 2547,
+"sha": "cba702ebf1b0e71a3e14575e12e6fcd3"
+},
+{
+"id": "siteAerial",
+"kind": "image",
+"ext": "webp",
+"name": "Building site from above",
+"folder": "Mumbai and sites",
+"alt": "",
+"ratio": 0.6667,
+"width": 1800,
+"widths": [
+480,
+800,
+1200,
+1800
+],
+"bytes": 643108,
+"sha": "e2548891b7877da5f596e174edd2e881"
+},
+{
+"id": "siteWorkers",
+"kind": "image",
+"ext": "webp",
+"name": "Workers on site",
+"folder": "Mumbai and sites",
+"alt": "",
+"ratio": 0.6622,
+"width": 1800,
+"widths": [
+480,
+800,
+1200,
+1800
+],
+"bytes": 469832,
+"sha": "36c1692aabb630dcb55aad1e9c11cd51"
+},
+{
+"id": "story-film-tall",
+"kind": "video",
+"ext": "mp4",
+"name": "Scroll story film, phones",
+"folder": "Films",
+"alt": "",
+"ratio": 1.7778,
+"width": 540,
+"widths": [],
+"bytes": 4307291,
+"sha": "c26977dc5c03e34127ef1ef75d975359"
+},
+{
+"id": "story-film-wide",
+"kind": "video",
+"ext": "mp4",
+"name": "Scroll story film, wide",
+"folder": "Films",
+"alt": "",
+"ratio": 0.5625,
+"width": 1600,
+"widths": [],
+"bytes": 11429551,
+"sha": "4a15339e402ac24a3ab1132ba7bcd72d"
+},
+{
+"id": "story-still-tall",
+"kind": "image",
+"ext": "webp",
+"name": "Scroll story, opening still for phones",
+"folder": "Films",
+"alt": "",
+"ratio": 1.7778,
+"width": 540,
+"widths": [
+540
+],
+"bytes": 115188,
+"sha": "f4988b539105916922be0fb33324970d"
+},
+{
+"id": "story-still-wide",
+"kind": "image",
+"ext": "webp",
+"name": "Scroll story, opening still",
+"folder": "Films",
+"alt": "",
+"ratio": 0.5625,
+"width": 1280,
+"widths": [
+1280
+],
+"bytes": 209812,
+"sha": "0d83dcf5b5a6d01b9d9953ba6028e748"
+},
+{
+"id": "teamIndia",
+"kind": "image",
+"ext": "webp",
+"name": "Office team looking over a folder",
+"folder": "People at work",
+"alt": "Office team looking over a folder",
+"ratio": 0.6667,
+"width": 1800,
+"widths": [
+480,
+800,
+1200,
+1800
+],
+"bytes": 188712,
+"sha": "ca83505f4c28ebd941740381c9c44bb8"
+},
+{
+"id": "towerUp",
+"kind": "image",
+"ext": "webp",
+"name": "Tower from below",
+"folder": "Mumbai and sites",
+"alt": "",
+"ratio": 0.6667,
+"width": 1800,
+"widths": [
+480,
+800,
+1200,
+1800
+],
+"bytes": 372266,
+"sha": "53cbf269b3021aac31b2e7f7f728418b"
+},
+{
+"id": "towersGroup",
+"kind": "image",
+"ext": "webp",
+"name": "Group of towers",
+"folder": "Mumbai and sites",
+"alt": "",
+"ratio": 0.6644,
+"width": 1800,
+"widths": [
+480,
+800,
+1200,
+1800
+],
+"bytes": 387952,
+"sha": "333dae2203a1efb13ae65d6563550b27"
+},
+{
+"id": "villa",
+"kind": "image",
+"ext": "webp",
+"name": "Villa",
+"folder": "Mumbai and sites",
+"alt": "",
+"ratio": 0.6667,
+"width": 1800,
+"widths": [
+480,
+800,
+1200,
+1800
+],
+"bytes": 262202,
+"sha": "eb7202600b6f69f14ce2bf02f6e4976e"
+},
+{
+"id": "villaNight",
+"kind": "image",
+"ext": "webp",
+"name": "Villa at night",
+"folder": "Mumbai and sites",
+"alt": "",
+"ratio": 0.6694,
+"width": 1800,
+"widths": [
+480,
+800,
+1200,
+1800
+],
+"bytes": 322036,
+"sha": "0d9206e7fac5a6b2808d0fec5a13f478"
+},
+{
+"id": "whiteArch",
+"kind": "image",
+"ext": "webp",
+"name": "White architecture",
+"folder": "Mumbai and sites",
+"alt": "",
+"ratio": 0.6667,
+"width": 1800,
+"widths": [
+480,
+800,
+1200,
+1800
+],
+"bytes": 198194,
+"sha": "beba19946ddf00465c93e80deff6e28e"
+},
+{
+"id": "whiteBuilding",
+"kind": "image",
+"ext": "webp",
+"name": "White building",
+"folder": "Mumbai and sites",
+"alt": "",
+"ratio": 1.4156,
+"width": 1800,
+"widths": [
+480,
+800,
+1200,
+1800
+],
+"bytes": 245946,
+"sha": "caf8ff61a72e6d94dd1dfcfdbd1b53d1"
+}
+]

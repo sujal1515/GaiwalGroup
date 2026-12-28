@@ -1,4 +1,5 @@
 import { defineMiddleware } from 'astro:middleware';
+import { mediaUrl } from './cms/media';
 import { can, currentUser, type Area } from './server/auth';
 import { CACHE_TAG, loadContent } from './server/content';
 import { backendReady, env } from './server/env';
@@ -7,9 +8,12 @@ import { json, sameOrigin } from './server/request';
 const OPEN = ['/admin/login', '/admin/password', '/admin/forgot', '/admin/setup'];
 const AREAS: [string, Area][] = [
   ['/admin/enquiries', 'enquiries'], ['/admin/emails', 'enquiries'], ['/api/admin/cv', 'enquiries'],
-  ['/admin/content', 'content'], ['/admin/media', 'content'], ['/api/admin/content', 'content'], ['/api/admin/media', 'content'],
+  ['/admin/content', 'content'], ['/admin/media', 'content'], ['/api/admin/content', 'content'], ['/api/admin/media', 'content'], ['/api/admin/backup', 'publish'],
   ['/admin/analytics', 'analytics'], ['/admin/users', 'manage'], ['/admin/settings', 'manage'], ['/admin/activity', 'manage'],
 ];
+const down = () => new Response(`<!doctype html><html lang="en"><meta name="viewport" content="width=device-width"><title>Back in a moment</title><body style="font:18px/1.6 system-ui;max-width:32em;margin:20vh auto;padding:0 20px;color:#1b2346"><h1 style="font-size:28px">We will be back in a moment</h1><p>The site cannot be shown just now. Please try again in a minute.</p>`, { status: 503, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'retry-after': '60' } });
+// addresses that browsers and other sites ask for by name
+const FIXED: Record<string, 'icon' | 'touchIcon' | 'shareImage'> = { '/favicon.svg': 'icon', '/favicon.ico': 'icon', '/apple-touch-icon.png': 'touchIcon', '/og-image.jpg': 'shareImage' };
 const under = (path: string, base: string) => path === base || path.startsWith(`${base}/`);
 
 export const onRequest = defineMiddleware(async (ctx, next) => {
@@ -30,6 +34,11 @@ export const onRequest = defineMiddleware(async (ctx, next) => {
       if (area && !can(user, area)) return api ? json({ error: 'Your account cannot do this.' }, 403) : new Response('Your account cannot open this page. Ask an admin for access.', { status: 403 });
       ctx.locals.user = user;
     }
+    if (!api) {
+      const c = await loadContent();
+      if (!c) return down();
+      ctx.locals.content = c.content;
+    }
     const res = await next();
     res.headers.set('Cache-Control', 'no-store');
     res.headers.set('X-Robots-Tag', 'noindex');
@@ -44,8 +53,13 @@ export const onRequest = defineMiddleware(async (ctx, next) => {
   // a public page. ?preview shows drafts, to signed-in editors only, and is never cached
   const asked = ctx.url.searchParams.has('preview');
   const user = asked && backendReady() ? await currentUser(ctx.cookies).catch(() => null) : null;
-  const { content, fresh } = await loadContent(!!user?.mfa && can(user, 'content'));
+  const loaded = await loadContent(!!user?.mfa && can(user, 'content'));
+  if (!loaded) return down();
+  const { content, fresh } = loaded;
   ctx.locals.content = content;
+  const moved = Object.hasOwn(FIXED, path) ? { to: mediaUrl(content.media[content.brand[FIXED[path]]], 1200), permanent: false }
+    : content.redirects.redirects.find((r) => (r.from.replace(/\/+$/, '') || '/').toLowerCase() === path.toLowerCase());
+  if (moved && !content.preview) return new Response(null, { status: moved.permanent ? 301 : 302, headers: { location: moved.to, 'cache-control': 'public, max-age=300' } });
   const res = await next();
   res.headers.set('X-Content-Type-Options', 'nosniff');
   res.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');

@@ -2,16 +2,19 @@
 import Ramp from '../components/Ramp.astro';
 import Base from '../layouts/Base.astro';
 import Arrow from '../components/Arrow.astro';
+import { accent } from '../lib/text';
+
+const t = Astro.locals.content.notfound;
 ---
-<Base title="Page not found" tone="dark">
+<Base title={t.heading.replace(/\*/g, '')} noindex tone="dark">
   <section class="nf on-dark">
     <div class="container">
-      <p class="eyebrow"><Ramp text="Error 404" /></p>
-      <h1 class="display mt-s">This plot is <em>still empty.</em></h1>
-      <p class="lead mt-m">The page you were looking for has moved or does not exist.</p>
+      <p class="eyebrow"><Ramp text={t.eyebrow} /></p>
+      <h1 class="display mt-s" set:html={accent(t.heading)} />
+      <p class="lead mt-m">{t.text}</p>
       <div class="btn-row mt-l">
-        <a href="/" class="btn btn--green">Back to home <Arrow /></a>
-        <a href="/contact" class="btn btn--ghost-light">Contact us</a>
+        <a href="/" class="btn btn--green">{t.button} <Arrow /></a>
+        <a href="/contact" class="btn btn--ghost-light">{t.button2}</a>
       </div>
     </div>
   </section>

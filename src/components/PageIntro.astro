@@ -7,7 +7,6 @@ import Ramp from './Ramp.astro';
  */
 import Img from './Img.astro';
 interface Props {
-  index: string; // '02', as in the menu
   label: string; // 'About'
   title: string; // may contain <em>
   lead: string;
@@ -16,15 +15,19 @@ interface Props {
   imageAlt?: string;
   caption?: [string, string];
 }
-const { index, label, title, lead, meta = [], image, imageAlt = '', caption } = Astro.props;
+const { menu } = Astro.locals.content.navigation;
+const home = menu.find((m) => m.href === '/')?.label ?? 'Home';
+// the number the page has in the menu
+const here = Astro.url.pathname.replace(/\/$/, ''), n = menu.findIndex((m) => m.href === here) + 1, two = (x: number) => String(x).padStart(2, '0');
+const { label, title, lead, meta = [], image, imageAlt, caption } = Astro.props;
 ---
 <section class="pi">
   <div class="container">
     <div class="pi-top hero-fade" style="--i:0">
       <nav aria-label="Breadcrumb" class="pi-crumbs">
-        <a href="/">Home</a><span aria-hidden="true">/</span><span aria-current="page">{label}</span>
+        <a href="/">{home}</a><span aria-hidden="true">/</span><span aria-current="page">{label}</span>
       </nav>
-      <p class="pi-index"><span>{index}</span> / 06</p>
+      {n > 0 && <p class="pi-index"><span>{two(n)}</span> / {two(menu.length)}</p>}
     </div>
 
     <h1 class="pi-title hero-rise" style="--i:1" set:html={title} />

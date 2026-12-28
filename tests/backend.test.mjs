@@ -6,6 +6,7 @@ import { spawn } from 'node:child_process';
 import { createHmac, randomUUID } from 'node:crypto';
 import { createServer } from 'node:http';
 import { after, before, test } from 'node:test';
+import { readFile } from 'node:fs/promises';
 import postgres from 'postgres';
 import sharp from 'sharp';
 import { databaseUrl } from '../src/server/env.ts';
@@ -23,11 +24,29 @@ const ENV = {
 for (const k of ['VERCEL', 'TURNSTILE_SITE_KEY', 'TURNSTILE_SECRET_KEY']) delete ENV[k];
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/140.0 Safari/537.36';
 const sql = postgres(databaseUrl(), { max: 2, prepare: false, max_pipeline: 1, onnotice: () => {} });
-let site, mailServer, mailDown = false;
+let site, mailServer, mailDown = false, moved;
 const mails = [];
 
 const run = (cmd, args) => new Promise((ok, no) => spawn(cmd, args, { env: ENV, stdio: 'inherit' }).on('exit', (c) => (c ? no(new Error(`${args} failed`)) : ok())));
+/** A database as the first version of the CMS left it, with edits in it, brought up to date. */
+const upgrade = async () => {
+  await sql.unsafe('drop schema public cascade; create schema public');
+  await sql.unsafe(await readFile(new URL('../db/migrations/001_init.sql', import.meta.url), 'utf8'));
+  await sql.unsafe("create table migrations (name text primary key, at timestamptz not null default now()); insert into migrations (name) values ('001_init.sql')");
+  await sql`insert into media (id, name, ratio, widths, bytes, by) values ('Old1', 'Old.jpg', 0.6667, '{480,800}', 10, 'Ed')`;
+  await sql`insert into media_files (media_id, width, data) values ('Old1', 480, 'a'), ('Old1', 800, 'b')`;
+  const head = (heading) => ({ heading, lead: 'A lead.', title: 'A title', description: 'A description.' });
+  for (const [key, published, draft] of [
+    ['site', { hours: 'Old hours' }, null], ['projects', { projects: [{ image: 'm:Old1:0.6667:480,800', location: 'Thane, Mumbai', standby: false }] }, null],
+    ['pages', { contact: head('Old *contact*'), careers: head('Old careers') }, { contact: head('Old *contact*'), careers: head('Draft careers') }],
+  ]) await sql`insert into content (key, published, draft, published_at) values (${key}, ${published}, ${draft}, now())`;
+  await run('node', ['--experimental-strip-types', 'scripts/migrate.mjs']);
+  await sql`delete from media where id = 'towerUp'`;
+  await run('node', ['--experimental-strip-types', 'scripts/migrate.mjs']);
+  moved = { docs: Object.fromEntries((await sql`select * from content`).map((r) => [r.key, r])), media: await sql`select id, width, rev from media` };
+};
 before(async () => {
+  await upgrade();
   await sql.unsafe('drop schema public cascade; create schema public');
   // as in a Supabase project: roles that its web API uses, which are given every new table
   for (const r of ['anon', 'authenticated', 'service_role']) {
@@ -58,6 +77,7 @@ const send = (path, body, { cookie, method = 'POST', origin = SITE, headers = {}
 const page = async (path, cookie) => { const r = await fetch(SITE + path, { redirect: 'manual', headers: { 'user-agent': UA, ...(cookie && { cookie }) } }); return { status: r.status, to: r.headers.get('location'), headers: r.headers, html: await r.text() }; };
 const form = (o) => new URLSearchParams(o);
 const jar = (r) => r.headers.getSetCookie().map((c) => c.split(';')[0]).filter((c) => !c.endsWith('=') && !c.endsWith('=deleted')).at(-1);
+const page0 = (path, cookie = admin) => fetch(SITE + path, { headers: { 'user-agent': UA, cookie } });
 const forget = () => sql`delete from rate_limits`;
 const contact = (o = {}) => ({ form: 'contact', name: 'Asha Rao', email: 'asha@example.com', phone: '+91 98200 12345', topic: 'gaj-infra', message: 'Our society has 48 members.', consent: 'on', page: '/contact', source: 'google / cpc', ...o });
 let step = 0;
@@ -86,9 +106,18 @@ test('no table can be read through Supabase\'s web API', async () => {
   assert.deepEqual(tables.filter((t) => t.open || !t.locked), []);
 });
 
+test('edits made in the first version of the CMS are kept, and deleted pictures stay deleted', () => {
+  const { docs, media } = moved;
+  assert.equal(docs.site.published.hours, 'Old hours'); assert.ok(docs.site.published.email, 'the rest is filled in');
+  assert.equal(docs.projects.published.projects.length, 1); assert.match(docs.projects.published.projects[0].image, /Old1/); assert.ok(docs.projects.published.page.heading);
+  assert.equal(docs.contact.published.page.heading, 'Old *contact*'); assert.equal(docs.contact.draft, null);
+  assert.equal(docs.careers.published.page.heading, 'Old careers'); assert.equal(docs.careers.draft.page.heading, 'Draft careers');
+  assert.equal(media.find((m) => m.id === 'Old1').width, 800); assert.ok(!media.some((m) => m.id === 'towerUp')); assert.equal(media.length, 81);
+});
+
 test('every page renders, and an unknown one is a 404', async () => {
   for (const p of ['/', '/about', '/about/leadership', '/about/people', '/projects', '/partner', '/careers', '/contact', '/privacy', '/terms', '/cookies', '/ventures/gaj-infra', '/ventures/gaiwal-associates', '/robots.txt', '/sitemap-index.xml']) assert.equal((await page(p)).status, 200, p);
-  for (const p of ['/nothing-here', '/ventures/nothing', '/media/abc-480.webp']) assert.equal((await page(p)).status, 404, p);
+  for (const p of ['/nothing-here', '/ventures/nothing', '/media/abc-r1-480.webp', '/media/towerUp-r9-480.webp']) assert.equal((await page(p)).status, 404, p);
 });
 
 /* ---------- forms ---------- */
@@ -245,12 +274,32 @@ test('a failed email can be sent again, once', async () => {
 });
 
 /* ---------- content ---------- */
-const doc = async (key) => JSON.parse(/<script type="application\/json">(.*?)<\/script>/s.exec((await page(`/admin/content/${key}`, admin)).html)[1]);
-test('each document’s built-in text passes its own rules', async () => {
-  for (const k of ['site', 'home', 'projects', 'ventures', 'people', 'about', 'careers', 'partner', 'amenities', 'pages']) {
-    const d = await doc(k), r = await send(`/api/admin/content/${k}`, { action: 'save', value: d.value, rev: d.rev }, { cookie: admin }), b = await r.json();
-    assert.equal(r.status, 200, `${k}: ${JSON.stringify(b)}`);
-    assert.equal((await send(`/api/admin/content/${k}`, { action: 'discard', rev: b.rev }, { cookie: admin })).status, 200);
+const KEYS = ['home', 'about', 'leadership', 'partners', 'projects', 'partner', 'careers', 'contact', 'legal', 'extra', 'notfound', 'ventures', 'people', 'amenities', 'site', 'brand', 'navigation', 'forms', 'redirects'];
+const doc = async (key, who = admin) => JSON.parse(/<script type="application\/json">(.*?)<\/script>/s.exec((await page(`/admin/content/${key}`, who)).html)[1]);
+const act = (key, action, o = {}, who = admin) => send(`/api/admin/content/${key}`, { action, ...o }, { cookie: who });
+/** Changes a document as it is now, and does something with it. */
+const edit = async (key, change, action = 'publish', o = {}, who = admin) => { const d = await doc(key, who); change(d.value); const r = await act(key, action, { value: d.value, rev: d.rev, ...o }, who); return { status: r.status, ...(await r.json()) }; };
+test('each document’s original text passes its own rules, and saving it unchanged changes nothing', async () => {
+  assert.deepEqual((await sql`select key from content order by key`).map((r) => r.key), [...KEYS].sort());
+  for (const k of KEYS) {
+    const r = await edit(k, () => {}, 'save');
+    assert.equal(r.status, 200, `${k}: ${JSON.stringify(r)}`);
+    assert.deepEqual(await (await page0(`/api/admin/content/${k}`)).json(), [], k);
+    assert.equal((await act(k, 'discard', { rev: r.rev })).status, 200);
+  }
+});
+test('the pages show what the CMS holds, and nothing else', async () => {
+  // every published text of these documents is on its page; every picture address comes from the library
+  const { published: home } = (await sql`select published from content where key = 'home'`)[0], { html } = await page('/');
+  const plain = (t) => t.replace(/<(script|style)[\s\S]*?<\/\1>/g, '').replace(/<[^>]+>/g, '').replace(/&#39;/g, "'").replace(/&amp;/g, '&').replace(/\s+/g, ' '), text = plain(html).replace(/ /g, '');
+  for (const t of [home.legacy, home.projectsHeading, home.partnerHeading, ...home.story.map((x) => x.title), ...home.story.map((x) => x.text)]) assert.ok(text.includes(t.replace(/[*\s]/g, '')), t);
+  const ids = new Set((await sql`select id from media`).map((m) => m.id));
+  for (const p of ['/', '/about', '/projects', '/contact', '/ventures/somtil', '/about/people', '/careers', '/partner']) {
+    const h = (await page(p)).html;
+    for (const [, src] of h.matchAll(/(?:src|srcset|href|poster|content)="([^"]*\.(?:webp|jpg|png|svg|mp4|webm|ico)[^"]*)"/g)) for (const u of src.split(',').map((x) => x.trim().split(' ')[0])) {
+      const m = /\/media\/([\w-]+?)-r\d+(?:-\d+)?\.\w+$/.exec(u);
+      assert.ok(m && ids.has(m[1]), `${p}: ${u}`);
+    }
   }
 });
 test('a draft stays private until it is published, and can be undone', async () => {
@@ -265,7 +314,7 @@ test('a draft stays private until it is published, and can be undone', async () 
   assert.match((await page('/contact')).html, /By appointment/);
   d.value.hours = 'Second';
   r = await (await send('/api/admin/content/site', { action: 'publish', value: d.value, rev: r.rev }, { cookie: admin })).json();
-  const [first] = await sql`select id from content_versions where key = 'site' order by id limit 1`;
+  const [first] = await sql`select id from content_versions where key = 'site' order by id offset 1 limit 1`; // the first is the original site
   r = await (await send('/api/admin/content/site', { action: 'restore', version: Number(first.id), rev: r.rev }, { cookie: admin })).json();
   assert.match((await page('/contact')).html, /Second/); assert.match((await page('/contact?preview', admin)).html, /By appointment/);
 });
@@ -277,17 +326,89 @@ test('unsafe or broken content is refused', async () => {
   p.value.projects[0].image = 'no-such-picture';
   assert.equal((await send('/api/admin/content/projects', { action: 'publish', rev: p.rev, value: p.value }, { cookie: admin })).status, 422);
 });
-test('an uploaded picture can be used on the site, and not deleted while it is', async () => {
-  const jpg = await sharp({ create: { width: 1500, height: 1000, channels: 3, background: '#357' } }).jpeg().toBuffer();
-  const m = await (await send('/api/admin/media?name=New%20tower.jpg', jpg, { cookie: admin })).json();
-  assert.match(m.key, /^m:\w+:0\.6667:480,800,1200,1500$/);
-  assert.equal((await fetch(`${SITE}/media/${m.id}-800.webp`)).headers.get('content-type'), 'image/webp');
-  const p = await doc('projects');
-  p.value.projects.unshift({ image: m.key, location: 'Thane, Mumbai', standby: false });
-  assert.equal((await send('/api/admin/content/projects', { action: 'publish', rev: p.rev, value: p.value }, { cookie: admin })).status, 200);
-  for (const u of ['/', '/projects']) assert.match((await page(u)).html, new RegExp(`/media/${m.id}-`));
+const jpeg = (background, width = 1500) => sharp({ create: { width, height: Math.round(width / 1.5), channels: 3, background } }).jpeg().toBuffer();
+test('an uploaded picture can be used, described and replaced, and not deleted while it is in use', async () => {
+  const m = await (await send('/api/admin/media?name=New%20tower.jpg', await jpeg('#357'), { cookie: admin })).json();
+  assert.deepEqual(m.widths, [480, 800, 1200, 1500]); assert.equal(m.name, 'New tower');
+  assert.equal((await fetch(`${SITE}/media/${m.id}-r1-800.webp`)).headers.get('content-type'), 'image/webp');
+  assert.equal((await edit('projects', (v) => v.projects.unshift({ image: m.id, location: 'Thane, Mumbai', standby: false }))).status, 200);
+  for (const u of ['/', '/projects']) assert.match((await page(u)).html, new RegExp(`/media/${m.id}-r1-`));
   assert.equal((await send(`/api/admin/media?id=${m.id}`, undefined, { cookie: admin, method: 'DELETE' })).status, 409);
-  assert.equal((await send('/api/admin/media?name=x.jpg', Buffer.from('<svg onload=alert(1)>'), { cookie: admin })).status, 422);
+  const n = await (await send(`/api/admin/media?name=x.jpg&replace=${m.id}`, await jpeg('#a33', 900), { cookie: admin })).json();
+  assert.equal(n.id, m.id); assert.equal(n.rev, 2); assert.equal(n.name, 'New tower');
+  assert.match((await page('/projects')).html, new RegExp(`/media/${m.id}-r2-`));
+  assert.equal((await fetch(`${SITE}/media/${m.id}-r2-480.webp`)).status, 200);
+  const p = await (await send('/api/admin/media', { ids: [m.id], alt: 'A red tower', folder: 'Towers', focusX: 10, focusY: 20 }, { cookie: admin, method: 'PATCH' })).json();
+  assert.equal(p.alt, 'A red tower'); assert.equal(p.focusX, 10);
+  await edit('projects', (v) => v.projects.shift());
+  assert.equal((await send(`/api/admin/media?id=${m.id}`, undefined, { cookie: admin, method: 'DELETE' })).status, 200);
+  assert.equal((await fetch(`${SITE}/media/${m.id}-r2-480.webp?x`)).status, 404);
+});
+test('files that are not what they say, or could run code, are refused', async () => {
+  for (const [q, body] of [['name=x.jpg', '<svg onload=alert(1)>'], ['name=x.svg&file=1', '<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9"><script>alert(1)</script></svg>'], ['name=x.svg&file=1', '<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9" onload="alert(1)"><path d="M0 0"/></svg>'], ['name=x.png', '<html>']]) {
+    const r = await send(`/api/admin/media?${q}`, Buffer.from(body), { cookie: admin });
+    if (r.status === 422) continue;
+    const m = await r.json(), kept = await fetch(`${SITE}/media/${m.id}-r1.svg`);
+    assert.doesNotMatch(await kept.text(), /script|onload/, q); assert.match(kept.headers.get('content-security-policy') ?? '', /default-src 'none'|sandbox/);
+    await send(`/api/admin/media?id=${m.id}`, undefined, { cookie: admin, method: 'DELETE' });
+  }
+});
+test('a film is uploaded in stretches and played in any stretch', async () => {
+  const head = Buffer.from('000000186674797069736f6d0000020069736f6d69736f32', 'hex'), film = Buffer.concat([head, Buffer.alloc(5_000_000, 7)]);
+  const { id } = await (await send(`/api/admin/media?film=start&name=Walk.mp4&size=${film.length}&width=1280&height=720`, undefined, { cookie: admin })).json();
+  assert.ok(id);
+  assert.notEqual((await send(`/api/admin/media?film=end&id=${id}&name=Walk.mp4`, undefined, { cookie: admin })).status, 200, 'not finished');
+  const cut = 3 * 1024 * 1024;
+  for (let at = 0; at < film.length; at += cut) assert.equal((await send(`/api/admin/media?film=${id}&from=${at}`, film.subarray(at, at + cut), { cookie: admin, method: 'PUT' })).status, 200);
+  const m = await (await send(`/api/admin/media?film=end&id=${id}&name=Walk.mp4`, undefined, { cookie: admin })).json();
+  assert.equal(m.kind, 'video'); assert.equal(m.bytes, film.length);
+  const r = await fetch(`${SITE}/media/${m.id}-r1.mp4`, { headers: { range: 'bytes=1048570-1048590' } });
+  assert.equal(r.status, 206); assert.equal(r.headers.get('content-range'), `bytes 1048570-1048590/${film.length}`);
+  assert.deepEqual(Buffer.from(await r.arrayBuffer()), film.subarray(1048570, 1048591));
+  assert.equal((await send(`/api/admin/media?id=${m.id}`, undefined, { cookie: admin, method: 'DELETE' })).status, 200);
+});
+test('changes are told in words: moved, added and removed items, not every field', async () => {
+  const r = await edit('projects', (v) => { v.projects.push(v.projects.shift()); v.page.heading = 'New *words*'; }, 'save');
+  const all = await (await page0('/api/admin/content/projects')).json();
+  assert.deepEqual(all.map((c) => c.label), ['Projects › Order', 'Heading and search › Page heading']);
+  assert.equal((await act('projects', 'discard', { rev: r.rev })).status, 200);
+});
+test('a scheduled draft goes live at its time, and a writer’s change calls it off', async () => {
+  const at = new Date(Date.now() + 864e5 + 5.5 * 36e5).toISOString().slice(0, 16);
+  assert.equal((await edit('contact', (v) => { v.page.heading = 'Later'; }, 'schedule', { at: '2020-01-01T10:00' })).status, 422);
+  assert.equal((await edit('contact', (v) => { v.page.heading = 'Scheduled *talk*'; }, 'schedule', { at })).status, 200);
+  assert.doesNotMatch((await page('/contact')).html, /Scheduled/);
+  await sql`update content set publish_at = now() - interval '1 second' where key = 'contact'`;
+  assert.match((await page('/contact')).html, /Scheduled/);
+  assert.equal((await sql`select publish_at from content where key = 'contact'`)[0].publish_at, null);
+});
+test('an extra page, its place in the sitemap, and a redirect', async () => {
+  const p = { slug: 'our-work', live: false, page: { heading: 'Our *work*', lead: 'What we do.', title: 'Our work', description: 'Our work.', image: '', noindex: false }, body: [
+    { kind: 'text', body: { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: '<i>Hello', marks: [{ type: 'bold' }] }, { type: 'text', text: 'bad', marks: [{ type: 'link', attrs: { href: 'javascript:alert(1)' } }] }] }] } },
+  ] };
+  const first = await edit('extra', (v) => v.pages.push(p));
+  assert.ok(first.status === 200 || first.status === 422);
+  if (first.status === 422) { p.body[0].body.content[0].content.pop(); assert.equal((await edit('extra', (v) => v.pages.push(p))).status, 200); }
+  assert.equal((await page('/our-work')).status, 404); assert.equal((await page('/our-work?preview', admin)).status, 200);
+  assert.equal((await edit('extra', (v) => { v.pages[0].live = true; })).status, 200);
+  const { status, html } = await page('/our-work');
+  assert.equal(status, 200); assert.match(html, /<strong>&lt;i&gt;Hello<\/strong>/); assert.doesNotMatch(html, /javascript:/);
+  assert.match((await page('/sitemap-index.xml')).html, /our-work/);
+  for (const slug of ['about', 'admin', 'api', 'media', 'Our Work', '']) assert.equal((await edit('extra', (v) => { v.pages[0].slug = slug; }, 'save')).status, 422, slug);
+  assert.equal((await edit('redirects', (v) => v.redirects.push({ from: '/old', to: '/contact', permanent: true }))).status, 200);
+  const r = await page('/old'); assert.ok([301, 308].includes(r.status)); assert.equal(r.to, '/contact');
+  assert.equal((await edit('redirects', (v) => v.redirects.push({ from: '/a', to: 'javascript:alert(1)', permanent: false }), 'save')).status, 422);
+});
+test('a backup comes back as drafts, and all drafts can be published at once', async () => {
+  const b = await (await page0('/api/admin/backup')).json();
+  assert.equal(Object.keys(b.content).length, KEYS.length); assert.ok(b.media.length >= 81);
+  b.content.about.storyLeft = 'From the backup.'; b.content.site.hours = 'Backup hours';
+  assert.equal((await (await send('/api/admin/backup', b, { cookie: admin })).json()).count, 2);
+  assert.doesNotMatch((await page('/about')).html, /From the backup/);
+  assert.equal((await send('/api/admin/content', {}, { cookie: admin })).status, 200);
+  assert.match((await page('/about')).html, /From the backup/); assert.match((await page('/contact')).html, /Backup hours/);
+  assert.equal((await send('/api/admin/backup', { kind: 'other' }, { cookie: admin })).status, 422);
+  assert.ok((await (await page0('/api/admin/search?q=From%20the%20backup')).json()).length);
 });
 
 /* ---------- people ---------- */
@@ -308,6 +429,25 @@ test('an invited editor sets a password and sees only their part', async () => {
   const [{ id }] = await sql`select id from users where email = 'ed@example.com'`;
   await send('/admin/users', form({ action: 'off', id }), { cookie: admin });
   assert.equal((await page('/admin/content', ed)).status, 302, 'turned off means signed out');
+});
+test('a writer drafts and asks; only an editor publishes', async () => {
+  mails.length = 0;
+  await send('/admin/users', form({ action: 'invite', name: 'Wren', email: 'w@example.com', role: 'writer' }), { cookie: admin });
+  const link = new URL(/href="([^"]*token=[^"]*)"/.exec(mails[0].html)[1]), password = 'copper lantern field';
+  await send(link.pathname + link.search, form({ password, again: password }));
+  const w = (await signIn('w@example.com', password)).cookie;
+  const d = await edit('careers', (v) => { v.page.heading = 'Written *by Wren*'; }, 'save', {}, w);
+  assert.equal(d.status, 200);
+  const { value } = await doc('careers', w), at = '2027-06-01T10:00';
+  for (const a of ['publish', 'schedule', 'unschedule']) assert.equal((await act('careers', a, { value, rev: d.rev, at }, w)).status, 403, a);
+  assert.equal((await send('/api/admin/content', {}, { cookie: w })).status, 403);
+  assert.equal((await send('/api/admin/media?id=homeFamily', undefined, { cookie: w, method: 'DELETE' })).status, 403);
+  assert.equal((await send('/api/admin/media?name=x.jpg&replace=homeFamily', await jpeg('#111'), { cookie: w })).status, 403);
+  for (const p of ['/admin/enquiries', '/admin/users', '/admin/settings', '/admin/activity']) assert.equal((await page(p, w)).status, 403, p);
+  assert.equal((await act('careers', 'review', { rev: d.rev }, w)).status, 200);
+  assert.match((await page('/admin', admin)).html, /Wren/);
+  assert.equal((await act('careers', 'publish', { value, rev: d.rev })).status, 200);
+  assert.match((await page('/careers')).html, /Written/);
 });
 test('forgetting a password gives nothing away', async () => {
   await forget(); mails.length = 0;

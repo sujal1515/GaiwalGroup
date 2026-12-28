@@ -1,6 +1,7 @@
 ---
 import Admin from '../../layouts/Admin.astro';
 import DayChart from '../../components/admin/DayChart.astro';
+import Spark from '../../components/admin/Spark.astro';
 import Bars from '../../components/admin/Bars.astro';
 import { change, country, num, seconds } from '../../admin/format';
 import { EVENTS, daily, events, liveNow, ranges, top, totals } from '../../server/analytics';
@@ -15,12 +16,12 @@ const rows = (r: { name: string; visitors: number; views: number }[], f = (s: st
 const rate = now.visitors ? (now.enquiries / now.visitors) * 100 : 0;
 ---
 <Admin title="Analytics">
-  <p slot="actions" class="soft">{live} {live === 1 ? 'person' : 'people'} on the site in the last 5 minutes</p>
+  <span slot="actions" class="pill won">{live} on the site now</span>
   <div class="stack">
     <nav class="tabs" aria-label="Period">{Object.entries(ranges).sort((a, b) => a[1].days - b[1].days).map(([k, r]) => <a href={`?days=${k}`} aria-current={k === range ? 'true' : undefined}>{r.label}</a>)}</nav>
     <dl class="kpis">
-      <div class="kpi"><dt>Visitors</dt><dd>{num(now.visitors)}<small>{change(now.visitors, before.visitors)}</small></dd></div>
-      <div class="kpi"><dt>Pages viewed</dt><dd>{num(now.views)}<small>{change(now.views, before.views)}</small></dd></div>
+      <div class="kpi"><dt>Visitors</dt><dd>{num(now.visitors)}<small>{change(now.visitors, before.visitors)}</small></dd><Spark values={chart.map((d) => d.visitors)} /></div>
+      <div class="kpi"><dt>Pages viewed</dt><dd>{num(now.views)}<small>{change(now.views, before.views)}</small></dd><Spark values={chart.map((d) => d.views)} /></div>
       <div class="kpi"><dt>Enquiries</dt><dd>{num(now.enquiries)}<small>{rate.toFixed(1)}% of visitors</small></dd></div>
       <div class="kpi"><dt>Time per visit</dt><dd>{seconds(now.seconds)}<small>With the page in front</small></dd></div>
       <div class="kpi"><dt>Left at once</dt><dd>{now.bounce === null ? '–' : `${Math.round(now.bounce * 100)}%`}<small>One page, under 10 seconds</small></dd></div>

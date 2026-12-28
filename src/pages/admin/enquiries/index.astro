@@ -1,37 +1,48 @@
 ---
+import Icon from '../../../components/admin/Icon.astro';
+import { mediaUrl } from '../../../cms/media';
+import { db } from '../../../server/db';
 import Admin from '../../../layouts/Admin.astro';
-import { when } from '../../../admin/format';
+import { ago, initials, num, when } from '../../../admin/format';
 import { formNames, statuses, topicName, type FormKind } from '../../../server/enquiries';
 import { filters, findEnquiries } from '../../../server/enquiry-list';
 
+const { media, ventures: { ventures } } = Astro.locals.content;
 const PER = 30, q = Astro.url.searchParams, f = filters(q);
 const page = Math.max(1, Math.min(10000, Number(q.get('page')) || 1));
 const rows = await findEnquiries(f, PER, (page - 1) * PER);
 const total = rows[0]?.total ?? 0;
 const link = (p: number) => { const n = new URLSearchParams(q); n.set('page', String(p)); return `?${n}`; };
+const by = Object.fromEntries((await db()`select status, count(*)::int as n from enquiries group by status`).map((r) => [r.status, r.n]));
+const tab = (status: string) => { const n = new URLSearchParams(q); n.delete('page'); if (status) n.set('status', status); else n.delete('status'); return `?${n}`; };
+const company = (slug: string | null) => ventures.find((v) => v.slug === slug);
 ---
 <Admin title="Enquiries">
-  <a slot="actions" class="btn alt" href={`/admin/enquiries/export?${q}`}>Download as CSV</a>
+  <a slot="actions" class="btn alt" href={`/admin/enquiries/export?${q}`} download><Icon name="download" size={15} />Download as CSV</a>
   <div class="stack">
-    <form class="row" method="get">
-      <input name="q" type="search" value={f.text} placeholder="Name, email, phone or GG number" aria-label="Search" style="width:280px" />
-      <select name="form" aria-label="Type" style="width:auto"><option value="">All types</option>{Object.entries(formNames).map(([k, v]) => <option value={k} selected={f.form === k}>{v}</option>)}</select>
-      <select name="status" aria-label="Status" style="width:auto"><option value="">All but spam</option>{Object.entries(statuses).map(([k, v]) => <option value={k} selected={f.status === k}>{v}</option>)}</select>
-      <button class="btn alt">Show</button>
-    </form>
+    <div class="row between">
+      <nav class="tabs" aria-label="Status"><a href={tab('')} aria-current={f.status ? undefined : 'true'}>All</a>{Object.entries(statuses).map(([k, v]) => <a href={tab(k)} aria-current={f.status === k ? 'true' : undefined}>{v}<span class="c">{num(by[k] ?? 0)}</span></a>)}</nav>
+      <form class="row" method="get">
+        {f.status && <input type="hidden" name="status" value={f.status} />}
+        <input name="q" type="search" value={f.text} placeholder="Name, email, phone or GG number" aria-label="Search" style="width:270px" />
+        <select name="form" aria-label="Type" style="width:auto"><option value="">All types</option>{Object.entries(formNames).map(([k, v]) => <option value={k} selected={f.form === k}>{v}</option>)}</select>
+        <select name="topic" aria-label="Company" style="width:auto"><option value="">All companies</option>{ventures.map((v) => <option value={v.slug} selected={f.topic === v.slug}>{v.name}</option>)}</select>
+        <button class="btn alt">Show</button>
+      </form>
+    </div>
     <section class="card">
       {rows.length ? <div class="scroll"><table>
         <thead><tr><th>From</th><th>About</th><th>Status</th><th>With</th><th>Received</th></tr></thead>
-        <tbody>{rows.map((e) => (
+        <tbody>{rows.map((e) => { const v = company(e.topic); return (
           <tr class:list={[!e.read_at && 'unread']}>
-            <td><a class="who" href={`/admin/enquiries/${e.id}`}>{e.name}</a><div class="small soft">GG-{e.ref}</div></td>
-            <td>{formNames[e.form as FormKind]}{e.topic && <div class="small soft">{topicName(e.topic)}</div>}</td>
+            <td><div class="person"><span class="avatar q">{initials(e.name)}</span><div><a class="who" href={`/admin/enquiries/${e.id}`}>{e.name}</a><div class="small soft">GG-{e.ref}</div></div></div></td>
+            <td>{v ? <span class="co"><span class="tile"><img src={mediaUrl(media[v.logo], 480)} alt="" /></span>{v.name}</span> : <>{formNames[e.form as FormKind]}{e.topic && <div class="small soft">{topicName(ventures, e.topic)}</div>}</>}</td>
             <td><span class={`pill ${e.status}`}>{statuses[e.status]}</span></td>
-            <td>{e.assignee ?? <span class="soft">Nobody</span>}</td>
-            <td>{when(e.created_at)}</td>
+            <td>{e.assignee ? <span class="person"><span class="avatar s q">{initials(e.assignee)}</span>{e.assignee}</span> : <span class="soft">Nobody</span>}</td>
+            <td title={when(e.created_at)}>{ago(e.created_at)}</td>
           </tr>
-        ))}</tbody>
-      </table></div> : <p class="empty">{f.text || f.form || f.status ? 'Nothing matches these filters.' : 'No enquiries yet. They appear here as soon as someone sends a form.'}</p>}
+        ); })}</tbody>
+      </table></div> : <p class="empty">{f.text || f.form || f.status || f.topic ? 'Nothing matches these filters.' : 'No enquiries yet. They appear here as soon as someone sends a form.'}</p>}
     </section>
     {total > PER && <nav class="row between" aria-label="Pages"><span class="soft">{(page - 1) * PER + 1} to {(page - 1) * PER + rows.length} of {total}</span><span class="row">{page > 1 && <a class="btn alt" href={link(page - 1)}>Newer</a>}{page * PER < total && <a class="btn alt" href={link(page + 1)}>Older</a>}</span></nav>}
   </div>

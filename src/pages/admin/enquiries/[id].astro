@@ -1,12 +1,13 @@
 ---
+import Icon from '../../../components/admin/Icon.astro';
 import Admin from '../../../layouts/Admin.astro';
-import { country, text, when } from '../../../admin/format';
+import { initials, country, text, when } from '../../../admin/format';
 import { audit } from '../../../server/auth';
 import { db } from '../../../server/db';
 import { formNames, removeEnquiry, statuses, topicName, type FormKind } from '../../../server/enquiries';
 import { resend, sendMail } from '../../../server/mail';
 
-const { user } = Astro.locals, sql = db();
+const { user, content: { ventures: { ventures } } } = Astro.locals, sql = db();
 const id = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(Astro.params.id!) ? Astro.params.id! : null;
 const load = async () => (id ? (await sql`select e.*, f.name as cv, f.size as cv_size from enquiries e left join files f on f.id = e.file_id where e.id = ${id}`)[0] : undefined);
 let e = await load();
@@ -54,11 +55,12 @@ if (Astro.request.method === 'POST') {
 const notes = await sql`select * from enquiry_notes where enquiry_id = ${id} order by id desc`;
 const mails = await sql`select id, kind, recipients, status, error, created_at, html is not null as again from emails where enquiry_id = ${id} order by created_at desc`;
 const kinds: Record<string, string> = { notify: 'Sent to the team', confirm: 'Confirmation', reply: 'Reply' };
-const facts: [string, string][] = [['Received', when(e.created_at)], [e.form === 'careers' ? 'Position' : 'Interested in', topicName(e.topic)], ...Object.entries(e.details as Record<string, string>), ['Sent from', e.page ?? ''], ['Came from', e.source ?? ''], ['Country', e.country ? country(e.country) : '']];
+const facts: [string, string][] = [['Received', when(e.created_at)], [e.form === 'careers' ? 'Position' : 'Interested in', topicName(ventures, e.topic)], ...Object.entries(e.details as Record<string, string>), ['Sent from', e.page ?? ''], ['Came from', e.source ?? ''], ['Country', e.country ? country(e.country) : '']];
 ---
-<Admin title={e.name}>
-  <p slot="actions" class="soft">{formNames[e.form as FormKind]} GG-{e.ref}</p>
+<Admin title={`GG-${e.ref}`} back={['Enquiries', '/admin/enquiries']}>
+  <Fragment slot="actions"><a class="btn alt" href={`tel:${e.phone.replace(/[^\d+]/g, '')}`}><Icon name="phone" size={15} />Call</a><a class="btn alt" href={`https://wa.me/${e.phone.replace(/\D/g, '').replace(/^0?(\d{10})$/, '91$1')}`} target="_blank" rel="noopener"><Icon name="faq" size={15} />WhatsApp</a></Fragment>
   <div class="stack">
+    <header class="who-h"><span class="avatar q">{initials(e.name)}</span><div><h1>{e.name}</h1><p class="soft">{formNames[e.form as FormKind]}, {when(e.created_at)}</p></div><span class={`pill ${e.status}`} style="margin-left:auto">{statuses[e.status]}</span></header>
     {error && <p class="note bad" role="alert">{error}</p>}
     <div class="cols">
       <div class="stack">
@@ -88,7 +90,7 @@ const facts: [string, string][] = [['Received', when(e.created_at)], [e.form ===
           {facts.filter(([, v]) => v).map(([k, v]) => <><dt>{k}</dt><dd>{v}</dd></>)}
         </dl></section>
         <section class="card"><h2>Emails</h2>
-          {mails.length ? <ol class="log">{mails.map((m) => <li><p>{kinds[m.kind] ?? m.kind} <span class={`pill ${m.status}`}>{m.status}</span></p><p class="small soft">{m.recipients.join(', ') || 'Nobody'}, {when(m.created_at)}</p>{m.error && <p class="err">{m.error}</p>}{m.status === 'failed' && m.again && <form method="post"><input type="hidden" name="mail" value={m.id} /><button class="btn alt mini" name="action" value="resend">Send again</button></form>}</li>)}</ol> : <p class="soft">None.</p>}
+          {mails.length ? <ol class="log">{mails.map((m) => <li><p>{kinds[m.kind] ?? m.kind} <span class={`pill cap ${m.status}`}>{m.status}</span></p><p class="small soft">{m.recipients.join(', ') || 'Nobody'}, {when(m.created_at)}</p>{m.error && <p class="err">{m.error}</p>}{m.status === 'failed' && m.again && <form method="post"><input type="hidden" name="mail" value={m.id} /><button class="btn alt mini" name="action" value="resend">Send again</button></form>}</li>)}</ol> : <p class="soft">None.</p>}
         </section>
         <form method="post"><button class="btn bad" name="action" value="delete" data-ask={`Delete ${e.name}’s enquiry for good, with its notes, emails and CV?`}>Delete this enquiry</button></form>
       </div>

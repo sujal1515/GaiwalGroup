@@ -1,43 +1,24 @@
 ---
 import Admin from '../../layouts/Admin.astro';
-import { day } from '../../admin/format';
-import { imgUrl } from '../../data/images';
-import { db } from '../../server/db';
-import { mediaKey } from '../../server/media';
-const rows = await db()`select * from media order by created_at desc limit 500`;
+import Icon from '../../components/admin/Icon.astro';
+import { can } from '../../server/auth';
+const mayChange = can(Astro.locals.user, 'publish');
 ---
-<Admin title="Pictures">
-  <div class="stack">
-    <form class="card" data-upload><label for="file">Upload pictures</label><input id="file" type="file" multiple accept="image/jpeg,image/png,image/webp" /><p class="help">JPEG, PNG or WebP, at least 1200 pixels wide for a sharp result. Location and camera details are removed.</p><p role="status" data-status></p></form>
-    <section class="card">
-      {rows.length ? <div class="grid">{rows.map((m) => <figure><img src={imgUrl(mediaKey(m as never), 480)} alt={m.name} loading="lazy" /><span title={m.name}>{m.name}</span><div class="row between"><span class="soft">{day(m.created_at)}</span><button class="btn bad mini" data-delete={m.id} data-name={m.name}>Delete</button></div></figure>)}</div>
-        : <p class="empty">No uploads yet. The site’s original pictures can still be chosen while editing content.</p>}
-    </section>
+<Admin title="Media library">
+  <Fragment slot="actions"><span class="state" role="status" data-status></span><button type="button" class="btn" data-add><Icon name="upload" size={15} />Upload</button></Fragment>
+  <input type="file" multiple hidden data-file accept="image/jpeg,image/png,image/webp,image/avif,video/mp4,video/webm" />
+  <div class="library" data-library data-edit={mayChange ? '' : undefined}>
+    <div class="bar">
+      <input type="search" placeholder="Search by name, description or folder" aria-label="Search" data-q />
+      <div class="tabs" role="group" aria-label="Kind">{[['', 'All'], ['image', 'Pictures'], ['video', 'Films'], ['file', 'Icons']].map(([k, l]) => <button type="button" data-kind={k} aria-pressed={!k ? 'true' : 'false'}>{l}</button>)}</div>
+      <select aria-label="Use" data-use><option value="">Used or not</option><option value="used">On the site</option><option value="unused">Not used</option><option value="alt">Without a description</option></select>
+      <select aria-label="Order" data-sort><option value="folder">By folder</option><option value="new">Newest first</option><option value="name">By name</option><option value="big">Largest first</option></select>
+    </div>
+    <div class="shelves"><nav class="fold" aria-label="Folders" data-folders></nav><div data-grid><p class="empty">Loading…</p></div></div>
+    <div class="picked" data-picked hidden></div>
+    <p class="drop" data-drop hidden>Drop files to add them</p>
   </div>
 </Admin>
 <script>
-  import { upload } from '../../admin/upload';
-  const file = document.querySelector<HTMLInputElement>('#file')!, status = document.querySelector<HTMLElement>('[data-status]')!;
-  file.addEventListener('change', async () => {
-    const all = [...(file.files ?? [])], failed: string[] = [];
-    file.disabled = true;
-    for (const [i, f] of all.entries()) {
-      status.className = 'help';
-      status.textContent = `Uploading ${i + 1} of ${all.length}…`;
-      try { await upload(f); } catch (e) { failed.push(`${f.name}: ${(e as Error).message}`); }
-    }
-    file.disabled = false;
-    if (!failed.length) return location.reload();
-    status.className = 'err';
-    status.textContent = failed.join(' ');
-    file.value = '';
-  });
-  document.querySelectorAll<HTMLButtonElement>('[data-delete]').forEach((b) => b.addEventListener('click', async () => {
-    if (!confirm(`Delete “${b.dataset.name}” for good?`)) return;
-    const r = await fetch(`/api/admin/media?id=${b.dataset.delete}`, { method: 'DELETE' });
-    if (r.ok) return b.closest('figure')!.remove();
-    status.className = 'err';
-    status.textContent = (await r.json().catch(() => ({}))).error ?? 'That did not work.';
-    status.scrollIntoView({ block: 'center' });
-  }));
+  import '../../admin/library';
 </script>

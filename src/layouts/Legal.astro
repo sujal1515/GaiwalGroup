@@ -1,19 +1,22 @@
 ---
 import Base from './Base.astro';
 import PageHero from '../components/PageHero.astro';
-interface Props { title: string; description: string; updated: string; path: string }
-const { title, description, updated, path } = Astro.props;
+import { renderRich } from '../cms/rich';
+import { escapeHtml } from '../lib/text';
+interface Props { page: 'privacy' | 'terms' | 'cookies' }
+const { page } = Astro.props;
+const { legal, site, ventures: { ventures } } = Astro.locals.content;
+const { title, description, updated, body } = legal[page];
+const vars = { email: site.email, phone: site.phoneDisplay, companies: ventures.map((v) => v.legal).join(', ') };
 ---
 <Base title={title} description={description} tone="dark">
-  <PageHero eyebrow="Legal" title={title} lead={`Last updated ${updated}`} crumbs={[{ href: path, label: title }]} />
+  <PageHero eyebrow="Legal" title={escapeHtml(title)} lead={`Last updated ${updated}`} crumbs={[{ href: `/${page}`, label: title }]} />
   <section class="section">
     <div class="container legal">
       <nav class="legal-nav" aria-label="Legal pages">
-        <a href="/privacy" aria-current={path === '/privacy' ? 'page' : undefined}>Privacy policy</a>
-        <a href="/terms" aria-current={path === '/terms' ? 'page' : undefined}>Terms of use</a>
-        <a href="/cookies" aria-current={path === '/cookies' ? 'page' : undefined}>Cookie policy</a>
+        {(['privacy', 'terms', 'cookies'] as const).map((k) => <a href={`/${k}`} aria-current={k === page ? 'page' : undefined}>{legal[k].title}</a>)}
       </nav>
-      <article class="prose legal-body"><slot /></article>
+      <article class="prose legal-body" set:html={renderRich(body, vars)} />
     </div>
   </section>
 </Base>

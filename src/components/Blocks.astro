@@ -1,0 +1,75 @@
+---
+// The blocks an extra page is made of. Each kind matches one in src/cms/schema.ts.
+import Img from './Img.astro';
+import Arrow from './Arrow.astro';
+import EnquiryForm from './EnquiryForm.astro';
+import { mediaUrl } from '../cms/media';
+import { renderRich } from '../cms/rich';
+import { accent } from '../lib/text';
+import type { Docs } from '../../seed/content/index.ts';
+
+type Block = Docs['extra']['pages'][number]['body'][number];
+interface Props { blocks: Block[] }
+const { blocks } = Astro.props;
+const { media, site, forms, ventures } = Astro.locals.content;
+const vars = { email: site.email, phone: site.phoneDisplay, companies: ventures.ventures.map((v) => v.legal).join(', ') };
+const away = (href: string) => (href.startsWith('https:') ? { target: '_blank', rel: 'noopener' } : {});
+---
+{blocks.map((b: any) => (
+  <section class:list={['section section--tight bk', { 'section--dark': b.kind === 'cta' }]}>
+    <div class:list={['container', { 'bk-wide': b.wide }]}>
+      {b.kind === 'text' && <div class="prose bk-text" data-reveal set:html={renderRich(b.body, vars)} />}
+      {b.kind === 'picture' && <figure data-reveal><div class="media"><Img src={b.image} w={1800} ratio={media[b.image]?.ratio} sizes="(max-width: 1440px) 100vw, 1440px" /></div>{b.caption && <figcaption class="bk-cap">{b.caption}</figcaption>}</figure>}
+      {b.kind === 'split' && (
+        <div class:list={['bk-split', { flip: b.flip }]}>
+          <div class="media" data-reveal="mask"><Img src={b.image} w={1000} ratio={0.8} sizes="(max-width: 899px) 100vw, 50vw" /></div>
+          <div data-reveal style="--d:1"><h2 class="h2" set:html={accent(b.heading)} /><div class="prose mt-m" set:html={renderRich(b.body, vars)} /></div>
+        </div>
+      )}
+      {(b.kind === 'cards' || b.kind === 'gallery' || b.kind === 'faq') && b.heading && <h2 class="h2 bk-h" data-reveal set:html={accent(b.heading)} />}
+      {b.kind === 'cards' && <ul role="list" class="bk-cards">{b.items.map((c: any, i: number) => <li data-reveal style={`--d:${i % 3}`}><h3 class="h3">{c.title}</h3><p class="muted">{c.text}</p></li>)}</ul>}
+      {b.kind === 'gallery' && <ul role="list" class="bk-gallery">{b.photos.map((p: string, i: number) => <li class="media" data-reveal style={`--d:${i % 3}`}><Img src={p} w={800} ratio={0.75} sizes="(max-width: 899px) 50vw, 33vw" /></li>)}</ul>}
+      {b.kind === 'film' && <figure data-reveal><video class="bk-film" src={mediaUrl(media[b.film])} poster={b.still ? mediaUrl(media[b.still], 1200) : undefined} controls playsinline preload="metadata" width={media[b.film]?.width} height={Math.round((media[b.film]?.width ?? 16) * (media[b.film]?.ratio ?? 0.5625))}></video>{b.caption && <figcaption class="bk-cap">{b.caption}</figcaption>}</figure>}
+      {b.kind === 'quote' && <blockquote class="bk-quote" data-reveal><p>“{b.quote}”</p>{b.by && <footer>{b.by}</footer>}</blockquote>}
+      {b.kind === 'faq' && <div class="bk-faq">{b.items.map((q: any) => <details><summary>{q.title}</summary><p class="muted">{q.text}</p></details>)}</div>}
+      {b.kind === 'cta' && <div class="bk-cta" data-reveal><div><h2 class="h2" set:html={accent(b.heading)} />{b.text && <p class="muted mt-s">{b.text}</p>}</div><a class="btn btn--green" href={b.href} {...away(b.href)}>{b.button} <Arrow /></a></div>}
+      {b.kind === 'form' && (
+        <div class="form-sec">
+          <div class="form-sec-l"><h2 class="h2" data-reveal set:html={accent(b.heading)} />{b.text && <p class="muted mt-m" data-reveal>{b.text}</p>}</div>
+          <div class="form-panel" data-reveal><p class="form-panel-head"><span>{forms.required}</span></p><EnquiryForm variant={b.form} /></div>
+        </div>
+      )}
+    </div>
+  </section>
+))}
+
+<style>
+  .bk-text { max-width: 760px; }
+  .bk-wide { max-width: none; padding-inline: 0; }
+  .bk-cap { margin-top: 12px; font-size: 14px; opacity: 0.7; }
+  .bk-wide .bk-cap { padding-inline: var(--gutter, 24px); }
+  .bk-h { margin-bottom: clamp(24px, 4vw, 48px); }
+  .bk-split { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(28px, 6vw, 96px); align-items: center; }
+  .bk-split.flip > :first-child { order: 2; }
+  .bk-cards, .bk-gallery { display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(20px, 3vw, 40px); }
+  .bk-cards li { border-top: 1px solid var(--line); padding-top: 20px; }
+  .bk-cards .muted { margin-top: 10px; }
+  .bk-gallery { gap: 12px; }
+  .bk-film { display: block; width: 100%; height: auto; border-radius: 6px; background: #000; }
+  .bk-quote { max-width: 900px; font-size: clamp(24px, 3vw, 40px); line-height: 1.3; }
+  .bk-quote footer { margin-top: 18px; font-size: 15px; opacity: 0.7; }
+  .bk-faq { max-width: 860px; }
+  .bk-faq details { border-top: 1px solid var(--line); }
+  .bk-faq details:last-child { border-bottom: 1px solid var(--line); }
+  .bk-faq summary { display: flex; justify-content: space-between; gap: 20px; padding: 20px 0; font-size: 19px; cursor: pointer; list-style: none; }
+  .bk-faq summary::-webkit-details-marker { display: none; }
+  .bk-faq summary::after { content: '+'; font-weight: 300; font-size: 26px; line-height: 1; color: var(--green, #3f6b1e); }
+  .bk-faq details[open] summary::after { content: '–'; }
+  .bk-faq p { padding: 0 0 22px; white-space: pre-line; }
+  .bk-cta { display: flex; flex-wrap: wrap; gap: 24px; align-items: center; justify-content: space-between; }
+  @media (max-width: 899px) {
+    .bk-split, .bk-cards { grid-template-columns: 1fr; }
+    .bk-split.flip > :first-child { order: 0; }
+    .bk-gallery { grid-template-columns: 1fr 1fr; }
+  }
+</style>

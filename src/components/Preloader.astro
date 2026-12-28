@@ -24,7 +24,7 @@ import { logoPaths as P, LOGO_VIEWBOX } from '../data/logo';
 import { ARC, BOWL, trumpet, draw } from '../scripts/trumpet';
 
 // one per beat; the rest only if the page is slow to arrive
-const PHRASES = ['Drawing the plans', 'Laying the foundation', 'A legacy built on trust', 'Raising the structure', 'Adding the finishing touches'];
+const PHRASES = Astro.locals.content.brand.loader;
 
 const p0 = trumpet(0), d0 = draw(p0);
 ---

@@ -1,23 +1,51 @@
 ---
 import Admin from '../../../layouts/Admin.astro';
 import Editor from '../../../components/admin/Editor.astro';
+import Icon from '../../../components/admin/Icon.astro';
 import { when } from '../../../admin/format';
-import { docs } from '../../../cms/schema';
-import { isDoc, withDefaults } from '../../../server/content';
+import { complete, docs } from '../../../cms/schema';
+import { can } from '../../../server/auth';
+import { isDoc } from '../../../server/content';
 import { db } from '../../../server/db';
+import { SITE_URL } from '../../../lib/site';
 const { key } = Astro.params;
 if (!isDoc(key)) return new Response('There is no such page.', { status: 404 });
-const sql = db(), doc = docs[key];
-const [row] = await sql`select * from content where key = ${key}`;
-const versions = await sql`select id, by, at from content_versions where key = ${key} order by id desc limit 20`;
+const { user, content } = Astro.locals, sql = db(), doc = docs[key], mayPublish = can(user, 'publish');
+const [[row], versions] = await Promise.all([
+  sql`select * from content where key = ${key}`,
+  sql`select id, by, at, note from content_versions where key = ${key} order by id desc limit 50`,
+]);
+const links = [
+  ...[['/', 'Home'], ['/about', 'About'], ['/about/leadership', 'Leadership'], ['/about/people', 'People and partners'], ['/projects', 'Projects'], ['/partner', 'Partner with us'], ['/careers', 'Careers'], ['/contact', 'Contact'], ['/privacy', 'Privacy'], ['/terms', 'Terms'], ['/cookies', 'Cookies']].map(([href, label]) => ({ href, label })),
+  ...content.ventures.ventures.map((v) => ({ href: `/ventures/${v.slug}`, label: v.name })), ...content.extra.pages.map((p) => ({ href: `/${p.slug}`, label: p.page.heading.replace(/\*/g, '') })),
+];
+const config = {
+  mode: 'content' as const, field: doc.field, sections: doc.sections, value: complete(doc.field, row.draft ?? row.published, row.published), docKey: key, rev: row.draft_rev, hasDraft: !!row.draft, preview: doc.preview,
+  mayPublish, links, share: { image: content.brand.shareImage, site: content.site.name, host: new URL(SITE_URL).host },
+};
 ---
-<Admin title={doc.title}>
-  <a slot="actions" href="/admin/content">All content</a>
-  <div class="stack">
-    {row?.draft && <p class="note">You are looking at a draft{row.draft_by && ` saved by ${row.draft_by}`}, {when(row.draft_at)}. Visitors still see the published version.</p>}
-    <Editor field={doc.field} value={withDefaults(key, row?.draft ?? row?.published)} mode="content" docKey={key} rev={row?.draft_rev ?? 0} hasDraft={!!row?.draft} preview={doc.preview} />
-    {versions.length > 0 && <section class="card"><h2>Earlier versions</h2><div class="scroll"><table><thead><tr><th>Published</th><th>By</th><th><span class="sr">Action</span></th></tr></thead><tbody>
-      {versions.map((v, i) => <tr><td>{when(v.at)}</td><td>{v.by}</td><td>{i === 0 ? <span class="soft">Current</span> : <button class="btn alt mini" data-restore={v.id}>Bring back as a draft</button>}</td></tr>)}
-    </tbody></table></div></section>}
+<Admin title={doc.title} back={['Content', '/admin/content']} wide>
+  <Fragment slot="actions">
+    <span class="state" role="status" data-status data-state={row.draft ? 'draft' : 'good'}>{row.draft ? 'Draft, not on the site yet' : 'Same as the site'}</span>
+    <button type="button" class="btn alt icon" data-toggle aria-pressed="false" title="Preview beside the form" aria-label="Preview beside the form"><Icon name="split" size={16} /></button>
+    <div class="more"><button type="button" class="btn alt icon" data-pop aria-expanded="false" aria-controls="more" aria-label="More"><Icon name="more" size={16} /></button>
+      <div class="pop" id="more" hidden>
+        <button type="button" data-do="save"><Icon name="check" size={16} />Save now<kbd>Ctrl S</kbd></button>
+        <button type="button" data-do="open"><Icon name="external" size={16} />Preview in a new tab</button>
+        <button type="button" data-do="history"><Icon name="clock" size={16} />History</button>
+        <hr /><button type="button" data-do="discard"><Icon name="undo" size={16} />Discard draft</button>
+      </div>
+    </div>
+    <button type="button" class="btn" data-do="publish">{mayPublish ? 'Publish' : 'Send for review'}</button>
+  </Fragment>
+  {row.publish_at && <p class="note warn bar-note"><span>This draft goes live on {when(row.publish_at)}, set by {row.publish_by}.</span>{mayPublish && <button type="button" class="btn alt mini" data-do="unschedule">Cancel the schedule</button>}</p>}
+  {!row.publish_at && row.review_by && <p class="note warn bar-note"><span>{row.review_by} asks for a review of this draft.</span></p>}
+  <div class="desk">
+    <Editor config={config} />
+    <aside class="pane" data-pane data-width="1440" hidden aria-label="Preview">
+      <div class="row between"><span class="soft small">Preview of your draft</span><div class="tabs">{[['1440', 'desktop', 'Computer'], ['834', 'tablet', 'Tablet'], ['390', 'mobile', 'Phone']].map(([w, i, l]) => <button type="button" data-w={w} aria-pressed={w === '1440' ? 'true' : 'false'} title={l} aria-label={l}><Icon name={i} size={15} /></button>)}</div></div>
+      <div class="screen"><iframe title="Preview of the page"></iframe></div>
+    </aside>
   </div>
+  <template data-history><ol class="versions">{versions.map((v, i) => <li><button type="button" data-version={v.id}><b>{when(v.at)}</b><small>{v.by}{i === 0 && ', on the site now'}</small>{v.note && <small>{v.note}</small>}</button></li>)}{!versions.length && <li class="empty">Nothing has been published from this panel yet.</li>}</ol></template>
 </Admin>

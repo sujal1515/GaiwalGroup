@@ -3,8 +3,8 @@
 //   1. npm run dev
 //   2. node scripts/render-hero-film.mjs <path to ffmpeg> [path to chrome]     (a few minutes on a separate graphics card)
 // The camera, sun and light are keyed in src/scripts/bay/journey.ts (FILM_LENGTH there must match LENGTH here).
-// Writes src/assets/hero/{wide,tall}.mp4, and their opening frames as .webp stills. The files are fingerprinted by the build, so no browser can keep an
-// old copy. The last DISSOLVE seconds melt into the held opening frame, so the loop has no cut.
+// Writes hero-film-{wide,tall}.mp4 and their opening frames (hero-still-*.webp) into seed/media. On a site that is already running, put them in
+// place in the media library instead (open the film, Replace). The last DISSOLVE seconds melt into the held opening frame, so the loop has no cut.
 import { spawn, spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -19,7 +19,7 @@ const CUTS = [
   { name: 'tall', draw: [1200, 2000], out: [900, 1500], crf: 29, rate: 3 },
 ].filter((c) => !process.env.ONLY || c.name === process.env.ONLY);
 const TEST = Number(process.env.TEST || 0); // render only every nth second, as stills, to check framing
-const out = fileURLToPath(new URL('../src/assets/hero/', import.meta.url));
+const out = fileURLToPath(new URL('../seed/media/', import.meta.url));
 mkdirSync(out, { recursive: true });
 const tmp = mkdtempSync(tmpdir() + '/hero-film-').replaceAll('\\', '/');
 // SITE: another dev server; with ONLY, the two cuts can be rendered side by side
@@ -76,8 +76,8 @@ try {
     enc.stdin.end();
     await new Promise((r) => enc.on('close', r));
     // [held opening][journey] -> journey, its tail dissolving into the held opening
-    run(['-i', raw, '-filter_complex', `[0]split[a][b];[a]trim=end=${DISSOLVE},setpts=PTS-STARTPTS,settb=1/${FPS}[pre];[b]trim=start=${DISSOLVE},setpts=PTS-STARTPTS,settb=1/${FPS}[main];[main][pre]xfade=transition=fade:duration=${DISSOLVE}:offset=${LENGTH - DISSOLVE},hqdn3d=1:1:3:3,format=yuv420p`, '-an', '-c:v', 'libx264', '-preset', 'medium', '-crf', String(c.crf), '-maxrate', c.rate + 'M', '-bufsize', c.rate * 2 + 'M', '-profile:v', 'high', '-r', String(FPS), '-g', '120', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv', '-movflags', '+faststart', `${out}${c.name}.mp4`]);
-    run(['-i', `${out}${c.name}.mp4`, '-frames:v', '1', '-c:v', 'libwebp', '-quality', '78', `${out}${c.name}.webp`]);
+    run(['-i', raw, '-filter_complex', `[0]split[a][b];[a]trim=end=${DISSOLVE},setpts=PTS-STARTPTS,settb=1/${FPS}[pre];[b]trim=start=${DISSOLVE},setpts=PTS-STARTPTS,settb=1/${FPS}[main];[main][pre]xfade=transition=fade:duration=${DISSOLVE}:offset=${LENGTH - DISSOLVE},hqdn3d=1:1:3:3,format=yuv420p`, '-an', '-c:v', 'libx264', '-preset', 'medium', '-crf', String(c.crf), '-maxrate', c.rate + 'M', '-bufsize', c.rate * 2 + 'M', '-profile:v', 'high', '-r', String(FPS), '-g', '120', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv', '-movflags', '+faststart', `${out}hero-film-${c.name}.mp4`]);
+    run(['-i', `${out}hero-film-${c.name}.mp4`, '-frames:v', '1', '-c:v', 'libwebp', '-quality', '78', `${out}hero-still-${c.name}-${c.out[0]}.webp`]);
     console.log(c.name, 'done');
   }
 } finally {

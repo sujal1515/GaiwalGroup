@@ -6,13 +6,17 @@ import Process from '../../components/Process.astro';
 import EnquiryForm from '../../components/EnquiryForm.astro';
 import Img from '../../components/Img.astro';
 import Arrow from '../../components/Arrow.astro';
-import { SITE_URL, phoneHref, whatsappLink } from '../../data/site';
-import { escapeHtml } from '../../lib/text';
-import { imgUrl } from '../../data/images';
+import { mediaUrl } from '../../cms/media';
+import { fill } from '../../cms/rich';
+import { SITE_URL, phoneHref, whatsappLink } from '../../lib/site';
+import { accent, escapeHtml } from '../../lib/text';
 
-const { site, ventures } = Astro.locals.content;
+const { site, media, forms, ventures: t } = Astro.locals.content;
+const { ventures } = t;
 const v = ventures.find((o) => o.slug === Astro.params.slug);
 if (!v) return Astro.rewrite('/404');
+const say = (s: string) => fill(s, { company: v.name, count: v.process.length });
+const logo = media[v.logo];
 const bright = `color-mix(in srgb, ${v.accent} 45%, white)`;
 const others = ventures.filter((o) => o.slug !== v.slug);
 const words = escapeHtml(v.tagline).split(' ');
@@ -26,17 +30,17 @@ const jsonld = {
   email: v.email,
   url: `${SITE_URL}/ventures/${v.slug}`,
   areaServed: 'Mumbai Metropolitan Region',
-  parentOrganization: { '@type': 'Organization', name: 'Gaiwal Group', url: SITE_URL },
+  parentOrganization: { '@type': 'Organization', name: site.name, url: SITE_URL },
 };
 ---
 <Base
   title={`${v.name} — ${v.oneLine.replace(/\.$/, '')}`}
-  description={`${v.legal}, a Gaiwal Group company. ${v.oneLine} ${v.tagline}`}
+  description={`${v.legal}, a ${site.name} company. ${v.oneLine} ${v.tagline}`}
   tone="dark"
   accent={v.accent}
   accentBright={bright}
   accentDeep={v.accentDeep}
-  image={new URL(imgUrl(v.image, 1200), Astro.site).href}
+  image={v.image}
   jsonld={jsonld}
 >
   <PageHero
@@ -45,12 +49,12 @@ const jsonld = {
     lead={v.intro}
     image={v.image}
     bg={v.accentDeep}
-    crumbs={[{ href: '/about', label: 'Gaiwal Group' }, { href: `/ventures/${v.slug}`, label: v.name }]}
+    crumbs={[{ href: '/about', label: site.name }, { href: `/ventures/${v.slug}`, label: v.name }]}
   >
     <div class="vh-meta hero-fade" style="--i:4">
-      <span class="vh-logo"><img src={v.logo.src} alt={`${v.legal} logo`} width={v.logo.w} height={v.logo.h} /></span>
+      <span class="vh-logo"><img src={mediaUrl(logo, 480)} alt={`${v.legal} logo`} width={Math.round(240 / (logo?.ratio ?? 1))} height="240" /></span>
       <a href={`mailto:${v.email}`} class="vh-chip">{v.email}</a>
-      <a href="#enquire" class="btn btn--green">Enquire <Arrow dir="down" /></a>
+      <a href="#enquire" class="btn btn--green">{t.enquireButton} <Arrow dir="down" /></a>
     </div>
   </PageHero>
 
@@ -59,11 +63,11 @@ const jsonld = {
     <div class="container">
       <div class="head-row">
         <div>
-          <p class="eyebrow" data-reveal><Ramp text="What we do" /></p>
-          <h2 class="h2 mt-s" data-reveal style="--d:1">Services from <em>{v.name}</em></h2>
+          <p class="eyebrow" data-reveal><Ramp text={say(t.servicesEyebrow)} /></p>
+          <h2 class="h2 mt-s" data-reveal style="--d:1" set:html={accent(say(t.servicesHeading))} />
         </div>
         <div class="promise" data-reveal style="--d:2">
-          <p class="promise-k">Our promise</p>
+          <p class="promise-k">{t.promiseLabel}</p>
           <p class="promise-t">{v.promise}</p>
         </div>
       </div>
@@ -81,9 +85,10 @@ const jsonld = {
 
   <Process
     steps={v.process}
-    eyebrow="How we work"
-    title={`The ${escapeHtml(v.name)} <em>process</em>`}
-    lead={`${v.process.length} clear stages, with a named person from ${v.name} answerable at each one.`}
+    eyebrow={say(t.processEyebrow)}
+    title={accent(say(t.processHeading))}
+    lead={say(t.processNote)}
+    swipe={t.processSwipe}
     accent={bright}
     bg={v.accentDeep}
   />
@@ -93,10 +98,10 @@ const jsonld = {
     <div class="container">
       <div class="head-row">
         <div>
-          <p class="eyebrow" data-reveal><Ramp text="In the field" /></p>
-          <h2 class="h2 mt-s" data-reveal style="--d:1">Our work, <em>on site</em></h2>
+          <p class="eyebrow" data-reveal><Ramp text={say(t.workEyebrow)} /></p>
+          <h2 class="h2 mt-s" data-reveal style="--d:1" set:html={accent(say(t.workHeading))} />
         </div>
-        <a href="/projects" class="link-arrow" data-reveal>All group projects <Arrow /></a>
+        <a href="/projects" class="link-arrow" data-reveal>{t.workLink} <Arrow /></a>
       </div>
       <div class="mosaic mt-l">
         {v.gallery.map((g, i) => (
@@ -112,13 +117,13 @@ const jsonld = {
   <section class="section section--paper" id="enquire">
     <div class="container grid-12">
       <div class="enq-l">
-        <p class="eyebrow" data-reveal><Ramp text="Talk to us" /></p>
-        <h2 class="h2 mt-s" data-reveal style="--d:1">Speak with <em>{v.name}</em></h2>
-        <p class="muted mt-m" data-reveal style="--d:2">Send us a few details and the right person will call you back.</p>
+        <p class="eyebrow" data-reveal><Ramp text={say(t.talkEyebrow)} /></p>
+        <h2 class="h2 mt-s" data-reveal style="--d:1" set:html={accent(say(t.talkHeading))} />
+        <p class="muted mt-m" data-reveal style="--d:2">{say(t.talkNote)}</p>
         <ul role="list" class="enq-links mt-l" data-reveal style="--d:3">
-          <li><span>Email</span><a href={`mailto:${v.email}`}>{v.email}</a></li>
-          <li><span>Phone</span><a href={phoneHref(site)}>{site.phoneDisplay}</a></li>
-          <li><span>WhatsApp</span><a href={whatsappLink(site, `Hello ${v.name}, I would like to know more about your services.`)} target="_blank" rel="noopener">Message {v.name}</a></li>
+          <li><span>{forms.email}</span><a href={`mailto:${v.email}`}>{v.email}</a></li>
+          <li><span>{forms.phone}</span><a href={phoneHref(site)}>{site.phoneDisplay}</a></li>
+          <li><span>{forms.whatsapp}</span><a href={whatsappLink(site, say(t.whatsappText))} target="_blank" rel="noopener">{say(t.whatsappLabel)}</a></li>
         </ul>
       </div>
       <div class="enq-r" data-reveal style="--d:2">
@@ -130,7 +135,7 @@ const jsonld = {
   <!-- Other ventures -->
   <section class="section--tight others">
     <div class="container">
-      <p class="eyebrow"><Ramp text="Also part of Gaiwal Group" /></p>
+      <p class="eyebrow"><Ramp text={t.othersEyebrow} /></p>
       <ul role="list" class="others-list mt-m">
         {others.map((o) => (
           <li>

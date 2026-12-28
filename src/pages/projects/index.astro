@@ -6,39 +6,39 @@ import ProjectTile from '../../components/ProjectTile.astro';
 import Arrow from '../../components/Arrow.astro';
 import { accent } from '../../lib/text';
 
-const { projects, pages: { projects: page } } = Astro.locals.content;
+const { projects: t } = Astro.locals.content;
+const { page } = t, projects = t.projects.filter((p) => !p.standby);
 // the cities, from the locations: "Warje, Pune" is Pune; Navi Mumbai counts as Mumbai
 const cities = [...new Set(projects.map((p) => p.location.split(',').pop()!.trim().replace(/^Navi Mumbai$/, 'Mumbai')))].sort((a, b) => Number(b === 'Mumbai') - Number(a === 'Mumbai'));
 ---
-<Base title={page.title} description={page.description} tone="light">
+<Base title={page.title} description={page.description} image={page.image} noindex={page.noindex} tone="light">
   <PageIntro
-    index="03"
-    label="Projects"
+    label={t.label}
     title={accent(page.heading)}
     lead={page.lead}
     meta={[
-      { k: 'Projects shown', v: String(projects.length).padStart(2, '0') },
-      { k: 'Cities', v: cities.join(' · ') },
+      { k: t.countLabel, v: String(projects.length).padStart(2, '0') },
+      { k: t.citiesLabel, v: cities.join(' · ') },
     ]}
   />
 
   <section class="pj">
     <div class="container">
-      <h2 class="sr-only">Our projects</h2>
+      <h2 class="sr-only">{t.label}</h2>
       <ul role="list" class="pj-grid">
         {projects.map((p, i) => (
           <li><ProjectTile p={p} n={i + 1} i={i} sizes={i === projects.length - 1 && i % 2 === 0 ? '(max-width: 899px) 100vw, 90vw' : undefined} /></li>
         ))}
       </ul>
-      <p class="pj-note muted">Images are artist’s impressions. Some details are blurred to respect client confidentiality.</p>
+      <p class="pj-note muted">{t.note}</p>
     </div>
   </section>
 
   <section class="pj-cta">
     <div class="container pj-cta-in">
-      <p class="eyebrow" data-reveal><Ramp text="Have a property in mind?" /></p>
-      <h2 class="pj-cta-t" data-reveal style="--d:1">Your building could be <em>next.</em></h2>
-      <a class="btn" href="/partner" data-reveal style="--d:2">Partner with us <Arrow /></a>
+      <p class="eyebrow" data-reveal><Ramp text={t.ctaEyebrow} /></p>
+      <h2 class="pj-cta-t" data-reveal style="--d:1" set:html={accent(t.ctaHeading)} />
+      <a class="btn" href="/partner" data-reveal style="--d:2">{t.ctaButton} <Arrow /></a>
     </div>
   </section>
 </Base>

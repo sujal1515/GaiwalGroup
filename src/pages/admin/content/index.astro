@@ -1,17 +1,53 @@
 ---
 import Admin from '../../../layouts/Admin.astro';
-import { when } from '../../../admin/format';
+import Icon from '../../../components/admin/Icon.astro';
+import { ago, when } from '../../../admin/format';
 import { docs } from '../../../cms/schema';
+import { can } from '../../../server/auth';
 import { db } from '../../../server/db';
-const rows = await db()`select key, draft is not null as draft, draft_by, published_at from content`;
+const { user } = Astro.locals, mayPublish = can(user, 'publish');
+const rows = await db()`select key, draft is not null as draft, draft_by, draft_at, publish_at, review_by, published_at from content`;
 const state = Object.fromEntries(rows.map((r) => [r.key, r]));
+const waiting = rows.filter((r) => r.draft && !r.publish_at).length;
+const groups = ['Pages', 'Shared content', 'Whole site'] as const;
+const about = { Pages: 'The text and pictures of each page.', 'Shared content': 'Shown in more than one place. Edit it once here.', 'Whole site': 'On every page.' };
 ---
 <Admin title="Content">
-  <div class="docs">
-    {Object.entries(docs).map(([k, d]) => (
-      <a class="card" href={`/admin/content/${k}`}><h2>{d.title}</h2><p class="soft">{d.blurb}</p>
-        <p class="small">{state[k]?.draft ? <span class="pill open">Not published yet{state[k].draft_by && `, by ${state[k].draft_by}`}</span> : state[k]?.published_at ? <span class="soft">Published {when(state[k].published_at)}</span> : <span class="soft">Original text</span>}</p>
-      </a>
-    ))}
+  <Fragment slot="actions">
+    {mayPublish && <div class="more"><button type="button" class="btn alt" data-pop aria-expanded="false" aria-controls="backup"><Icon name="database" size={15} />Backup</button>
+      <div class="pop" id="backup" hidden><a href="/api/admin/backup" download><Icon name="download" size={16} />Download all text</a><button type="button" data-import><Icon name="upload" size={16} />Bring a backup in as drafts</button></div></div>}
+    {mayPublish && waiting > 0 && <button type="button" class="btn" data-publish-all={waiting}>Publish {waiting === 1 ? 'the draft' : `all ${waiting} drafts`}</button>}
+  </Fragment>
+  <input type="file" accept="application/json,.json" hidden data-file />
+  <div class="stack" style="gap:32px">
+    {groups.map((g) => <section><header class="sec"><h2>{g}</h2><p class="soft">{about[g]}</p></header>
+      <div class="docs">{Object.entries(docs).filter(([, d]) => d.group === g).map(([k, d]) => { const s = state[k]; return (
+        <a class="card doc" href={`/admin/content/${k}`}><span class="sq"><Icon name={d.icon} size={18} /></span><span class="t"><b>{d.title}</b><span class="soft">{d.blurb}</span></span>
+          {s?.publish_at ? <span class="pill sent">Goes live {when(s.publish_at)}</span> : s?.review_by ? <span class="pill open">{s.review_by} asks for a review</span> : s?.draft ? <span class="pill open">Draft{s.draft_by && ` by ${s.draft_by}`}, {ago(s.draft_at)}</span> : <span class="pill won">On the site{s?.published_at && `, ${ago(s.published_at)}`}</span>}
+        </a>
+      ); })}</div></section>)}
   </div>
 </Admin>
+<script>
+  import { send, toast } from '../../../admin/dom';
+  const again = (note: string) => { sessionStorage.setItem('gg-note', note); location.reload(); };
+  const all = document.querySelector<HTMLButtonElement>('[data-publish-all]'), file = document.querySelector<HTMLInputElement>('[data-file]')!;
+  all?.addEventListener('click', async () => {
+    if (!confirm('Put every draft on the site now?')) return;
+    all.disabled = true;
+    try { const r = await send('/api/admin/content', 'POST', {}); again(`${r.count} published. The site is up to date.`); } catch (e) { toast((e as Error).message, true); all.disabled = false; }
+  });
+  document.querySelector('[data-import]')?.addEventListener('click', () => file.click());
+  file.addEventListener('change', async () => {
+    const f = file.files?.[0];
+    file.value = '';
+    if (!f || !confirm('Text that differs from the site comes in as drafts and replaces the drafts there now. Nothing goes live until you publish. Continue?')) return;
+    try {
+      const data = await f.text().then(JSON.parse).catch(() => { throw new Error('This is not a backup made by this panel.'); });
+      const r = await send('/api/admin/backup', 'POST', data);
+      again(r.count ? `${r.count} brought in as drafts. Look them over, then publish.` : 'The backup is the same as the site. Nothing to bring in.');
+    } catch (e) { toast((e as Error).message, true); }
+  });
+  const note = sessionStorage.getItem('gg-note');
+  if (note) { sessionStorage.removeItem('gg-note'); toast(note); }
+</script>

@@ -1,30 +1,14 @@
 ---
 // The form for one document, drawn in the browser from its schema (src/admin/editor.ts).
-import { builtIn, imgUrl } from '../../data/images';
 import { jsonLd } from '../../lib/text';
-interface Props { field: object; value: object; mode: 'content' | 'settings'; docKey?: string; rev?: number; hasDraft?: boolean; preview?: string }
-const { field, value, mode, docKey, rev = 0, hasDraft = false, preview } = Astro.props;
-const pictures = mode === 'content' ? Object.keys(builtIn).map((key) => ({ key, name: key, url: imgUrl(key, 480) })) : [];
+interface Props { config: Record<string, unknown> & { mode: 'content' | 'settings' } }
+const { config } = Astro.props;
 ---
 <form class="editor" data-editor novalidate>
-  <script type="application/json" set:html={jsonLd({ field, value, mode, docKey, rev, preview, pictures })} />
-  <div class="actions">
-    <span role="status" data-status class="soft">{mode === 'content' ? 'Nothing goes live until you publish.' : ''}</span>
-    {mode === 'content' ? (
-      <>
-        {hasDraft && <button type="button" class="btn bad" data-do="discard">Discard draft</button>}
-        <button type="button" class="btn alt" data-do="preview">Preview</button>
-        <button type="button" class="btn alt" data-do="save">Save draft</button>
-        <button type="button" class="btn" data-do="publish">Publish</button>
-      </>
-    ) : (
-      <><button type="button" class="btn alt" data-do="test">Send me a test email</button><button type="button" class="btn" data-do="save">Save</button></>
-    )}
-  </div>
-  <div class="card group" data-fields><noscript>Turn on JavaScript to edit.</noscript></div>
+  <script type="application/json" set:html={jsonLd(config)} />
+  <div class="card group" data-fields><p class="soft">Loading…</p><noscript>Turn on JavaScript to edit.</noscript></div>
 </form>
-<dialog data-picker aria-label="Choose a picture"></dialog>
 <script>
   import { startEditor } from '../../admin/editor';
-  document.querySelectorAll<HTMLFormElement>('[data-editor]').forEach(startEditor);
+  document.querySelectorAll<HTMLFormElement>('[data-editor]').forEach((f) => void startEditor(f));
 </script>

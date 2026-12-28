@@ -1,5 +1,6 @@
 import type { APIRoute } from 'astro';
 import { recordEnquiry, isBot } from '../../server/analytics';
+import { loadContent } from '../../server/content';
 import { backendReady } from '../../server/env';
 import { checkTurnstile, putCvPart, readSubmission, startCv, submit } from '../../server/enquiries';
 import { allow, clientIp, json, publicUrl, sameOrigin } from '../../server/request';
@@ -28,7 +29,8 @@ export const POST: APIRoute = async (ctx) => {
   } catch { return answer(400, { error: FAILED }); }
 
   if (b.website) return answer(200, { ok: true }); // the hidden field: only a bot fills it
-  const { data, errors } = readSubmission(b);
+  const ventures = (await loadContent())?.content.ventures.ventures ?? [];
+  const { data, errors } = readSubmission(b, ventures);
   if (!data || Object.keys(errors).length) return answer(422, { errors });
 
   try {
@@ -44,7 +46,7 @@ export const POST: APIRoute = async (ctx) => {
       cv = up;
     }
     data.country = request.headers.get('x-vercel-ip-country') ?? '';
-    const r = await submit(data, cv, publicUrl(request));
+    const r = await submit(data, cv, publicUrl(request), ventures);
     if ('errors' in r) return answer(422, { errors: r.errors as Record<string, string> });
     if (r.ref && !isBot(ua)) await recordEnquiry(data.page, { ip, ua, country: data.country || null }).catch((e) => console.error('analytics', e));
     return answer(200, { ok: true });

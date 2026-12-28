@@ -4,45 +4,45 @@ import Base from '../layouts/Base.astro';
 import PageIntro from '../components/PageIntro.astro';
 import EnquiryForm from '../components/EnquiryForm.astro';
 import Arrow from '../components/Arrow.astro';
-import { phoneHref, whatsappLink } from '../data/site';
+import { phoneHref, whatsappLink } from '../lib/site';
 import { accent } from '../lib/text';
 
-const { site, ventures, pages: { contact: page } } = Astro.locals.content;
+const { site, forms, ventures: { ventures }, contact: t } = Astro.locals.content;
+const { page } = t;
 const mapSrc = `https://www.google.com/maps?q=${encodeURIComponent(site.mapQuery)}&output=embed`;
 ---
-<Base title={page.title} description={page.description} tone="light">
+<Base title={page.title} description={page.description} image={page.image} noindex={page.noindex} tone="light">
   <PageIntro
-    index="06"
-    label="Contact"
+    label={t.label}
     title={accent(page.heading)}
     lead={page.lead}
     meta={[
-      { k: 'Office hours', v: site.hours },
+      { k: t.hoursLabel, v: site.hours },
     ]}
   >
     <div class="ct-quick hero-fade" style="--i:5">
-      <a href={phoneHref(site)}><small>Call</small><span>{site.phoneDisplay}</span><i aria-hidden="true"><Arrow /></i></a>
-      <a href={whatsappLink(site)} target="_blank" rel="noopener"><small>WhatsApp</small><span>Chat with us</span><i aria-hidden="true"><Arrow /></i></a>
-      <a href={`mailto:${site.email}`}><small>Email</small><span>{site.email}</span><i aria-hidden="true"><Arrow /></i></a>
+      <a href={phoneHref(site)}><small>{forms.call}</small><span>{site.phoneDisplay}</span><i aria-hidden="true"><Arrow /></i></a>
+      <a href={whatsappLink(site)} target="_blank" rel="noopener"><small>{forms.whatsapp}</small><span>{t.whatsappLabel}</span><i aria-hidden="true"><Arrow /></i></a>
+      <a href={`mailto:${site.email}`}><small>{forms.write}</small><span>{site.email}</span><i aria-hidden="true"><Arrow /></i></a>
     </div>
   </PageIntro>
 
   <section class="section">
     <div class="container form-sec">
       <div class="form-sec-l">
-        <p class="eyebrow" data-reveal><Ramp text="Send an enquiry" /></p>
-        <h2 class="h2 mt-s" data-reveal style="--d:1">How can we <em>help?</em></h2>
+        <p class="eyebrow" data-reveal><Ramp text={t.formEyebrow} /></p>
+        <h2 class="h2 mt-s" data-reveal style="--d:1" set:html={accent(t.formHeading)} />
         <div class="ct-office" data-reveal style="--d:2">
-          <p class="ct-k">Head office</p>
+          <p class="ct-k">{t.officeLabel}</p>
           <address>{site.address.map((l) => <>{l}<br /></>)}</address>
           <p class="ct-hours">{site.hours}</p>
         </div>
         <div class="ct-map media" data-reveal style="--d:3">
-          <iframe title="Map showing the Gaiwal Group office" src={mapSrc} loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+          <iframe title={`Map: ${site.name}, ${t.officeLabel}`} src={mapSrc} loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
         </div>
       </div>
       <div class="form-panel" data-reveal style="--d:2">
-        <p class="form-panel-head"><strong>General enquiry</strong><span>Fields marked * are required</span></p>
+        <p class="form-panel-head"><strong>{t.formTitle}</strong><span>{forms.required}</span></p>
         <EnquiryForm variant="contact" />
       </div>
     </div>
@@ -51,8 +51,8 @@ const mapSrc = `https://www.google.com/maps?q=${encodeURIComponent(site.mapQuery
   <section class="section section--paper">
     <div class="container">
       <div class="ct-head">
-        <p class="eyebrow" data-reveal><Ramp text="Company emails" /></p>
-        <h2 class="h2" data-reveal style="--d:1">Write to a <em>company directly.</em></h2>
+        <p class="eyebrow" data-reveal><Ramp text={t.companiesEyebrow} /></p>
+        <h2 class="h2" data-reveal style="--d:1" set:html={accent(t.companiesHeading)} />
       </div>
       <ul role="list" class="ct-reg">
         {ventures.map((v, i) => (

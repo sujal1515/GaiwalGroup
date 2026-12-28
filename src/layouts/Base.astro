@@ -5,7 +5,8 @@ import '../styles/global.css';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import Preloader from '../components/Preloader.astro';
-import { SITE_URL, whatsappLink } from '../data/site';
+import { mediaUrl } from '../cms/media';
+import { SITE_URL, whatsappLink } from '../lib/site';
 import { jsonLd } from '../lib/text';
 
 interface Props {
@@ -15,23 +16,27 @@ interface Props {
   accent?: string;
   accentBright?: string;
   accentDeep?: string;
-  image?: string;
+  image?: string; // a media id; empty uses the site's own
+  noindex?: boolean;
   jsonld?: Record<string, unknown>;
 }
-const { site, ventures, ga4Id, preview } = Astro.locals.content;
+const { site, ventures: { ventures }, brand, media, navigation: nav, ga4Id, preview } = Astro.locals.content;
 const {
   title,
-  description = site.intro,
+  description,
   tone = 'light',
   accent,
   accentBright,
   accentDeep,
-  image = 'https://gaiwalgroup.com/og-image.jpg',
+  image,
+  noindex = false,
   jsonld,
 } = Astro.props;
 
-const fullTitle = title ? `${title} | Gaiwal Group` : `Gaiwal Group — ${site.headline}`;
-const canonical = new URL(Astro.url.pathname.replace(/\/*$/, '/'), Astro.site).href; // one address, with or without the slash;
+const fullTitle = title ? `${title} | ${site.name}` : `${site.name} — ${site.headline}`;
+const share = new URL(mediaUrl(media[image || ''] ?? media[brand.shareImage], 1200), Astro.site).href;
+const icon = media[brand.icon];
+const canonical = new URL(Astro.url.pathname.replace(/\/*$/, '/'), Astro.site).href; // one address, with or without the slash
 const accentStyle = [
   accent && `--accent:${accent}`,
   accentBright && `--accent-bright:${accentBright}`,
@@ -46,12 +51,12 @@ const ahead = JSON.stringify({ prerender: [{ where: { and: [{ href_matches: '/*'
 const org = {
   '@context': 'https://schema.org',
   '@type': 'Organization',
-  name: 'Gaiwal Group',
+  name: site.name,
   url: SITE_URL,
   email: site.email,
   telephone: site.phoneDisplay,
-  logo: `${SITE_URL}/favicon.svg`,
-  address: { '@type': 'PostalAddress', addressLocality: 'Mumbai', addressRegion: 'Maharashtra', addressCountry: 'IN' },
+  logo: SITE_URL + mediaUrl(media[brand.logo]),
+  address: { '@type': 'PostalAddress', addressLocality: site.city, addressRegion: 'Maharashtra', addressCountry: 'IN' },
   subOrganization: ventures.map((v) => ({
     '@type': 'Organization',
     name: v.legal,
@@ -67,23 +72,26 @@ const org = {
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>{fullTitle}</title>
-    <meta name="description" content={description} />
+    <meta name="description" content={description || site.intro} />
+    {noindex && <meta name="robots" content="noindex" />}
     <link rel="canonical" href={canonical} />
     <link rel="preload" href={interTight} as="font" type="font/woff2" crossorigin />
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="icon" href={mediaUrl(icon, 480)} type={icon?.ext === 'svg' ? 'image/svg+xml' : undefined} />
+    <link rel="apple-touch-icon" href={mediaUrl(media[brand.touchIcon])} />
     <meta name="theme-color" content="#1b2346" />
     <meta property="og:type" content="website" />
-    <meta property="og:site_name" content="Gaiwal Group" />
+    <meta property="og:site_name" content={site.name} />
     <meta property="og:title" content={fullTitle} />
-    <meta property="og:description" content={description} />
+    <meta property="og:description" content={description || site.intro} />
     <meta property="og:url" content={canonical} />
-    <meta property="og:image" content={image} />
+    <meta property="og:image" content={share} />
     <meta name="twitter:card" content="summary_large_image" />
     <script is:inline>
       (function () {
         var d = document.documentElement;
         d.classList.replace('no-js', 'js');
+        // beside the editor in the admin panel: only the page itself, no loader or notices
+        if (window.top !== window) { d.classList.add('framed'); return; }
         // the loader (client, Dec 2026): every refresh and every arrival from outside the site, on every
         // device; clicking between pages goes straight to the page. Never with reduced motion.
         try {
@@ -145,16 +153,17 @@ const org = {
     </a>
 
     <div class="cookie" data-cookie role="dialog" aria-live="polite" aria-label="Cookie preferences" hidden>
-      <p>We use essential cookies to run this site and, with your consent, analytics cookies to improve it. <a href="/cookies">Cookie policy</a></p>
+      <p>{nav.cookieText} <a href="/cookies">{nav.cookiePolicy}</a></p>
       <div class="cookie-actions">
-        <button class="btn btn--ghost" data-cookie-choice="essential">Essential only</button>
-        <button class="btn" data-cookie-choice="all">Accept all</button>
+        <button class="btn btn--ghost" data-cookie-choice="essential">{nav.cookieEssential}</button>
+        <button class="btn" data-cookie-choice="all">{nav.cookieAll}</button>
       </div>
     </div>
     <!-- show the banner with the first paint (not seconds later, when it would count as the page's largest paint) -->
     <script is:inline>try{if(!localStorage.getItem('gg-consent'))document.querySelector('[data-cookie]').hidden=false}catch(e){}</script>
 
     <style>
+      :global(.framed) :is(.preview-bar, .cookie, .wa-float) { display: none !important; }
       .preview-bar { position: fixed; left: 50%; bottom: 16px; translate: -50% 0; z-index: 9999; padding: 10px 18px; border-radius: 99px; background: #7a3d00; color: #fff; font-size: 14px; font-weight: 600; }
       .wa-float {
         position: fixed;

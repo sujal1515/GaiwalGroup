@@ -1,0 +1,8 @@
+---
+// The shape of the last days beside a figure. The figure itself is the label, so it is left out for screen readers.
+interface Props { values: number[] }
+const { values } = Astro.props;
+const top = Math.max(1, ...values), W = 92, H = 34;
+const pts = values.map((v, i) => `${((i / Math.max(1, values.length - 1)) * W).toFixed(1)},${(H - 2 - (v / top) * (H - 6)).toFixed(1)}`);
+---
+{values.length > 1 && <svg class="spark" viewBox={`0 0 ${W} ${H}`} aria-hidden="true"><path class="ar" d={`M0,${H} L${pts.join(' L')} L${W},${H}Z`} /><path class="ln" d={`M${pts.join(' L')}`} /></svg>}

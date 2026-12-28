@@ -9,6 +9,7 @@ interface Props {
   bg?: string;
   crumbs?: { href: string; label: string }[];
 }
+const home = Astro.locals.content.navigation.menu.find((m) => m.href === '/')?.label ?? 'Home';
 const { eyebrow, title, lead, image, bg = 'var(--navy)', crumbs = [] } = Astro.props;
 ---
 <section class:list={['phero on-dark', { 'phero--img': image }]} style={`--bg:${bg}`}>
@@ -21,7 +22,7 @@ const { eyebrow, title, lead, image, bg = 'var(--navy)', crumbs = [] } = Astro.p
   <div class="container phero-inner">
     {crumbs.length > 0 && (
       <nav aria-label="Breadcrumb" class="crumbs hero-fade" style="--i:0">
-        <a href="/">Home</a>
+        <a href="/">{home}</a>
         {crumbs.map((c) => (<><span>/</span><a href={c.href}>{c.label}</a></>))}
       </nav>
     )}

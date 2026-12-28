@@ -1,21 +1,30 @@
 ---
 import Admin from '../../layouts/Admin.astro';
-import { change, num, when } from '../../admin/format';
+import DayChart from '../../components/admin/DayChart.astro';
+import Icon from '../../components/admin/Icon.astro';
+import Spark from '../../components/admin/Spark.astro';
+import { ago, change, initials, num, size, when } from '../../admin/format';
+import { mediaUrl } from '../../cms/media';
+import { docs } from '../../cms/schema';
 import { can } from '../../server/auth';
-import { daily, totals } from '../../server/analytics';
+import { daily, liveNow, totals } from '../../server/analytics';
 import { db } from '../../server/db';
 import { env } from '../../server/env';
 import { formNames, statuses, topicName, type FormKind } from '../../server/enquiries';
 import { getSettings } from '../../server/settings';
-import DayChart from '../../components/admin/DayChart.astro';
 
-const { user } = Astro.locals, sql = db();
-const seeEnquiries = can(user, 'enquiries'), manage = can(user, 'manage');
-const [now, before, days, recent, [{ failed }], drafts, s] = await Promise.all([
-  totals(30), totals(30, 1), daily(30),
-  seeEnquiries ? sql`select id, ref, form, name, topic, status, created_at, read_at from enquiries where status <> 'spam' order by created_at desc limit 6` : [],
+const { user, content } = Astro.locals, sql = db(), { ventures } = content.ventures;
+const seeEnquiries = can(user, 'enquiries'), seeFigures = can(user, 'analytics'), write = can(user, 'content'), manage = can(user, 'manage');
+const none = Promise.resolve([] as any[]);
+const [now, before, days, live, recent, perDay, perCompany, [{ failed }], pending, library, log, s] = await Promise.all([
+  seeFigures ? totals(30) : null, seeFigures ? totals(30, 1) : null, seeFigures ? daily(30) : [], seeFigures ? liveNow() : 0,
+  seeEnquiries ? sql`select id, ref, form, name, topic, status, created_at, read_at from enquiries where status <> 'spam' order by created_at desc limit 6` : none,
+  seeEnquiries ? sql`select count(e.id)::int as n from generate_series((now() at time zone 'Asia/Kolkata')::date - 29, (now() at time zone 'Asia/Kolkata')::date, interval '1 day') d left join enquiries e on (e.created_at at time zone 'Asia/Kolkata')::date = d::date and e.status <> 'spam' group by d order by d` : none,
+  seeEnquiries ? sql`select topic, count(*)::int as n from enquiries where form = 'contact' and status <> 'spam' group by topic` : none,
   seeEnquiries ? sql`select count(*)::int as failed from emails where status in ('failed', 'bounced') and created_at > now() - interval '7 days'` : [{ failed: 0 }],
-  can(user, 'content') ? sql`select key from content where draft is not null` : [],
+  write ? sql`select key, draft_by, draft_at, publish_at, review_by from content where draft is not null order by review_by nulls last, draft_at desc` : none,
+  write ? sql`select kind, count(*)::int as n, coalesce(sum(bytes), 0)::bigint as bytes from media where ready group by kind` : none,
+  manage ? sql`select who, action, target, at from audit order by id desc limit 6` : none,
   manage ? getSettings() : null,
 ]);
 const todo = s ? [
@@ -25,24 +34,51 @@ const todo = s ? [
   !env('RESEND_WEBHOOK_SECRET') && 'Add the Resend webhook, so bounced emails show up here.',
   !env('CRON_SECRET') && 'Add CRON_SECRET, so failed emails are tried again and old data is deleted on time.',
 ].filter(Boolean) : [];
+const hour = Number(new Date().toLocaleString('en-GB', { timeZone: 'Asia/Kolkata', hour: 'numeric', hour12: false }));
+const hello = hour >= 4 && hour < 12 ? 'Good morning' : hour >= 12 && hour < 17 ? 'Good afternoon' : 'Good evening';
+const today = new Date().toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata', weekday: 'long', day: 'numeric', month: 'long' });
+const asked = (slug: string) => perCompany.find((c) => c.topic === slug)?.n ?? 0;
+const files = library.reduce((n, l) => n + l.n, 0), bytes = library.reduce((n, l) => n + Number(l.bytes), 0);
+const kind = (k: string) => library.find((l) => l.kind === k)?.n ?? 0;
 ---
 <Admin title="Overview">
+  <Fragment slot="actions">{seeFigures && <span class="pill won">{live} on the site now</span>}<a class="btn alt" href="/" target="_blank" rel="noopener">View site <Icon name="external" size={15} /></a></Fragment>
   <div class="stack">
+    <header class="hello row between"><div><h1>{hello}, {user.name.split(' ')[0]}</h1><p>{today}</p></div>
+      {write && <div class="row"><a class="btn alt" href="/admin/media?add"><Icon name="upload" size={15} />Add media</a><a class="btn" href="/admin/content"><Icon name="pen" size={15} />Edit the site</a></div>}
+    </header>
     {todo.length > 0 && <section class="card"><h2>Finish setting up</h2><ul class="log">{todo.map((t) => <li>{t}</li>)}</ul></section>}
-    {failed > 0 && <p class="note bad">{failed} {failed === 1 ? 'email was' : 'emails were'} not delivered this week. <a href="/admin/emails?show=problems">See which</a></p>}
-    {drafts.length > 0 && <p class="note">{drafts.length} {drafts.length === 1 ? 'page has' : 'pages have'} changes that are not published. <a href="/admin/content">Review</a></p>}
-    <dl class="kpis">
-      <div class="kpi"><dt>Enquiries, last 30 days</dt><dd>{num(now.enquiries)}<small>{change(now.enquiries, before.enquiries)}</small></dd></div>
-      <div class="kpi"><dt>Visitors, last 30 days</dt><dd>{num(now.visitors)}<small>{change(now.visitors, before.visitors)}</small></dd></div>
-      <div class="kpi"><dt>Pages viewed</dt><dd>{num(now.views)}<small>{change(now.views, before.views)}</small></dd></div>
-    </dl>
-    <section class="card"><div class="row between"><h2>Visitors a day</h2><a href="/admin/analytics">All analytics</a></div><DayChart days={days} /></section>
-    {seeEnquiries && (
-      <section class="card"><div class="row between"><h2>Latest enquiries</h2><a href="/admin/enquiries">All enquiries</a></div>
-        {recent.length ? <div class="scroll"><table><thead><tr><th>From</th><th>About</th><th>Status</th><th>Received</th></tr></thead><tbody>
-          {recent.map((e) => <tr class:list={[!e.read_at && 'unread']}><td><a class="who" href={`/admin/enquiries/${e.id}`}>{e.name}</a></td><td>{formNames[e.form as FormKind]}{e.topic && `, ${topicName(e.topic)}`}</td><td><span class={`pill ${e.status}`}>{statuses[e.status]}</span></td><td>{when(e.created_at)}</td></tr>)}
-        </tbody></table></div> : <p class="empty">No enquiries yet. They appear here as soon as someone sends a form.</p>}
-      </section>
-    )}
+    {failed > 0 && <p class="note bad"><span>{failed} {failed === 1 ? 'email was' : 'emails were'} not delivered this week. <a href="/admin/emails?show=problems">See which</a></span></p>}
+    {now && before && <dl class="kpis">
+      <div class="kpi"><dt>Visitors</dt><dd>{num(now.visitors)}<small>{change(now.visitors, before.visitors)}</small></dd><Spark values={days.map((d) => d.visitors)} /></div>
+      <div class="kpi"><dt>Pages viewed</dt><dd>{num(now.views)}<small>{change(now.views, before.views)}</small></dd><Spark values={days.map((d) => d.views)} /></div>
+      <div class="kpi"><dt>Enquiries</dt><dd>{num(now.enquiries)}<small>{change(now.enquiries, before.enquiries)}</small></dd><Spark values={perDay.map((d) => d.n)} /></div>
+      <div class="kpi"><dt>Visitors who enquire</dt><dd>{now.visitors ? ((now.enquiries / now.visitors) * 100).toFixed(1) : '0'}%<small>Over the last 30 days, like the rest of this row</small></dd></div>
+    </dl>}
+    <div class="cols">
+      <div class="stack">
+        {seeFigures && <section class="card"><div class="head"><h2>Visitors a day</h2><a href="/admin/analytics">All analytics</a></div><DayChart days={days} /></section>}
+        {seeEnquiries && (
+          <section class="card"><div class="head"><h2>Latest enquiries</h2><a href="/admin/enquiries">All enquiries</a></div>
+            {recent.length ? <div class="scroll"><table><thead><tr><th>From</th><th>About</th><th>Status</th><th>Received</th></tr></thead><tbody>
+              {recent.map((e) => <tr class:list={[!e.read_at && 'unread']}><td><div class="person"><span class="avatar q">{initials(e.name)}</span><a class="who" href={`/admin/enquiries/${e.id}`}>{e.name}</a></div></td><td>{formNames[e.form as FormKind]}{e.topic && <div class="small soft">{topicName(ventures, e.topic)}</div>}</td><td><span class={`pill ${e.status}`}>{statuses[e.status]}</span></td><td title={when(e.created_at)}>{ago(e.created_at)}</td></tr>)}
+            </tbody></table></div> : <p class="empty">No enquiries yet. They appear here as soon as someone sends a form.</p>}
+          </section>
+        )}
+        {manage && log.length > 0 && <section class="card"><div class="head"><h2>Recent activity</h2><a href="/admin/activity">All activity</a></div><ol class="log">{log.map((l) => <li><p>{l.who}: {l.action}{l.target && `, ${l.target}`}</p><p class="small soft">{ago(l.at)}</p></li>)}</ol></section>}
+      </div>
+      <div class="stack">
+        {write && <section class="card"><div class="head"><h2>Waiting to go live</h2><a href="/admin/content">Content</a></div>
+          {pending.length ? <ul class="links">{pending.map((p) => <li><a href={`/admin/content/${p.key}`}><span class="sq"><Icon name={docs[p.key]?.icon ?? 'file'} size={17} /></span><span class="t"><b>{docs[p.key]?.title ?? p.key}</b><small>{p.publish_at ? `Goes live ${when(p.publish_at)}` : p.review_by ? `${p.review_by} asks for a review` : `Draft${p.draft_by ? ` by ${p.draft_by}` : ''}, ${ago(p.draft_at ?? new Date())}`}</small></span><Icon name="right" size={15} /></a></li>)}</ul> : <p class="soft">Nothing. Every change is on the site.</p>}
+        </section>}
+        <section class="card"><div class="head"><h2>{seeEnquiries ? 'Enquiries by company' : 'Companies'}</h2>{write && <a href="/admin/content/ventures">Edit</a>}</div>
+          <ul class="links">{[...ventures].sort((a, b) => asked(b.slug) - asked(a.slug)).map((v) => <li><a href={seeEnquiries ? `/admin/enquiries?topic=${v.slug}` : `/ventures/${v.slug}`}><span class="tile"><img src={mediaUrl(content.media[v.logo], 480)} alt="" /></span><span class="t"><b>{v.name}</b><small>{v.menuNote}</small></span>{seeEnquiries && <span class="v">{num(asked(v.slug))}</span>}</a></li>)}</ul>
+        </section>
+        {write && <section class="card"><div class="head"><h2>Media library</h2><a href="/admin/media">Open</a></div>
+          <p><strong>{num(files)}</strong> files: {num(kind('image'))} pictures, {num(kind('video'))} films, {num(kind('file'))} icons and drawings.</p>
+          <div class="meter" style="margin:12px 0 8px"><i style={`width:${Math.min(100, (bytes / (500 * 1024 * 1024)) * 100)}%`}></i></div><p class="small soft">{size(bytes)} of the 500 MB in Supabase’s free plan</p>
+        </section>}
+      </div>
+    </div>
   </div>
 </Admin>

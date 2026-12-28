@@ -2,21 +2,14 @@
 import Ramp from './Ramp.astro';
 import Wordmark from './Wordmark.astro';
 import Arrow from './Arrow.astro';
-import { phoneHref, whatsappLink } from '../data/site';
+import { phoneHref, whatsappLink } from '../lib/site';
+import { accent } from '../lib/text';
 
-const { site, ventures } = Astro.locals.content;
+const { site, ventures: { ventures }, navigation: nav } = Astro.locals.content;
 const year = new Date().getFullYear();
 // the street address is still to come from the client: until then, only the city and state
 const place = site.address.filter((l) => !/to be confirmed/i.test(l)).join(', ');
 const depth = Array.from({ length: 9 }, (_, k) => k); // portal frames receding down the hall, as in the amenities room
-const pages = [
-  ['About', '/about'],
-  ['Leadership', '/about/leadership'],
-  ['Projects', '/projects'],
-  ['Partner with us', '/partner'],
-  ['Careers', '/careers'],
-  ['Contact', '/contact'],
-];
 ---
 <footer class="site-footer" data-footer>
   <div class="f-depth" aria-hidden="true">
@@ -26,11 +19,11 @@ const pages = [
     </div>
   </div>
   <div class="container f-inner">
-    <p class="eyebrow on-dark-mark"><Ramp text="Start a conversation" /></p>
-    <h2 class="f-title" data-reveal>Let’s build something <em>that lasts.</em></h2>
+    <p class="eyebrow on-dark-mark"><Ramp text={nav.footerEyebrow} /></p>
+    <h2 class="f-title" data-reveal set:html={accent(nav.footerHeading)} />
     <div class="f-actions" data-reveal style="--d:1">
-      <a class="btn btn--green" href="/contact">Send an enquiry <Arrow /></a>
-      <a class="f-wa" href={whatsappLink(site)} target="_blank" rel="noopener">or message us on WhatsApp</a>
+      <a class="btn btn--green" href="/contact">{nav.footerButton} <Arrow /></a>
+      <a class="f-wa" href={whatsappLink(site)} target="_blank" rel="noopener">{nav.footerWhatsapp}</a>
     </div>
 
     <!-- a hairline with the logo's full stop at its centre -->
@@ -38,7 +31,7 @@ const pages = [
 
     <nav class="f-nav" aria-label="Footer">
       <ul role="list">
-        {pages.map(([label, href]) => <li><a href={href}>{label}</a></li>)}
+        {nav.footer.map(({ label, href }) => <li><a href={href}>{label}</a></li>)}
       </ul>
     </nav>
 
@@ -59,14 +52,12 @@ const pages = [
   </div>
 
   <div class="container f-legal">
-    <p>© {year} Gaiwal Group</p>
+    <p>© {year} {site.name}</p>
     <ul role="list">
-      <li><a href="/privacy">Privacy</a></li>
-      <li><a href="/terms">Terms</a></li>
-      <li><a href="/cookies">Cookies</a></li>
-      <li><button type="button" data-cookie-open>Cookie settings</button></li>
+      {nav.legal.map(({ label, href }) => <li><a href={href}>{label}</a></li>)}
+      <li><button type="button" data-cookie-open>{nav.cookieLink}</button></li>
     </ul>
-    <p class="f-by">Powered by <a href="https://techlinque.com/" target="_blank" rel="noopener" aria-label="TLQ (opens in a new tab)">TLQ</a></p>
+    {nav.creditName && <p class="f-by">{nav.creditText} {nav.creditUrl ? <a href={nav.creditUrl} target="_blank" rel="noopener" aria-label={`${nav.creditName} (opens in a new tab)`}>{nav.creditName}</a> : nav.creditName}</p>}
   </div>
 </footer>
 

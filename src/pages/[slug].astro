@@ -1,0 +1,16 @@
+---
+// A page built from blocks in the CMS (Extra pages).
+import Base from '../layouts/Base.astro';
+import PageHero from '../components/PageHero.astro';
+import Blocks from '../components/Blocks.astro';
+import { accent } from '../lib/text';
+
+const { extra, preview } = Astro.locals.content;
+const found = extra.pages.find((p) => p.slug === Astro.params.slug && (p.live || preview));
+if (!found) return Astro.rewrite('/404');
+const { page, slug, body } = found, name = page.heading.replace(/\*/g, '');
+---
+<Base title={page.title} description={page.description} image={page.image} noindex={page.noindex} tone="dark">
+  <PageHero eyebrow={name} title={accent(page.heading)} lead={page.lead} crumbs={[{ href: `/${slug}`, label: name }]} />
+  <Blocks blocks={body} />
+</Base>

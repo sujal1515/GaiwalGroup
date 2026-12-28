@@ -4,14 +4,17 @@ import Base from '../../layouts/Base.astro';
 import PageIntro from '../../components/PageIntro.astro';
 import Img from '../../components/Img.astro';
 import Arrow from '../../components/Arrow.astro';
+import { mediaUrl } from '../../cms/media';
 import { accent } from '../../lib/text';
 
-const { ventures, about, people: { values, whyUs, vision, mission, quote }, pages: { about: page } } = Astro.locals.content;
+const { site, brand, media, ventures: { ventures }, about, people: { values, whyUs, vision, mission, quote } } = Astro.locals.content;
+const { page } = about;
+/** A logo's size as shown: 240 high, as the files were made. */
+const box = (id: string) => ({ src: mediaUrl(media[id], 480), height: 240, width: Math.round(240 / (media[id]?.ratio ?? 1)) });
 ---
-<Base title={page.title} description={page.description} tone="light">
+<Base title={page.title} description={page.description} image={page.image} noindex={page.noindex} tone="light">
   <PageIntro
-    index="02"
-    label="About"
+    label={about.label}
     title={accent(page.heading)}
     lead={page.lead}
   />
@@ -19,7 +22,7 @@ const { ventures, about, people: { values, whyUs, vision, mission, quote }, page
   <!-- story: one large statement, then the detail in two columns -->
   <section class="section ab-story">
     <div class="container">
-      <p class="eyebrow" data-reveal><Ramp text="Our story" /></p>
+      <p class="eyebrow" data-reveal><Ramp text={about.storyEyebrow} /></p>
       <p class="ab-statement mt-m" data-scrub set:html={accent(about.statement)} />
       <div class="ab-cols">
         <p data-scrub>{about.storyLeft}</p>
@@ -32,11 +35,11 @@ const { ventures, about, people: { values, whyUs, vision, mission, quote }, page
   <section class="section section--paper">
     <div class="container ab-vm">
       <div data-reveal>
-        <p class="eyebrow"><Ramp text="Vision" /></p>
+        <p class="eyebrow"><Ramp text={about.visionLabel} /></p>
         <p class="ab-vm-t">{vision}</p>
       </div>
       <div data-reveal style="--d:1">
-        <p class="eyebrow"><Ramp text="Mission" /></p>
+        <p class="eyebrow"><Ramp text={about.missionLabel} /></p>
         <p class="ab-vm-t">{mission}</p>
       </div>
     </div>
@@ -46,21 +49,21 @@ const { ventures, about, people: { values, whyUs, vision, mission, quote }, page
   <section class="section">
     <div class="container">
       <div class="ab-head">
-        <p class="eyebrow" data-reveal><Ramp text="How the group fits together" /></p>
+        <p class="eyebrow" data-reveal><Ramp text={about.groupEyebrow} /></p>
         <div>
-          <h2 class="h2" data-reveal style="--d:1">One family, <em>six specialists.</em></h2>
-          <p class="muted mt-s ab-note" data-reveal style="--d:2">Enquiries reach the group, and the right specialist picks them up: a single point of contact for everything your property needs.</p>
+          <h2 class="h2" data-reveal style="--d:1" set:html={accent(about.groupHeading)} />
+          <p class="muted mt-s ab-note" data-reveal style="--d:2">{about.groupNote}</p>
         </div>
       </div>
       <ul class="ab-reg" role="list">
         <li class="ab-reg-parent" data-reveal>
-          <span class="ab-logo"><img src="/img/logo-gaiwal-group.webp" alt="" width="230" height="240" /></span>
-          <span class="ab-reg-name">Gaiwal Group</span>
+          <span class="ab-logo"><img {...box(brand.logo)} alt="" /></span>
+          <span class="ab-reg-name">{site.name}</span>
         </li>
         {ventures.map((v, i) => (
           <li data-reveal style={`--d:${i % 3};--c:${v.accent}`}>
             <a href={`/ventures/${v.slug}`}>
-              <span class="ab-logo"><img src={v.logo.src} alt="" width={v.logo.w} height={v.logo.h} loading="lazy" /></span>
+              <span class="ab-logo"><img {...box(v.logo)} alt="" loading="lazy" /></span>
               <span class="ab-reg-name">{v.name}</span>
               <span class="ab-go" aria-hidden="true"><Arrow /></span>
             </a>
@@ -74,8 +77,8 @@ const { ventures, about, people: { values, whyUs, vision, mission, quote }, page
   <section class="section section--dark">
     <div class="container">
       <div class="ab-head">
-        <p class="eyebrow" data-reveal><Ramp text="What we stand for" /></p>
-        <h2 class="h2" data-reveal style="--d:1">Three values we <em>work by.</em></h2>
+        <p class="eyebrow" data-reveal><Ramp text={about.valuesEyebrow} /></p>
+        <h2 class="h2" data-reveal style="--d:1" set:html={accent(about.valuesHeading)} />
       </div>
       <div class="ab-values">
         {values.map((v, i) => (
@@ -93,8 +96,8 @@ const { ventures, about, people: { values, whyUs, vision, mission, quote }, page
   <section class="section">
     <div class="container">
       <div class="ab-head">
-        <p class="eyebrow" data-reveal><Ramp text="Why choose us" /></p>
-        <h2 class="h2" data-reveal style="--d:1">What working with a family <em>feels like.</em></h2>
+        <p class="eyebrow" data-reveal><Ramp text={about.whyEyebrow} /></p>
+        <h2 class="h2" data-reveal style="--d:1" set:html={accent(about.whyHeading)} />
       </div>
       <ul class="ab-why" role="list">
         {whyUs.map((w, i) => (
@@ -103,7 +106,7 @@ const { ventures, about, people: { values, whyUs, vision, mission, quote }, page
       </ul>
       <blockquote class="ab-quote" data-reveal>
         <p>“{quote}”</p>
-        <footer>The Gaiwal family</footer>
+        <footer>{about.quoteBy}</footer>
       </blockquote>
     </div>
   </section>
@@ -112,12 +115,12 @@ const { ventures, about, people: { values, whyUs, vision, mission, quote }, page
   <section class="section">
     <div class="container ab-next">
       <a href="/about/leadership" class="ab-link" data-reveal>
-        <div class="media ab-link-media ab-link-media--whole"><Img src="sandip-gaiwal"alt="" w={1000} ratio={0.7} sizes="(max-width: 899px) 100vw, 50vw" /></div>
-        <div class="ab-link-row"><span><small>Leadership</small>Meet Sandip and Jayant</span><i aria-hidden="true"><Arrow /></i></div>
+        <div class="media ab-link-media ab-link-media--whole"><Img src={about.leadershipImage} alt="" w={1000} ratio={0.7} sizes="(max-width: 899px) 100vw, 50vw" /></div>
+        <div class="ab-link-row"><span><small>{about.leadershipLabel}</small>{about.leadershipText}</span><i aria-hidden="true"><Arrow /></i></div>
       </a>
       <a href="/about/people" class="ab-link" data-reveal style="--d:1">
-        <div class="media ab-link-media"><Img src="teamIndia" alt="" w={1000} ratio={0.7} sizes="(max-width: 899px) 100vw, 50vw" /></div>
-        <div class="ab-link-row"><span><small>People & partners</small>Our team and partner firms</span><i aria-hidden="true"><Arrow /></i></div>
+        <div class="media ab-link-media"><Img src={about.peopleImage} alt="" w={1000} ratio={0.7} sizes="(max-width: 899px) 100vw, 50vw" /></div>
+        <div class="ab-link-row"><span><small>{about.peopleLabel}</small>{about.peopleText}</span><i aria-hidden="true"><Arrow /></i></div>
       </a>
     </div>
   </section>

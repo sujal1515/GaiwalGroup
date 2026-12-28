@@ -3,6 +3,8 @@ import { backendReady, env } from '../../server/env';
 import { same } from '../../server/crypto';
 import { purgeOld } from '../../server/enquiries';
 import { totals, top } from '../../server/analytics';
+import { publishDue } from '../../server/content';
+import { dropUnfinished } from '../../server/media';
 import { retryFailed, sendMail } from '../../server/mail';
 import { getSettings } from '../../server/settings';
 import { json, publicUrl } from '../../server/request';
@@ -29,7 +31,7 @@ export const GET: APIRoute = async ({ request }) => {
   if (!backendReady()) return json({ error: 'Not set up.' }, 503);
   const results: Record<string, unknown> = {};
   let failed = false;
-  for (const [name, job] of [['retried', retryFailed], ['deleted', purgeOld], ['digest', () => digest(publicUrl(request))]] as const) {
+  for (const [name, job] of [['published', publishDue], ['unfinished', dropUnfinished], ['retried', retryFailed], ['deleted', purgeOld], ['digest', () => digest(publicUrl(request))]] as const) {
     try { results[name] = await job(); } catch (e) { failed = true; results[name] = 'failed'; console.error(`cron ${name}`, e); }
   }
   return json(results, failed ? 500 : 200);

@@ -20,7 +20,7 @@ const rows = await sql`select id, enquiry_id, kind, recipients, subject, status,
     {error && <p class="note bad" role="alert">{error}</p>}
     <section class="card">
       {rows.length ? <div class="scroll"><table><thead><tr><th>Subject</th><th>To</th><th>Status</th><th>When</th></tr></thead><tbody>
-        {rows.map((m) => <tr><td>{m.enquiry_id ? <a class="who" href={`/admin/enquiries/${m.enquiry_id}`}>{m.subject}</a> : m.subject}</td><td>{m.recipients.join(', ') || <span class="soft">Nobody</span>}</td><td><span class={`pill ${m.status}`}>{m.status}</span>{m.error && <p class="err">{m.error}</p>}{m.status === 'failed' && m.again && <form method="post" style="margin-top:6px"><input type="hidden" name="mail" value={m.id} /><button class="btn alt mini">Send again</button></form>}</td><td>{when(m.created_at)}</td></tr>)}
+        {rows.map((m) => <tr><td>{m.enquiry_id ? <a class="who" href={`/admin/enquiries/${m.enquiry_id}`}>{m.subject}</a> : m.subject}</td><td>{m.recipients.join(', ') || <span class="soft">Nobody</span>}</td><td><span class={`pill cap ${m.status}`}>{m.status}</span>{m.error && <p class="err">{m.error}</p>}{m.status === 'failed' && m.again && <form method="post" style="margin-top:6px"><input type="hidden" name="mail" value={m.id} /><button class="btn alt mini">Send again</button></form>}</td><td>{when(m.created_at)}</td></tr>)}
       </tbody></table></div> : <p class="empty">{problems ? 'No problems. Every email went out.' : 'No emails yet.'}</p>}
     </section>
     <p class="small soft">The latest 200. Failed form emails are tried again once a day, up to four times.</p>
