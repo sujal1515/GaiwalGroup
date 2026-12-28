@@ -52,7 +52,8 @@ export const onRequest = defineMiddleware(async (ctx, next) => {
   res.headers.set('X-Frame-Options', 'SAMEORIGIN');
   if (asked || !fresh || !['GET', 'HEAD'].includes(ctx.request.method) || (res.status !== 200 && res.status !== 404)) res.headers.set('Cache-Control', 'private, no-store');
   else {
-    res.headers.set('Cache-Control', 'public, max-age=0, must-revalidate');
+    // ten seconds in the browser: long enough to use a page fetched on hover (scripts/main.ts)
+    res.headers.set('Cache-Control', 'public, max-age=10, must-revalidate');
     if (env('VERCEL')) {
       // kept at the edge; publishing in the admin panel clears it by tag
       res.headers.set('Vercel-CDN-Cache-Control', 'max-age=300, stale-while-revalidate=86400');

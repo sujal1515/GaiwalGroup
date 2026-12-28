@@ -11,11 +11,13 @@ import DayChart from '../../components/admin/DayChart.astro';
 
 const { user } = Astro.locals, sql = db();
 const seeEnquiries = can(user, 'enquiries'), manage = can(user, 'manage');
-const [now, before, days] = await Promise.all([totals(30), totals(30, 1), daily(30)]);
-const recent = seeEnquiries ? await sql`select id, ref, form, name, topic, status, created_at, read_at from enquiries where status <> 'spam' order by created_at desc limit 6` : [];
-const [{ failed }] = seeEnquiries ? await sql`select count(*)::int as failed from emails where status in ('failed', 'bounced') and created_at > now() - interval '7 days'` : [{ failed: 0 }];
-const drafts = can(user, 'content') ? await sql`select key from content where draft is not null` : [];
-const s = manage ? await getSettings() : null;
+const [now, before, days, recent, [{ failed }], drafts, s] = await Promise.all([
+  totals(30), totals(30, 1), daily(30),
+  seeEnquiries ? sql`select id, ref, form, name, topic, status, created_at, read_at from enquiries where status <> 'spam' order by created_at desc limit 6` : [],
+  seeEnquiries ? sql`select count(*)::int as failed from emails where status in ('failed', 'bounced') and created_at > now() - interval '7 days'` : [{ failed: 0 }],
+  can(user, 'content') ? sql`select key from content where draft is not null` : [],
+  manage ? getSettings() : null,
+]);
 const todo = s ? [
   !env('RESEND_API_KEY') && 'Add RESEND_API_KEY to the environment, so emails can be sent.',
   !s.fromEmail && 'Set a sender address in Settings.',

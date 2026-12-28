@@ -1,4 +1,6 @@
 // Counts page views without cookies (src/server/analytics.ts), and loads Google Analytics only with consent.
+import { whenSeen } from '../lib/seen';
+
 const path = location.pathname;
 const send = (b: object) => {
   const body = JSON.stringify(b);
@@ -26,7 +28,7 @@ export const visitSource = () => {
 const began = [q.get('utm_source') ?? from, q.get('utm_medium'), q.get('utm_campaign')].filter(Boolean).join(' / ');
 try { if (began && !sessionStorage.getItem('gg-from')) sessionStorage.setItem('gg-from', began); } catch { /* storage refused */ }
 
-if (!q.has('preview')) {
+if (!q.has('preview')) whenSeen(() => {
   const id = uuid();
   send({ kind: 'view', id, path, referrer: from, source: q.get('utm_source'), medium: q.get('utm_medium'), campaign: q.get('utm_campaign') });
   // time the page was in front, and how far down the visitor got
@@ -40,7 +42,7 @@ if (!q.has('preview')) {
   };
   document.addEventListener('visibilitychange', () => { if (document.hidden) leave(); else since = performance.now(); });
   addEventListener('pagehide', leave);
-}
+});
 document.addEventListener('click', (e) => {
   const href = (e.target as Element).closest?.('a')?.getAttribute('href') ?? '';
   if (href.startsWith('tel:')) track('call');

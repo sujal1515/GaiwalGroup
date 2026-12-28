@@ -40,6 +40,9 @@ const accentStyle = [
   .filter(Boolean)
   .join(';');
 
+// pages that the visitor points at are prepared in the background, so they open at once
+const ahead = JSON.stringify({ prerender: [{ where: { and: [{ href_matches: '/*' }, { not: { href_matches: ['/admin', '/admin/*', '/api/*', '/media/*'] } }, { not: { selector_matches: '[target], [download], [href^="#"]' } }] }, eagerness: 'moderate' }] });
+
 const org = {
   '@context': 'https://schema.org',
   '@type': 'Organization',
@@ -123,6 +126,7 @@ const org = {
         document.addEventListener('visibilitychange', function () { if (!document.hidden) askAll(); });
       })();
     </script>
+    {!preview && <script is:inline type="speculationrules" set:html={ahead} />}
     <script type="application/ld+json" set:html={jsonLd(org)} />
     {jsonld && <script type="application/ld+json" set:html={jsonLd(jsonld)} />}
   </head>

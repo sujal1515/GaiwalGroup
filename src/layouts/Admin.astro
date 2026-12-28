@@ -12,6 +12,8 @@ const all: [string, string, Area | null][] = [
   ['Overview', '/admin', null], ['Enquiries', '/admin/enquiries', 'enquiries'], ['Content', '/admin/content', 'content'], ['Pictures', '/admin/media', 'content'],
   ['Analytics', '/admin/analytics', 'analytics'], ['Emails', '/admin/emails', 'enquiries'], ['People', '/admin/users', 'manage'], ['Settings', '/admin/settings', 'manage'], ['Activity', '/admin/activity', 'manage'],
 ];
+// Menu and list pages are fetched while the pointer rests on their link. Not single enquiries: opening one marks it as read.
+const ahead = JSON.stringify({ prefetch: [{ where: { and: [{ href_matches: '/admin/*' }, { not: { href_matches: ['/admin/enquiries/*', '/admin/logout'] } }, { not: { selector_matches: '[target], [download]' } }] }, eagerness: 'moderate' }, { where: { href_matches: '/admin' }, eagerness: 'moderate' }] });
 const links = all.filter(([, , a]) => !a || can(user, a));
 ---
 <!doctype html>
@@ -19,6 +21,7 @@ const links = all.filter(([, , a]) => !a || can(user, a));
   <head>
     <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><meta name="robots" content="noindex" />
     <title>{title} | Gaiwal Group admin</title><link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <script is:inline type="speculationrules" set:html={ahead} />
   </head>
   <body>
     <div class="shell">

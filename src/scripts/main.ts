@@ -2,6 +2,7 @@
 // Smooth scroll, parallax and the pinned stepper live in ./motion and load on desktop only.
 import type { Stepper } from './motion';
 import { consent, track, trackLead, visitSource } from './analytics';
+import { whenSeen } from '../lib/seen';
 
 const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
@@ -136,8 +137,29 @@ if (!(navigator as any).connection?.saveData) {
       setTimeout(idle, 9500); // opened by the safety timer instead (Base.astro): no event comes then
     } else idle();
   };
-  if (document.readyState === 'complete') opened();
-  else addEventListener('load', opened, { once: true });
+  whenSeen(() => {
+    if (document.readyState === 'complete') opened();
+    else addEventListener('load', opened, { once: true });
+  });
+}
+
+/* ---------- next page ---------- */
+// Chrome and Edge prepare a page while the pointer rests on its link (speculation rules in Base.astro).
+// Safari and Firefox do not, so there the page is fetched on hover or touch and is waiting at the click:
+// the browser may use that copy for a few seconds (middleware.ts).
+if (!HTMLScriptElement.supports?.('speculationrules') && !(navigator as any).connection?.saveData) {
+  const asked = new Set<string>();
+  const ahead = (e: Event) => {
+    const a = (e.target as Element).closest?.('a');
+    if (!a || a.target || a.origin !== location.origin || a.pathname === location.pathname || /^\/(admin|api|media)(\/|$)/.test(a.pathname)) return;
+    const url = a.pathname + a.search;
+    if (asked.has(url)) return;
+    asked.add(url);
+    setTimeout(() => asked.delete(url), 10_000);
+    fetch(url, { credentials: 'same-origin' }).catch(() => asked.delete(url));
+  };
+  document.addEventListener('pointerover', ahead, { passive: true });
+  document.addEventListener('touchstart', ahead, { passive: true });
 }
 
 /* ---------- header ---------- */
@@ -431,7 +453,7 @@ document.querySelectorAll<HTMLFormElement>('form[data-form]').forEach((form) => 
 const cookie = document.querySelector<HTMLElement>('[data-cookie]');
 const KEY = 'gg-consent';
 if (cookie) {
-  if (!localStorage.getItem(KEY)) cookie.hidden = false;
+  whenSeen(() => { cookie.hidden = !!localStorage.getItem(KEY); consent(localStorage.getItem(KEY)); });
   cookie.querySelectorAll<HTMLButtonElement>('[data-cookie-choice]').forEach((b) =>
     b.addEventListener('click', () => {
       localStorage.setItem(KEY, b.dataset.cookieChoice!);
@@ -439,6 +461,5 @@ if (cookie) {
       consent(b.dataset.cookieChoice!);
     }),
   );
-  consent(localStorage.getItem(KEY));
   document.querySelectorAll('[data-cookie-open]').forEach((b) => b.addEventListener('click', () => (cookie.hidden = false)));
 }
