@@ -9,14 +9,14 @@ import Gallery from '../components/Gallery.astro';
 import Img from '../components/Img.astro';
 import Impression from '../components/Impression.astro';
 import Arrow from '../components/Arrow.astro';
-import { projects, IMPRESSION } from '../data/projects';
-import { leadership } from '../data/people';
-import { stats } from '../data/site';
+import { IMPRESSION } from '../data/projects';
+import { accent } from '../lib/text';
 
+const { projects, people: { leadership }, stats, home } = Astro.locals.content;
 // every confirmed project, numbered as on the Projects page
 const featured = projects.map((p, i) => ({ ...p, n: i + 1 }));
 ---
-<Base tone="dark" description="Gaiwal Group is a family-led Mumbai real estate group: construction, redevelopment and strategic partnerships, built on four decades of engineering experience.">
+<Base tone="dark" description={home.description}>
   <Hero />
   <Amenities />
   <Story />
@@ -25,17 +25,13 @@ const featured = projects.map((p, i) => ({ ...p, n: i + 1 }));
   <section class="section legacy">
     <div class="container">
       <p class="eyebrow" data-reveal><Ramp text="Our legacy" /></p>
-      <h2 class="legacy-statement" data-scrub>
-        A family name on every agreement, and every building. Gaiwal Group is a Mumbai-based real estate firm focused on construction, redevelopment and strategic partnerships. From society redevelopments to new builds, we create thoughtful spaces built for your comfort.
-      </h2>
+      <h2 class="legacy-statement" data-scrub>{home.legacy}</h2>
     </div>
   </section>
   <section class="section legacy">
     <div class="container">
       <div class="legacy-foot">
-        <p class="muted" data-reveal>
-          As a family-run business, we stay personally involved from the first drawing to the final handover — a single point of contact for everything your property needs.
-        </p>
+        <p class="muted" data-reveal>{home.legacyNote}</p>
         <a href="/about" class="link-arrow" data-reveal style="--d:1">Read our story <Arrow /></a>
       </div>
 
@@ -44,7 +40,7 @@ const featured = projects.map((p, i) => ({ ...p, n: i + 1 }));
           <div class="stat" data-reveal style={`--d:${i}`}>
             <dt class="sr-only">{s.label}</dt>
             <dd>
-              <span class="stat-n"><span data-count={s.value} data-decimals={s.decimals ?? 0}>0</span>{s.suffix}</span>
+              <span class="stat-n"><span data-count={s.value} data-decimals={Number.isInteger(s.value) ? 0 : 1}>0</span>{s.suffix}</span>
               <span class="stat-l" aria-hidden="true">{s.label}</span>
             </dd>
           </div>
@@ -60,10 +56,10 @@ const featured = projects.map((p, i) => ({ ...p, n: i + 1 }));
       <div class="sp-head">
         <div>
           <p class="eyebrow" data-reveal><Ramp text="Selected projects" /></p>
-          <h2 class="h2 mt-s" data-reveal style="--d:1">Homes built for <em>a luxurious lifestyle.</em></h2>
+          <h2 class="h2 mt-s" data-reveal style="--d:1" set:html={accent(home.projectsHeading)} />
         </div>
         <div class="sp-intro" data-reveal style="--d:2">
-          <p class="muted">Designed with care and delivered with the trust our name stands for.</p>
+          <p class="muted">{home.projectsNote}</p>
           <a href="/projects" class="link-arrow">All projects <Arrow /></a>
         </div>
       </div>
@@ -108,10 +104,7 @@ const featured = projects.map((p, i) => ({ ...p, n: i + 1 }));
   </section>
 
   <Gallery
-    rows={[
-      ['inCrew', 'inTowersRise', 'homeLiving', 'inSeaLink', 'inFrame', 'inSociety'],
-      ['inCoastal', 'inSiteTop', 'homeSwing', 'inMarine', 'inBrick', 'homeFamily'],
-    ]}
+    rows={[home.galleryTop, home.galleryBottom]}
   />
 
   <!-- Leadership teaser -->
@@ -122,10 +115,8 @@ const featured = projects.map((p, i) => ({ ...p, n: i + 1 }));
       </div>
       <div class="lead-text">
         <p class="eyebrow" data-reveal><Ramp text="Leadership" /></p>
-        <h2 class="h2 mt-s" data-reveal style="--d:1">Led by the <em>Gaiwal family</em></h2>
-        <p class="muted mt-m" data-reveal style="--d:2">
-          Two generations of civil engineers: forty years in Mumbai, thirty of them at MCGM, and engineering experience from the UK, brought home. Hands-on involvement, with a long-term vision.
-        </p>
+        <h2 class="h2 mt-s" data-reveal style="--d:1" set:html={accent(home.leadershipHeading)} />
+        <p class="muted mt-m" data-reveal style="--d:2">{home.leadershipText}</p>
         <ul role="list" class="leaders mt-l">
           {leadership.map((l, i) => (
             <li data-reveal style={`--d:${i + 3}`}>
@@ -147,8 +138,8 @@ const featured = projects.map((p, i) => ({ ...p, n: i + 1 }));
     <div class="container pc-inner">
       <div>
         <p class="eyebrow" data-reveal><Ramp text="Partner with us" /></p>
-        <h2 class="h2 mt-s" data-reveal style="--d:1">Own land or lead a society?</h2>
-        <p class="muted mt-s" data-reveal style="--d:2">Tell us about your property. A director will call you back.</p>
+        <h2 class="h2 mt-s" data-reveal style="--d:1" set:html={accent(home.partnerHeading)} />
+        <p class="muted mt-s" data-reveal style="--d:2">{home.partnerText}</p>
       </div>
       <div class="btn-row" data-reveal style="--d:3">
         <a href="/partner" class="btn btn--green">Start a partnership <Arrow /></a>

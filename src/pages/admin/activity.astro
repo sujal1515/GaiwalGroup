@@ -1,0 +1,11 @@
+---
+import Admin from '../../layouts/Admin.astro';
+import { when } from '../../admin/format';
+import { db } from '../../server/db';
+const rows = await db()`select at, who, action, target from audit order by id desc limit 300`;
+---
+<Admin title="Activity">
+  <section class="card"><div class="scroll"><table><thead><tr><th>Who</th><th>What</th><th>When</th></tr></thead><tbody>
+    {rows.map((r) => <tr><td>{r.who}</td><td>{r.action}{r.target && `: ${r.target}`}</td><td>{when(r.at)}</td></tr>)}
+  </tbody></table></div></section>
+</Admin>

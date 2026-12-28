@@ -4,13 +4,15 @@ import Base from '../../layouts/Base.astro';
 import PageHero from '../../components/PageHero.astro';
 import Img from '../../components/Img.astro';
 import Arrow from '../../components/Arrow.astro';
-import { leadership, quote } from '../../data/people';
+import { accent } from '../../lib/text';
+
+const { people: { leadership, quote }, pages: { leadership: page } } = Astro.locals.content;
 ---
-<Base title="Leadership" description="Meet Sandip and Jayant Gaiwal, who lead Gaiwal Group: two generations of civil engineers in Mumbai." tone="dark">
+<Base title={page.title} description={page.description} tone="dark">
   <PageHero
     eyebrow="Leadership"
-    title="The family <em>behind the name</em>"
-    lead="Two generations of civil engineers, personally involved in every project we take on."
+    title={accent(page.heading)}
+    lead={page.lead}
     crumbs={[{ href: '/about', label: 'About' }, { href: '/about/leadership', label: 'Leadership' }]}
   />
 

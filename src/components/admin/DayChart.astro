@@ -1,0 +1,13 @@
+---
+// Visitors a day: one line, with a crosshair and a table of the same figures.
+import { num } from '../../admin/format';
+interface Props { days: { day: string; visitors: number; views: number }[] }
+const { days } = Astro.props;
+const label = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString('en-IN', { timeZone: 'UTC', day: 'numeric', month: 'short' });
+---
+<div class="plot" data-days={JSON.stringify(days.map((d) => ({ ...d, label: label(d.day) })))} tabindex="0" role="img" aria-label="Line chart of visitors a day. Use the left and right arrow keys to read each day; the table below has every figure."></div>
+<details><summary>Show as a table</summary><div class="scroll" style="max-height:300px"><table><thead><tr><th>Day</th><th class="num">Visitors</th><th class="num">Pages viewed</th></tr></thead><tbody>{[...days].reverse().map((d) => <tr><td>{label(d.day)}</td><td class="num">{num(d.visitors)}</td><td class="num">{num(d.views)}</td></tr>)}</tbody></table></div></details>
+<script>
+  import { drawDays } from '../../admin/chart';
+  document.querySelectorAll<HTMLElement>('[data-days]').forEach(drawDays);
+</script>

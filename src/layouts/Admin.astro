@@ -1,0 +1,55 @@
+---
+import '@fontsource-variable/inter-tight/wght.css';
+import '../admin/admin.css';
+import { can, roles, type Area } from '../server/auth';
+import { db } from '../server/db';
+interface Props { title: string }
+const { title } = Astro.props;
+const { user } = Astro.locals;
+const path = Astro.url.pathname.replace(/\/$/, '');
+const [{ n }] = can(user, 'enquiries') ? await db()`select count(*)::int as n from enquiries where read_at is null and status <> 'spam'` : [{ n: 0 }];
+const all: [string, string, Area | null][] = [
+  ['Overview', '/admin', null], ['Enquiries', '/admin/enquiries', 'enquiries'], ['Content', '/admin/content', 'content'], ['Pictures', '/admin/media', 'content'],
+  ['Analytics', '/admin/analytics', 'analytics'], ['Emails', '/admin/emails', 'enquiries'], ['People', '/admin/users', 'manage'], ['Settings', '/admin/settings', 'manage'], ['Activity', '/admin/activity', 'manage'],
+];
+// Menu and list pages are fetched while the pointer rests on their link. Not single enquiries: opening one marks it as read.
+const ahead = JSON.stringify({ prefetch: [{ where: { and: [{ href_matches: '/admin/*' }, { not: { href_matches: ['/admin/enquiries/*', '/admin/logout'] } }, { not: { selector_matches: '[target], [download]' } }] }, eagerness: 'moderate' }, { where: { href_matches: '/admin' }, eagerness: 'moderate' }] });
+const links = all.filter(([, , a]) => !a || can(user, a));
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><meta name="robots" content="noindex" />
+    <title>{title} | Gaiwal Group admin</title><link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <script is:inline type="speculationrules" set:html={ahead} />
+  </head>
+  <body>
+    <div class="shell">
+      <header class="side">
+        <a class="brand" href="/admin">Gaiwal Group</a>
+        <nav aria-label="Admin"><ul>
+          {links.map(([label, href]) => (
+            <li><a href={href} aria-current={path === href || (href !== '/admin' && path.startsWith(`${href}/`)) ? 'page' : undefined}>{label}{href === '/admin/enquiries' && n > 0 && <span class="n">{n}<span class="sr"> unread</span></span>}</a></li>
+          ))}
+        </ul></nav>
+        <div class="me">
+          <span>{user.name}, {roles[user.role].label}</span>
+          <a href="/" target="_blank" rel="noopener">View site</a>
+          <a href="/admin/account">My account</a>
+          <form method="post" action="/admin/logout"><button>Sign out</button></form>
+        </div>
+      </header>
+      <main class="main">
+        <div class="top"><h1>{title}</h1><slot name="actions" /></div>
+        <slot />
+      </main>
+    </div>
+    <script>
+      // buttons that cannot be undone ask first
+      document.addEventListener('submit', (e) => {
+        const q = (e.submitter as HTMLElement | null)?.dataset.ask;
+        if (q && !confirm(q)) e.preventDefault();
+      });
+    </script>
+  </body>
+</html>

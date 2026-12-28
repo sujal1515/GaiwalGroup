@@ -10,8 +10,8 @@ import Ramp from './Ramp.astro';
 // shown until the video plays (and instead of it with reduced motion or Save-Data).
 // After any change to the scene, render again: scripts/render-hero-film.mjs.
 import Arrow from './Arrow.astro';
-import { site } from '../data/site';
 
+const { site } = Astro.locals.content;
 const words = site.headline.split(' ');
 const last = words.pop();
 ---
@@ -38,6 +38,7 @@ const last = words.pop();
 </section>
 
 <script>
+  import { whenSeen } from '../lib/seen';
   import wide from '../assets/hero/wide.mp4?url';
   import tall from '../assets/hero/tall.mp4?url';
 
@@ -73,8 +74,10 @@ const last = words.pop();
       addEventListener('gw:intro-open', () => { revealed = true; play(); }, { once: true });
     }
     const go = () => { load(); setTimeout(ready, 1500); };
-    if (document.readyState === 'complete') go();
-    else addEventListener('load', go, { once: true });
+    whenSeen(() => {
+      if (document.readyState === 'complete') go();
+      else addEventListener('load', go, { once: true });
+    });
 
     portrait.addEventListener('change', () => { root.classList.remove('is-live'); load(); });
     new IntersectionObserver(([e]) => { inView = e.isIntersecting; play(); }).observe(root);

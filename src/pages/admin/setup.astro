@@ -1,0 +1,43 @@
+---
+// Creates the first admin. Works only while there are no accounts, and only with SETUP_KEY.
+import Gate from '../../layouts/Gate.astro';
+import { text } from '../../admin/format';
+import { audit, passwordProblem } from '../../server/auth';
+import { hashPassword, same } from '../../server/crypto';
+import { db } from '../../server/db';
+import { env } from '../../server/env';
+import { allow, clientIp } from '../../server/request';
+
+const sql = db();
+const [{ n }] = await sql`select count(*)::int as n from users`;
+if (n) return Astro.redirect('/admin/login');
+const key = env('SETUP_KEY');
+let error = key ? '' : 'Add SETUP_KEY to the environment first, then reload this page.', name = '', email = '';
+if (key && Astro.request.method === 'POST') {
+  const f = await Astro.request.formData(), pw = String(f.get('password') ?? '');
+  name = text(f, 'name').slice(0, 80); email = text(f, 'email').toLowerCase();
+  if (!(await allow('setup', clientIp(Astro), 10, 60))) error = 'Too many attempts. Please try again in an hour.';
+  else if (!same(text(f, 'key'), key)) error = 'The setup key is not right.';
+  else if (!name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) error = 'Enter your name and email.';
+  else error = passwordProblem(pw, email);
+  if (!error) {
+    const hash = await hashPassword(pw);
+    // locked, so two people submitting at once cannot both become the first admin
+    const made = await sql.begin(async (tx) => {
+      await tx`lock table users in exclusive mode`;
+      return tx`insert into users (email, name, role, pass_hash) select ${email}, ${name}, 'admin', ${hash} where not exists (select 1 from users) returning id, name`;
+    });
+    if (made.length) await audit(made[0] as never, 'Created the first admin account');
+    return Astro.redirect('/admin/login?ready', 303);
+  }
+}
+---
+<Gate title="Create the first admin" error={error}>
+  <form method="post">
+    <div><label for="key">Setup key</label><input id="key" name="key" type="password" autocomplete="off" required /><p class="help">The SETUP_KEY value from the site’s environment.</p></div>
+    <div><label for="name">Your name</label><input id="name" name="name" autocomplete="name" required value={name} /></div>
+    <div><label for="email">Email</label><input id="email" name="email" type="email" autocomplete="username" required value={email} /></div>
+    <div><label for="password">Password</label><input id="password" name="password" type="password" autocomplete="new-password" minlength="12" required /><p class="help">At least 12 characters.</p></div>
+    <button class="btn" disabled={!key}>Create account</button>
+  </form>
+</Gate>

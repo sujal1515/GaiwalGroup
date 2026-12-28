@@ -743,15 +743,21 @@ html.intro .preloader:not(.is-open) ~ main .hero-fade,
 html.intro .preloader:not(.is-open) ~ main .hero-fade .lt,
 html.intro .preloader:not(.is-open) ~ main .hero-rise { animation-play-state: paused; }
 
+/* between pages the entrance is quick; the full-length one is for arriving from outside (html.intro) */
+html:not(.intro) .split-line > span,
+html:not(.intro) .hero-fade,
+html:not(.intro) .hero-rise { animation-duration: 0.5s; animation-delay: calc(var(--i, 0) * 40ms); }
+
 /* Page-to-page transitions (cross-document View Transitions; browsers without support just navigate). */
 @view-transition { navigation: auto; }
 .site-header { view-transition-name: site-header; }
-::view-transition-group(root) { animation-duration: 0.9s; }
+/* short on purpose: the next page is usually ready before the click, so this wipe is the whole wait */
+::view-transition-group(*) { animation-duration: 0.26s; }
 ::view-transition-old(root) {
-  animation: vt-leave 0.7s cubic-bezier(0.76, 0, 0.24, 1) both;
+  animation: vt-leave 0.2s cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }
 ::view-transition-new(root) {
-  animation: vt-enter 0.9s cubic-bezier(0.76, 0, 0.24, 1) both;
+  animation: vt-enter 0.26s cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }
 @keyframes vt-leave {
   to { transform: translateY(-6vh) scale(0.98); filter: brightness(0.55); }

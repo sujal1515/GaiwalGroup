@@ -1,6 +1,8 @@
 // Site-wide behaviour: reveals, header, menus, counters, tilt, forms, cookies.
 // Smooth scroll, parallax and the pinned stepper live in ./motion and load on desktop only.
 import type { Stepper } from './motion';
+import { consent, track, trackLead, visitSource } from './analytics';
+import { whenSeen } from '../lib/seen';
 
 const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
@@ -135,8 +137,29 @@ if (!(navigator as any).connection?.saveData) {
       setTimeout(idle, 9500); // opened by the safety timer instead (Base.astro): no event comes then
     } else idle();
   };
-  if (document.readyState === 'complete') opened();
-  else addEventListener('load', opened, { once: true });
+  whenSeen(() => {
+    if (document.readyState === 'complete') opened();
+    else addEventListener('load', opened, { once: true });
+  });
+}
+
+/* ---------- next page ---------- */
+// Chrome and Edge prepare a page while the pointer rests on its link (speculation rules in Base.astro).
+// Safari and Firefox do not, so there the page is fetched on hover or touch and is waiting at the click:
+// the browser may use that copy for a few seconds (middleware.ts).
+if (!HTMLScriptElement.supports?.('speculationrules') && !(navigator as any).connection?.saveData) {
+  const asked = new Set<string>();
+  const ahead = (e: Event) => {
+    const a = (e.target as Element).closest?.('a');
+    if (!a || a.target || a.origin !== location.origin || a.pathname === location.pathname || /^\/(admin|api|media)(\/|$)/.test(a.pathname)) return;
+    const url = a.pathname + a.search;
+    if (asked.has(url)) return;
+    asked.add(url);
+    setTimeout(() => asked.delete(url), 10_000);
+    fetch(url, { credentials: 'same-origin' }).catch(() => asked.delete(url));
+  };
+  document.addEventListener('pointerover', ahead, { passive: true });
+  document.addEventListener('touchstart', ahead, { passive: true });
 }
 
 /* ---------- header ---------- */
@@ -320,7 +343,7 @@ if (!reduced) {
   else desktop.addEventListener('change', (e) => e.matches && loadMotion());
 }
 
-/* ---------- forms (front-end only; the CMS will receive and email these) ---------- */
+/* ---------- forms (received by src/pages/api/enquiry.ts) ---------- */
 document.querySelectorAll<HTMLFormElement>('form[data-form]').forEach((form) => {
   const status = form.querySelector<HTMLElement>('.form-status');
   const showError = (input: HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement, msg: string) => {
@@ -328,7 +351,45 @@ document.querySelectorAll<HTMLFormElement>('form[data-form]').forEach((form) => 
     const err = form.querySelector<HTMLElement>(`#${input.id}-err`);
     if (err) err.textContent = msg;
   };
-  form.addEventListener('submit', (e) => {
+  // first touch: count it, and load the robot check if the site uses one
+  const turnstile = form.querySelector<HTMLElement>('[data-turnstile]');
+  let widget: string | undefined;
+  type Turnstile = { render(el: HTMLElement, o: object): string; reset(id: string): void };
+  const ts = () => (window as unknown as { turnstile?: Turnstile }).turnstile;
+  form.addEventListener('focusin', () => {
+    track('form_start');
+    if (!turnstile) return;
+    const draw = () => { widget = ts()?.render(turnstile, { sitekey: turnstile.dataset.turnstile, appearance: 'interaction-only' }); };
+    if (ts()) return draw();
+    const s = document.createElement('script');
+    s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+    s.onload = draw;
+    document.head.append(s);
+  }, { once: true });
+
+  const say = (kind: 'ok' | 'err', text: string) => {
+    if (!status) return;
+    status.className = `form-status is-${kind}`;
+    status.textContent = text;
+    status.focus();
+  };
+  const FAILED = 'We could not send this just now. Please try again, or call or email us instead.';
+  const post = async (url: string, init: RequestInit) => {
+    const r = await fetch(url, init);
+    const body = await r.json().catch(() => ({}));
+    if (!r.ok) throw Object.assign(new Error(body.error || ''), { errors: body.errors });
+    return body;
+  };
+  // the CV goes first, in parts small enough for the host
+  const uploadCv = async (f: File) => {
+    const up = await post('/api/cv', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: f.name, size: f.size }) });
+    for (let n = 0; n * up.part < f.size; n++) {
+      if (f.size > up.part) say('ok', `Uploading your CV: ${Math.round((n * up.part * 100) / f.size)}%`);
+      await post(`/api/cv/${up.id}?n=${n}`, { method: 'PUT', headers: { 'x-upload-token': up.token }, body: f.slice(n * up.part, (n + 1) * up.part) });
+    }
+    return { cvId: up.id, cvToken: up.token };
+  };
+  form.addEventListener('submit', async (e) => {
     e.preventDefault();
     let ok = true;
     let first: HTMLElement | null = null;
@@ -362,15 +423,29 @@ document.querySelectorAll<HTMLFormElement>('form[data-form]').forEach((form) => 
     }
     const btn = form.querySelector<HTMLButtonElement>('button[type="submit"]');
     btn?.setAttribute('disabled', '');
-    setTimeout(() => {
+    try {
+      const data = new FormData(form);
+      const cv = data.get('cv');
+      data.delete('cv');
+      const body = { ...Object.fromEntries(data), page: location.pathname, source: visitSource(), ...(cv instanceof File && cv.size ? await uploadCv(cv) : {}) };
+      await post('/api/enquiry', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+      trackLead(String(data.get('form')));
       form.reset();
-      btn?.removeAttribute('disabled');
-      if (status) {
-        status.className = 'form-status is-ok';
-        status.textContent = form.dataset.success || 'Thank you. We have received your message and will be in touch.';
-        status.focus();
+      say('ok', form.dataset.success || 'Thank you. We have received your message and will be in touch.');
+    } catch (err) {
+      const { message, errors } = err as Error & { errors?: Record<string, string> };
+      let bad: HTMLElement | undefined;
+      for (const [name, msg] of Object.entries(errors ?? {})) {
+        const input = form.querySelector<HTMLInputElement>(`[name="${name}"]:not([type="hidden"])`);
+        if (input) { showError(input, msg); bad ??= input; }
       }
-    }, 700);
+      // a TypeError is the browser saying the request never got there
+      say('err', bad ? 'Please check the highlighted fields.' : err instanceof TypeError ? FAILED : message || FAILED);
+      bad?.focus();
+    } finally {
+      btn?.removeAttribute('disabled');
+      if (widget) ts()?.reset(widget);
+    }
   });
 });
 
@@ -378,12 +453,12 @@ document.querySelectorAll<HTMLFormElement>('form[data-form]').forEach((form) => 
 const cookie = document.querySelector<HTMLElement>('[data-cookie]');
 const KEY = 'gg-consent';
 if (cookie) {
-  if (!localStorage.getItem(KEY)) cookie.hidden = false;
+  whenSeen(() => { cookie.hidden = !!localStorage.getItem(KEY); consent(localStorage.getItem(KEY)); });
   cookie.querySelectorAll<HTMLButtonElement>('[data-cookie-choice]').forEach((b) =>
     b.addEventListener('click', () => {
       localStorage.setItem(KEY, b.dataset.cookieChoice!);
       cookie.hidden = true;
-      // GA4 loads here only when the choice is "all".
+      consent(b.dataset.cookieChoice!);
     }),
   );
   document.querySelectorAll('[data-cookie-open]').forEach((b) => b.addEventListener('click', () => (cookie.hidden = false)));

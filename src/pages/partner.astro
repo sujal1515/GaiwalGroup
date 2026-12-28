@@ -4,21 +4,17 @@ import Base from '../layouts/Base.astro';
 import PageIntro from '../components/PageIntro.astro';
 import EnquiryForm from '../components/EnquiryForm.astro';
 import Arrow from '../components/Arrow.astro';
-import { site, whatsappLink } from '../data/site';
+import { phoneHref, whatsappLink } from '../data/site';
+import { accent } from '../lib/text';
 
-// Opportunities, as confirmed in "Content for Confirmation". The redevelopment steps are on the GAJ Infra page only.
-const who = [
-  { t: 'Society redevelopment', d: 'For housing societies planning to rebuild: a reliable, transparent route from the tender package to the keys of your new homes.' },
-  { t: 'Joint development', d: 'For landowners: a partnership with clear, fair sharing agreed up front, and the group’s engineering behind it.' },
-  { t: 'Land partnerships', d: 'For land across Mumbai: work with us to unlock the full potential of your property.' },
-];
+const { site, opportunities, pages: { partner: page } } = Astro.locals.content;
 ---
-<Base title="Partner With Us" description="Housing societies, landowners and developers: partner with Gaiwal Group on redevelopment, joint development and land partnerships in Mumbai." tone="light">
+<Base title={page.title} description={page.description} tone="light">
   <PageIntro
     index="04"
     label="Partner with us"
-    title="Let’s rebuild <em>together.</em>"
-    lead="If you are a landowner or part of a housing society exploring redevelopment, we offer a reliable and transparent approach to development. Let’s work together to unlock the full potential of your property."
+    title={accent(page.heading)}
+    lead={page.lead}
     image="handshake"
     imageAlt="Two people shaking hands across a table"
     caption={['Redevelopment · Joint development · Land partnerships', 'Mumbai']}
@@ -31,11 +27,11 @@ const who = [
         <h2 class="h2" data-reveal style="--d:1">Three ways <em>to work together.</em></h2>
       </div>
       <ol class="pw-who" role="list">
-        {who.map((w, i) => (
+        {opportunities.map((w, i) => (
           <li data-reveal style={`--d:${i}`}>
             <span class="pw-n">{String(i + 1).padStart(2, '0')}</span>
-            <h3 class="pw-t">{w.t}</h3>
-            <p class="muted">{w.d}</p>
+            <h3 class="pw-t">{w.title}</h3>
+            <p class="muted">{w.text}</p>
           </li>
         ))}
       </ol>
@@ -49,8 +45,8 @@ const who = [
         <h2 class="h2 mt-s" data-reveal style="--d:1">Tell us about <em>your property.</em></h2>
         <p class="muted mt-m" data-reveal style="--d:2">Your details go straight to the Gaiwal Group team. We will call you back.</p>
         <nav class="direct" aria-label="Other ways to reach us" data-reveal style="--d:3">
-          <a href={site.phoneHref}><small>Call</small><span>{site.phoneDisplay}</span><Arrow /></a>
-          <a href={whatsappLink('Hello Gaiwal Group, I would like to discuss a partnership.')} target="_blank" rel="noopener"><small>WhatsApp</small><span>Message a director</span><Arrow /></a>
+          <a href={phoneHref(site)}><small>Call</small><span>{site.phoneDisplay}</span><Arrow /></a>
+          <a href={whatsappLink(site, 'Hello Gaiwal Group, I would like to discuss a partnership.')} target="_blank" rel="noopener"><small>WhatsApp</small><span>Message a director</span><Arrow /></a>
           <a href={`mailto:${site.email}`}><small>Email</small><span>{site.email}</span><Arrow /></a>
         </nav>
       </div>

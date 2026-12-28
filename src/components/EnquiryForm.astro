@@ -1,7 +1,7 @@
 ---
 import Arrow from './Arrow.astro';
-import { ventures } from '../data/ventures';
-import { roles } from '../data/roles';
+
+const { ventures, roles, turnstileKey } = Astro.locals.content;
 interface Props { variant?: 'contact' | 'partner' | 'careers'; preset?: string; id?: string }
 const { variant = 'contact', preset, id = variant } = Astro.props;
 const f = (name: string) => `${id}-${name}`;
@@ -11,7 +11,7 @@ const success = {
   careers: 'Thank you for applying. We have received your details and CV and will be in touch if there is a fit.',
 }[variant];
 ---
-<form class="form" data-form novalidate data-success={success} action="#" method="post" enctype={variant === 'careers' ? 'multipart/form-data' : undefined}>
+<form class="form" data-form novalidate data-success={success} action="/api/enquiry" method="post" enctype={variant === 'careers' ? 'multipart/form-data' : undefined}>
   <input type="hidden" name="form" value={variant} />
   <div class="hp" aria-hidden="true">
     <label for={f('website')}>Leave this empty</label>
@@ -99,6 +99,7 @@ const success = {
   </label>
   <p class="error" id={`${f('consent')}-err`} aria-live="polite" style="color:#b3261e;font-size:13px"></p>
 
+  {turnstileKey && <div data-turnstile={turnstileKey}></div>}
   <div>
     <button type="submit" class="btn btn--block-mobile">{variant === 'careers' ? 'Submit application' : variant === 'partner' ? 'Send proposal' : 'Send enquiry'} <Arrow /></button>
   </div>

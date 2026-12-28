@@ -1,0 +1,10 @@
+---
+// A ranked list with a bar behind each count.
+import { num } from '../../admin/format';
+interface Props { title: string; rows: { name: string; n: number; note?: string }[]; empty?: string }
+const { title, rows, empty = 'Nothing yet.' } = Astro.props;
+const max = Math.max(1, ...rows.map((r) => r.n));
+---
+<section class="card"><h2>{title}</h2>
+  {rows.length ? <ul class="bars">{rows.map((r) => <li title={`${r.name}: ${num(r.n)}${r.note ? `, ${r.note}` : ''}`}><span class="name">{r.name}</span><span class="val">{num(r.n)}</span><span class="bar" style={`width:${(r.n / max) * 100}%`}></span></li>)}</ul> : <p class="empty">{empty}</p>}
+</section>

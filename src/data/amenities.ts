@@ -2,8 +2,8 @@
 export interface Amenity {
   name: string;
   line: string;
-  img: string; // file name in public/img/p
-  id: string; // where it came from on Unsplash (scripts/fetch-photos.mjs)
+  img: string; // a photo key, or an uploaded picture
+  id?: string; // where it came from on Unsplash (scripts/fetch-photos.mjs)
 }
 // The seven amenities the client listed (Website feedback, Dec 2026), in their order.
 export const amenities: Amenity[] = [
@@ -15,4 +15,3 @@ export const amenities: Amenity[] = [
   { name: 'Gym', line: 'Daylight, good kit and room to train.', img: 'amenity-gym', id: '1534438327276-14e5300c3a48' },
   { name: 'Coworking space', line: 'A quiet desk without the commute.', img: 'amenity-coworking', id: '1600508774634-4e11d34730e2' },
 ];
-export const amenityUrl = (img: string, w: number) => `/img/p/${img}-${w}.webp`; // 600, 900 or 1200

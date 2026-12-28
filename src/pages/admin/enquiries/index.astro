@@ -1,0 +1,38 @@
+---
+import Admin from '../../../layouts/Admin.astro';
+import { when } from '../../../admin/format';
+import { formNames, statuses, topicName, type FormKind } from '../../../server/enquiries';
+import { filters, findEnquiries } from '../../../server/enquiry-list';
+
+const PER = 30, q = Astro.url.searchParams, f = filters(q);
+const page = Math.max(1, Math.min(10000, Number(q.get('page')) || 1));
+const rows = await findEnquiries(f, PER, (page - 1) * PER);
+const total = rows[0]?.total ?? 0;
+const link = (p: number) => { const n = new URLSearchParams(q); n.set('page', String(p)); return `?${n}`; };
+---
+<Admin title="Enquiries">
+  <a slot="actions" class="btn alt" href={`/admin/enquiries/export?${q}`}>Download as CSV</a>
+  <div class="stack">
+    <form class="row" method="get">
+      <input name="q" type="search" value={f.text} placeholder="Name, email, phone or GG number" aria-label="Search" style="width:280px" />
+      <select name="form" aria-label="Type" style="width:auto"><option value="">All types</option>{Object.entries(formNames).map(([k, v]) => <option value={k} selected={f.form === k}>{v}</option>)}</select>
+      <select name="status" aria-label="Status" style="width:auto"><option value="">All but spam</option>{Object.entries(statuses).map(([k, v]) => <option value={k} selected={f.status === k}>{v}</option>)}</select>
+      <button class="btn alt">Show</button>
+    </form>
+    <section class="card">
+      {rows.length ? <div class="scroll"><table>
+        <thead><tr><th>From</th><th>About</th><th>Status</th><th>With</th><th>Received</th></tr></thead>
+        <tbody>{rows.map((e) => (
+          <tr class:list={[!e.read_at && 'unread']}>
+            <td><a class="who" href={`/admin/enquiries/${e.id}`}>{e.name}</a><div class="small soft">GG-{e.ref}</div></td>
+            <td>{formNames[e.form as FormKind]}{e.topic && <div class="small soft">{topicName(e.topic)}</div>}</td>
+            <td><span class={`pill ${e.status}`}>{statuses[e.status]}</span></td>
+            <td>{e.assignee ?? <span class="soft">Nobody</span>}</td>
+            <td>{when(e.created_at)}</td>
+          </tr>
+        ))}</tbody>
+      </table></div> : <p class="empty">{f.text || f.form || f.status ? 'Nothing matches these filters.' : 'No enquiries yet. They appear here as soon as someone sends a form.'}</p>}
+    </section>
+    {total > PER && <nav class="row between" aria-label="Pages"><span class="soft">{(page - 1) * PER + 1} to {(page - 1) * PER + rows.length} of {total}</span><span class="row">{page > 1 && <a class="btn alt" href={link(page - 1)}>Newer</a>}{page * PER < total && <a class="btn alt" href={link(page + 1)}>Older</a>}</span></nav>}
+  </div>
+</Admin>

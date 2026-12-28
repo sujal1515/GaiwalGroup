@@ -1,23 +1,59 @@
-# Gaiwal Group website — front-end build
+# Gaiwal Group website
 
-Static site for gaiwalgroup.com, built with Astro 6, Three.js, GSAP and Lenis. It now carries the client's confirmed content (Content for Confirmation) and their feedback of Dec 2026; a few items are still pending (see below).
+Website, admin panel and backend for gaiwalgroup.com, built with Astro 7, Three.js, GSAP and Lenis, with Postgres and Resend behind it. It now carries the client's confirmed content (Content for Confirmation) and their feedback of Dec 2026; a few items are still pending (see below).
 
 ## Run it
 
 ```powershell
 npm install
 npm run dev      # http://localhost:4321
-npm run build    # outputs to dist/
-npm run preview  # serves dist/ on http://localhost:4321
+npm run build    # updates the database, then builds to dist/
+npm run preview  # serves the build on http://localhost:4321
+npm run check    # types
 ```
 
-Node 22.12 or newer. Astro is pinned to v6 (v7 needs Node 22.23+), and Vite to v7 through `overrides`.
+Node 22.23.4 or newer. Without a database the site still runs: it shows the text in `src/data`, the forms say they could not send, and `/admin` is off. For the backend, copy `.env.example` to `.env` and fill it in.
+
+## Backend
+
+Pages are rendered on request by one Vercel function and kept at Vercel's edge; publishing in `/admin` clears that copy, so edits show at once. Everything is stored in one Postgres database, uploaded pictures and CVs included.
+
+| What | File |
+|---|---|
+| What the admin can edit, and the rules for each field | `src/cms/schema.ts` |
+| Published content over the built-in values in `src/data`, drafts, page cache | `src/server/content.ts`, `src/middleware.ts` |
+| Forms: checks, CV upload, saving, routing, retention | `src/server/enquiries.ts`, `src/pages/api/enquiry.ts`, `src/pages/api/cv` |
+| Emails through Resend, retries, delivery reports | `src/server/mail.ts`, `src/pages/api/resend.ts` |
+| Sign-in: password, authenticator app, roles, sessions | `src/server/auth.ts`, `src/pages/admin/verify.astro` |
+| Analytics without cookies; GA4 only after "Accept all" | `src/server/analytics.ts`, `src/scripts/analytics.ts` |
+| Daily job: retry failed emails, delete old data, Monday summary | `src/pages/api/cron.ts`, `vercel.json` |
+| Database tables. Add a new numbered file; never edit one that has run | `db/migrations/` |
+
+### Going live on Vercel
+
+1. **Database**: a new Supabase project of its own, region Mumbai (next to the function, `bom1` in `vercel.json`). Copy Connect > Transaction pooler (port 6543) into `DATABASE_URL`. The site uses only the database, so no Supabase API keys are needed, and the Data API can be turned off. Tables are closed to it either way (`scripts/migrate.mjs`). The privacy policy promises daily backups, which need the Pro plan.
+2. **Environment variables**: `DATABASE_URL`, `APP_SECRET`, `SETUP_KEY`, `CRON_SECRET`, `RESEND_API_KEY`, `RESEND_FROM`, `NOTIFY_EMAIL` (see `.env.example`). Until `gaiwalgroup.com` is live, set `PUBLIC_URL` to the address in use.
+3. **Resend**: verify the sending domain, then add a webhook to `https://<site>/api/resend` for delivered, bounced, complained, delayed and failed, and put its signing secret in `RESEND_WEBHOOK_SECRET`.
+4. **Deploy**. Production builds create the tables. Preview builds leave the database alone; give previews their own database, and `MIGRATE_PREVIEW=1`, if they need one.
+5. Open `/admin/setup`, create the first admin with `SETUP_KEY`, then remove that variable. Send yourself a test email from Settings.
+
+Keep `APP_SECRET`: with a new one, everyone has to set up their authenticator app again (clear `totp_on` and `totp_secret` in `users`).
+
+### Tests
+
+They run the build against a real, empty Postgres and a stand-in for Resend:
+
+```
+npm run build
+TEST_DATABASE_URL=postgres://localhost/gaiwal_test npm test
+```
 
 ## Where things live
 
 | What | File |
 |---|---|
 | Headline, phone, WhatsApp, address, stats | `src/data/site.ts` |
+| Page headings, opening text, story chapters, SEO text | `src/data/copy.ts` |
 | The six companies (names, legal names, colours, services, process, emails) | `src/data/ventures.ts` |
 | Projects (client rule: image + location only, labelled “Artist’s impression”); a project marked `standby` is kept in the file but not shown | `src/data/projects.ts`, `src/components/ProjectTile.astro`, `src/components/Impression.astro` |
 | Leadership, partners, vision, mission, values, why us, quote | `src/data/people.ts` |
@@ -42,9 +78,9 @@ Node 22.12 or newer. Astro is pinned to v6 (v7 needs Node 22.23+), and Vite to v
 | Real-world textures and sky (CC0) | `public/tex/` |
 | Site-wide behaviour (smooth scroll, reveals, menus, stepper, forms, cookies) | `src/scripts/main.ts` |
 
-Every field in `src/data/*` is meant to become an editable field in the admin panel.
+The values in `src/data/*` are the starting text. Once a page is published in the admin panel, the database's copy is shown and editing these files no longer changes it.
 
-## Pages (18 built)
+## Pages
 
 `/`, `/about`, `/about/leadership`, `/about/people`, `/ventures/{gaj-infra, somtil, sucheta-commercial, vaishnavi-enterprises, nripesh-ventures, gaiwal-associates}`, `/projects`, `/partner`, `/careers`, `/contact`, `/privacy`, `/terms`, `/cookies`, `/404`, plus `sitemap-index.xml` and `robots.txt` (crawling allowed).
 
@@ -58,11 +94,9 @@ Every field in `src/data/*` is meant to become an editable field in the admin pa
 - The home-page photo gallery strip and the venture-page photos are still demos.
 - **Font**: Inter Tight (variable, self-hosted) throughout, after the client's Dec 2026 reference; replaces Poppins and the brief's Cormorant Garamond + Manrope, so the client should approve it. Weight carries the hierarchy: headings ~680 with tight tracking, accent words thin (250) in green, body 400. Headings below the first screen rise word by word; the home "legacy" statement is told in parts (`Statement.astro`). The preloaded variable font has a metric-matched Arial fallback, so nothing shifts when it arrives.
 
-## Not wired yet
+## Not editable in the admin
 
-- **Forms** validate in the browser: required fields, email and phone format, CV PDF/Word up to 5 MB, honeypot field, consent. On submit they show a thank-you message but send nothing. They still need a backend that emails the main inbox, saves to the admin, sends the auto-reply and adds Turnstile/reCAPTCHA.
-- **GA4** loads nowhere yet. The cookie banner stores the choice, and `main.ts` marks where GA4 should load on "Accept all".
-- **Admin panel**: the brief asks for WordPress with custom fields. Either port these templates to a WP theme or read WP content into Astro at build time.
+The legal pages, the menu, the hero film, and the set of six companies (their pages, logos and order) are in the code. The brief asked for WordPress; the custom panel replaces it (Dec 2026).
 
 ## Credits
 
@@ -78,6 +112,7 @@ Every field in `src/data/*` is meant to become an editable field in the admin pa
 - The scroll story builds its bay scene only when the visitor scrolls to it; `public/story-poster.webp` (a render of the opening shot) shows until then.
 - On weaker GPUs ("medium" tier) the story lowers its resolution, draws a smaller water reflection and less grass, and redraws sun shadows at most a few times a second. On this machine's Intel UHD it runs at about 20 fps.
 - The loader plays on every refresh and on arrival from outside the site, on every device; clicking between pages skips it. Never with reduced motion. It stays until the elephant is in place (about 3 s) and at most 9 s; a failsafe releases the page at 11.5 s. Its state lives on the loader element, not on `<html>`: switching classes on `<html>` restyled the whole page and cost ~300 ms of blocking time on phones.
+- Moving between pages: Chrome and Edge prepare a page while the pointer rests on its link (speculation rules in `Base.astro`; menu pages only in `Admin.astro`), Safari and Firefox fetch it on hover or touch (`main.ts`). A prepared page counts as a visit, and loads its film and lower photos, only once it is opened (`src/lib/seen.ts`). Single enquiries are never prepared, because opening one marks it as read. The wipe between pages takes 0.26 s (`global.css`).
 - The header shows the symbol only (no wordmark). The elephant is animated in `GaiwalMark.astro` with one shared loop: the head and trunk moving as one gesture (keyed in `elephant.ts`), the tusk a beat behind, irregular blinks, pointer-follow and hover.
 - On phones, sections below the first screen use `content-visibility: auto`, so their layout is skipped until they come near the screen.
 - Intro text uses CSS animations from first paint, so the headline does not wait on JavaScript.

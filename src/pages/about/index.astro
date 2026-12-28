@@ -4,29 +4,26 @@ import Base from '../../layouts/Base.astro';
 import PageIntro from '../../components/PageIntro.astro';
 import Img from '../../components/Img.astro';
 import Arrow from '../../components/Arrow.astro';
-import { ventures } from '../../data/ventures';
-import { values, whyUs, vision, mission, quote } from '../../data/people';
-import { site } from '../../data/site';
+import { accent } from '../../lib/text';
 
+const { ventures, about, people: { values, whyUs, vision, mission, quote }, pages: { about: page } } = Astro.locals.content;
 ---
-<Base title="About us" description="Gaiwal Group is a Mumbai-based real estate firm focused on construction, redevelopment and strategic partnerships. Our story, vision and values." tone="light">
+<Base title={page.title} description={page.description} tone="light">
   <PageIntro
     index="02"
     label="About"
-    title="A legacy built <em>on trust.</em>"
-    lead={site.intro}
+    title={accent(page.heading)}
+    lead={page.lead}
   />
 
   <!-- story: one large statement, then the detail in two columns -->
   <section class="section ab-story">
     <div class="container">
       <p class="eyebrow" data-reveal><Ramp text="Our story" /></p>
-      <p class="ab-statement mt-m" data-scrub>
-        It started with neighbours asking the family for advice: was this agreement fair, could this building be saved, <em>what would the rules allow?</em>
-      </p>
+      <p class="ab-statement mt-m" data-scrub set:html={accent(about.statement)} />
       <div class="ab-cols">
-        <p data-scrub>The answers turned into a practice, and the practice into a group. Today Gaiwal Group brings together redevelopment, approvals, engineering, audits, brokerage and Vastu, each with the same family name behind it.</p>
-        <p data-scrub>Gaiwal Group is a Mumbai-based real estate firm focused on construction, redevelopment and strategic partnerships. From society redevelopments to new builds, we create thoughtful spaces built for your comfort, and stay personally involved from the first drawing to the final handover.</p>
+        <p data-scrub>{about.storyLeft}</p>
+        <p data-scrub>{about.storyRight}</p>
       </div>
     </div>
   </section>

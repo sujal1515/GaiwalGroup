@@ -6,17 +6,16 @@ import Process from '../../components/Process.astro';
 import EnquiryForm from '../../components/EnquiryForm.astro';
 import Img from '../../components/Img.astro';
 import Arrow from '../../components/Arrow.astro';
-import { ventures, type Venture } from '../../data/ventures';
-import { site, whatsappLink } from '../../data/site';
+import { SITE_URL, phoneHref, whatsappLink } from '../../data/site';
+import { escapeHtml } from '../../lib/text';
 import { imgUrl } from '../../data/images';
 
-export function getStaticPaths() {
-  return ventures.map((v) => ({ params: { slug: v.slug }, props: { v } }));
-}
-const { v } = Astro.props as { v: Venture };
+const { site, ventures } = Astro.locals.content;
+const v = ventures.find((o) => o.slug === Astro.params.slug);
+if (!v) return Astro.rewrite('/404');
 const bright = `color-mix(in srgb, ${v.accent} 45%, white)`;
 const others = ventures.filter((o) => o.slug !== v.slug);
-const words = v.tagline.split(' ');
+const words = escapeHtml(v.tagline).split(' ');
 const titleHtml = `${words.slice(0, -2).join(' ')} <em>${words.slice(-2).join(' ')}</em>`;
 const jsonld = {
   '@context': 'https://schema.org',
@@ -25,9 +24,9 @@ const jsonld = {
   alternateName: v.name,
   description: v.oneLine,
   email: v.email,
-  url: `${site.url}/ventures/${v.slug}`,
+  url: `${SITE_URL}/ventures/${v.slug}`,
   areaServed: 'Mumbai Metropolitan Region',
-  parentOrganization: { '@type': 'Organization', name: 'Gaiwal Group', url: site.url },
+  parentOrganization: { '@type': 'Organization', name: 'Gaiwal Group', url: SITE_URL },
 };
 ---
 <Base
@@ -83,7 +82,7 @@ const jsonld = {
   <Process
     steps={v.process}
     eyebrow="How we work"
-    title={`The ${v.name} <em>process</em>`}
+    title={`The ${escapeHtml(v.name)} <em>process</em>`}
     lead={`${v.process.length} clear stages, with a named person from ${v.name} answerable at each one.`}
     accent={bright}
     bg={v.accentDeep}
@@ -118,8 +117,8 @@ const jsonld = {
         <p class="muted mt-m" data-reveal style="--d:2">Send us a few details and the right person will call you back.</p>
         <ul role="list" class="enq-links mt-l" data-reveal style="--d:3">
           <li><span>Email</span><a href={`mailto:${v.email}`}>{v.email}</a></li>
-          <li><span>Phone</span><a href={site.phoneHref}>{site.phoneDisplay}</a></li>
-          <li><span>WhatsApp</span><a href={whatsappLink(`Hello ${v.name}, I would like to know more about your services.`)} target="_blank" rel="noopener">Message {v.name}</a></li>
+          <li><span>Phone</span><a href={phoneHref(site)}>{site.phoneDisplay}</a></li>
+          <li><span>WhatsApp</span><a href={whatsappLink(site, `Hello ${v.name}, I would like to know more about your services.`)} target="_blank" rel="noopener">Message {v.name}</a></li>
         </ul>
       </div>
       <div class="enq-r" data-reveal style="--d:2">
