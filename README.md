@@ -31,8 +31,8 @@ Pages are rendered on request by one Vercel function and kept at Vercel's edge; 
 
 ### Going live on Vercel
 
-1. **Database**: in the Vercel project, Storage > Neon, region Singapore (next to the function, `sin1` in `vercel.json`). It sets `DATABASE_URL`.
-2. **Environment variables**: `APP_SECRET`, `SETUP_KEY`, `CRON_SECRET`, `RESEND_API_KEY`, `RESEND_FROM`, `NOTIFY_EMAIL` (see `.env.example`). Until `gaiwalgroup.com` is live, set `PUBLIC_URL` to the address in use.
+1. **Database**: a new Supabase project of its own, region Mumbai (next to the function, `bom1` in `vercel.json`). Copy Connect > Transaction pooler (port 6543) into `DATABASE_URL`. The site uses only the database, so no Supabase API keys are needed, and the Data API can be turned off. Tables are closed to it either way (`scripts/migrate.mjs`). The privacy policy promises daily backups, which need the Pro plan.
+2. **Environment variables**: `DATABASE_URL`, `APP_SECRET`, `SETUP_KEY`, `CRON_SECRET`, `RESEND_API_KEY`, `RESEND_FROM`, `NOTIFY_EMAIL` (see `.env.example`). Until `gaiwalgroup.com` is live, set `PUBLIC_URL` to the address in use.
 3. **Resend**: verify the sending domain, then add a webhook to `https://<site>/api/resend` for delivered, bounced, complained, delayed and failed, and put its signing secret in `RESEND_WEBHOOK_SECRET`.
 4. **Deploy**. Production builds create the tables. Preview builds leave the database alone; give previews their own database, and `MIGRATE_PREVIEW=1`, if they need one.
 5. Open `/admin/setup`, create the first admin with `SETUP_KEY`, then remove that variable. Send yourself a test email from Settings.

@@ -8,10 +8,12 @@ import { createServer } from 'node:http';
 import { after, before, test } from 'node:test';
 import postgres from 'postgres';
 import sharp from 'sharp';
+import { databaseUrl } from '../src/server/env.ts';
 import { codeAt } from '../src/server/totp.ts';
 
 const DB = process.env.TEST_DATABASE_URL;
 if (!DB || !new URL(DB).pathname.endsWith('_test')) throw new Error('Set TEST_DATABASE_URL to a database whose name ends in _test');
+process.env.DATABASE_URL = DB;
 const PORT = 4477, SITE = `http://127.0.0.1:${PORT}`, MAIL_PORT = 4478;
 const WEBHOOK = `whsec_${Buffer.from('a webhook secret for tests').toString('base64')}`;
 const ENV = {
@@ -20,13 +22,19 @@ const ENV = {
 };
 for (const k of ['VERCEL', 'TURNSTILE_SITE_KEY', 'TURNSTILE_SECRET_KEY']) delete ENV[k];
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/140.0 Safari/537.36';
-const sql = postgres(DB, { max: 2, onnotice: () => {} });
+const sql = postgres(databaseUrl(), { max: 2, prepare: false, max_pipeline: 1, onnotice: () => {} });
 let site, mailServer, mailDown = false;
 const mails = [];
 
 const run = (cmd, args) => new Promise((ok, no) => spawn(cmd, args, { env: ENV, stdio: 'inherit' }).on('exit', (c) => (c ? no(new Error(`${args} failed`)) : ok())));
 before(async () => {
   await sql.unsafe('drop schema public cascade; create schema public');
+  // as in a Supabase project: roles that its web API uses, which are given every new table
+  for (const r of ['anon', 'authenticated', 'service_role']) {
+    if (!(await sql`select 1 from pg_roles where rolname = ${r}`).length) await sql`create role ${sql(r)} nologin`;
+    await sql`grant usage on schema public to ${sql(r)}`;
+    await sql`alter default privileges in schema public grant all on tables to ${sql(r)}`;
+  }
   await run('node', ['--experimental-strip-types', 'scripts/migrate.mjs']);
   mailServer = createServer((req, res) => {
     let b = '';
@@ -69,6 +77,15 @@ const secrets = {};
 let admin;
 
 /* ---------- the site ---------- */
+test('no table can be read through Supabase\'s web API', async () => {
+  const tables = await sql`select c.relname as name, c.relrowsecurity as locked,
+    has_table_privilege('anon', c.oid, 'select, insert, update, delete') or has_table_privilege('authenticated', c.oid, 'select, insert, update, delete')
+      or has_table_privilege('service_role', c.oid, 'select, insert, update, delete') as open
+    from pg_class c where c.relnamespace = 'public'::regnamespace and c.relkind = 'r'`;
+  assert.ok(tables.length > 10 && tables.some((t) => t.name === 'migrations'));
+  assert.deepEqual(tables.filter((t) => t.open || !t.locked), []);
+});
+
 test('every page renders, and an unknown one is a 404', async () => {
   for (const p of ['/', '/about', '/about/leadership', '/about/people', '/projects', '/partner', '/careers', '/contact', '/privacy', '/terms', '/cookies', '/ventures/gaj-infra', '/ventures/gaiwal-associates', '/robots.txt', '/sitemap-index.xml']) assert.equal((await page(p)).status, 200, p);
   for (const p of ['/nothing-here', '/ventures/nothing', '/media/abc-480.webp']) assert.equal((await page(p)).status, 404, p);
