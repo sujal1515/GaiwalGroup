@@ -5,24 +5,25 @@ import PageHero from '../../components/PageHero.astro';
 import Arrow from '../../components/Arrow.astro';
 import { accent } from '../../lib/text';
 
-const { people: { partners }, pages: { people: page } } = Astro.locals.content;
+const { people: { partners }, about, partners: t } = Astro.locals.content;
+const { page } = t;
 ---
-<Base title={page.title} description={page.description} tone="dark">
+<Base title={page.title} description={page.description} image={page.image} noindex={page.noindex} tone="dark">
   <PageHero
-    eyebrow="People & Partners"
+    eyebrow={t.label}
     title={accent(page.heading)}
     lead={page.lead}
-    crumbs={[{ href: '/about', label: 'About' }, { href: '/about/people', label: 'People & Partners' }]}
+    crumbs={[{ href: '/about', label: about.label }, { href: '/about/people', label: t.label }]}
   />
 
   <section class="section section--paper">
     <div class="container">
       <div class="head-row">
         <div>
-          <p class="eyebrow" data-reveal><Ramp text="Partners" /></p>
-          <h2 class="h2 mt-s" data-reveal style="--d:1">People we <em>work alongside</em></h2>
+          <p class="eyebrow" data-reveal><Ramp text={t.eyebrow} /></p>
+          <h2 class="h2 mt-s" data-reveal style="--d:1" set:html={accent(t.heading)} />
         </div>
-        <p class="muted head-copy" data-reveal style="--d:2">We choose partners the way our clients choose us: on track record, transparency and how they treat people.</p>
+        <p class="muted head-copy" data-reveal style="--d:2">{t.note}</p>
       </div>
       <ul role="list" class="plist mt-l">
         {partners.map((p, i) => (
@@ -37,8 +38,8 @@ const { people: { partners }, pages: { people: page } } = Astro.locals.content;
         ))}
       </ul>
       <div class="partner-cta mt-l" data-reveal>
-        <p class="h3">Want to work with Gaiwal Group?</p>
-        <a href="/partner" class="btn btn--block-mobile">Become a partner <Arrow /></a>
+        <p class="h3">{t.ctaText}</p>
+        <a href="/partner" class="btn btn--block-mobile">{t.ctaButton} <Arrow /></a>
       </div>
     </div>
   </section>

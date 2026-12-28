@@ -2,17 +2,19 @@
 import Ramp from './Ramp.astro';
 interface Props {
   steps: { title: string; text: string }[];
-  eyebrow?: string;
-  title?: string;
-  lead?: string;
+  eyebrow: string;
+  title: string; // may contain <em>
+  lead: string;
+  swipe: string;
   accent?: string;
   bg?: string;
 }
 const {
   steps,
-  eyebrow = 'How we work',
-  title = 'One clear path, <em>start to finish</em>',
-  lead = 'Every engagement follows the same steps, so you always know where things stand and what comes next.',
+  eyebrow,
+  title,
+  lead,
+  swipe,
   accent = 'var(--green)',
   bg = 'var(--navy)',
 } = Astro.props;
@@ -50,7 +52,7 @@ const pad = (n: number) => String(n + 1).padStart(2, '0');
             </article>
           ))}
         </div>
-        <p class="process-swipe">Swipe to see each step</p>
+        <p class="process-swipe">{swipe}</p>
       </div>
     </div>
   </div>

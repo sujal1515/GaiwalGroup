@@ -6,14 +6,15 @@ import Img from '../../components/Img.astro';
 import Arrow from '../../components/Arrow.astro';
 import { accent } from '../../lib/text';
 
-const { people: { leadership, quote }, pages: { leadership: page } } = Astro.locals.content;
+const { people: { leadership, quote }, about, leadership: t } = Astro.locals.content;
+const { page } = t;
 ---
-<Base title={page.title} description={page.description} tone="dark">
+<Base title={page.title} description={page.description} image={page.image} noindex={page.noindex} tone="dark">
   <PageHero
-    eyebrow="Leadership"
+    eyebrow={t.label}
     title={accent(page.heading)}
     lead={page.lead}
-    crumbs={[{ href: '/about', label: 'About' }, { href: '/about/leadership', label: 'Leadership' }]}
+    crumbs={[{ href: '/about', label: about.label }, { href: '/about/leadership', label: t.label }]}
   />
 
   <section class="section">
@@ -36,11 +37,11 @@ const { people: { leadership, quote }, pages: { leadership: page } } = Astro.loc
 
   <section class="section section--dark">
     <div class="container quote-wrap">
-      <p class="eyebrow" data-reveal><Ramp text="From the family" /></p>
+      <p class="eyebrow" data-reveal><Ramp text={t.quoteEyebrow} /></p>
       <blockquote class="quote" data-reveal style="--d:1">
         “{quote}”
       </blockquote>
-      <a href="/partner" class="btn btn--green mt-l" data-reveal style="--d:2">Discuss a project with us <Arrow /></a>
+      <a href="/partner" class="btn btn--green mt-l" data-reveal style="--d:2">{t.button} <Arrow /></a>
     </div>
   </section>
 </Base>

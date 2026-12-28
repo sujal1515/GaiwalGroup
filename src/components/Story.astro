@@ -5,12 +5,14 @@ import Ramp from './Ramp.astro';
 // with letterbox bars, a focus pull at every cut and film grain. The earlier 3D sea-link scene
 // is kept in archive/story-3d-bay/.
 import Arrow from './Arrow.astro';
+import { mediaUrl } from '../cms/media';
 import { accent } from '../lib/text';
 
-const chapters = Astro.locals.content.story;
+const { home, brand, media } = Astro.locals.content;
+const chapters = home.story;
 const sides = ['left', 'right', 'left', 'right', 'center'];
 ---
-<section class="story" id="story" data-story data-side="left" style={`--n:${chapters.length}`} aria-label="The Gaiwal story">
+<section class="story" id="story" data-story data-side="left" data-wide={mediaUrl(media[brand.storyFilm])} data-tall={mediaUrl(media[brand.storyFilmTall])} style={`--n:${chapters.length};--still:url(${mediaUrl(media[brand.storyStill], 1800)});--still-tall:url(${mediaUrl(media[brand.storyStillTall], 1200)})`} aria-label="The Gaiwal story">
   <div class="story-stage">
     <div class="story-poster" aria-hidden="true"></div>
     <div class="story-cam" data-cam aria-hidden="true">
@@ -35,8 +37,8 @@ const sides = ['left', 'right', 'left', 'right', 'center'];
               <p class="chap-text">{c.text}</p>
               {i === chapters.length - 1 ? (
                 <div class="btn-row chap-cta">
-                  <a class="btn btn--green" href="/about">About the group <Arrow /></a>
-                  <a class="btn btn--ghost-light" href="/contact">Start a conversation</a>
+                  <a class="btn btn--green" href="/about">{home.storyButton} <Arrow /></a>
+                  <a class="btn btn--ghost-light" href="/contact">{home.storyButton2}</a>
                 </div>
               ) : null}
             </>
@@ -46,7 +48,7 @@ const sides = ['left', 'right', 'left', 'right', 'center'];
     </div>
 
     <div class="story-hud on-dark" aria-hidden="true">
-      <p class="story-scroll eyebrow eyebrow--scroll"><Ramp text="Scroll to explore" /></p>
+      <p class="story-scroll eyebrow eyebrow--scroll"><Ramp text={home.storyScroll} /></p>
     </div>
 
 
@@ -161,7 +163,7 @@ const sides = ['left', 'right', 'left', 'right', 'center'];
       const load = () => {
         if (loaded) return;
         loaded = true;
-        video.src = portrait() ? '/video/mumbai-portrait.mp4' : '/video/mumbai-1600.mp4';
+        video.src = portrait() ? root.dataset.tall! : root.dataset.wide!;
         video.preload = 'auto';
         video.addEventListener('loadedmetadata', () => { dur = video.duration || 15.6; }, { once: true });
         video.addEventListener('loadeddata', () => { root.classList.add('is-video'); kick(); }, { once: true });
@@ -265,11 +267,11 @@ const sides = ['left', 'right', 'left', 'right', 'center'];
     content: '';
     position: absolute;
     inset: 0;
-    background: url('/video/mumbai-poster.webp') center / cover no-repeat;
+    background: var(--still) center / cover no-repeat;
     transform: scale(1.06);
   }
   @media (max-width: 899px) and (orientation: portrait) {
-    .story-poster::after { background-image: url('/video/mumbai-poster-portrait.webp'); }
+    .story-poster::after { background-image: var(--still-tall); }
   }
   .story.is-video .story-poster { opacity: 0; }
   .story-shade {

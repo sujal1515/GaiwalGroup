@@ -27,17 +27,17 @@ export const drawDays = (root: HTMLElement) => {
     const svg = el('svg', { viewBox: `0 0 ${w} ${h}`, 'aria-hidden': 'true' });
     for (let k = 0; k <= 4; k++) {
       const v = (top / 4) * k;
-      svg.append(el('line', { x1: l, x2: w - r, y1: y(v), y2: y(v), stroke: k ? '#e6e8ed' : '#c5cad6' }), el('text', { x: l - 10, y: y(v) + 4, 'text-anchor': 'end' }, v.toLocaleString('en-IN')));
+      svg.append(el('line', { x1: l, x2: w - r, y1: y(v), y2: y(v), class: k ? 'grid-l' : 'base' }), el('text', { x: l - 10, y: y(v) + 4, 'text-anchor': 'end' }, v.toLocaleString('en-IN')));
     }
     const every = Math.max(1, Math.ceil(days.length / Math.max(2, Math.floor((w - l) / 90))));
     days.forEach((d, i) => { if ((days.length - 1 - i) % every === 0) svg.append(el('text', { x: x(i), y: h - 6, 'text-anchor': i === days.length - 1 && days.length > 1 ? 'end' : i === 0 && days.length > 1 ? 'start' : 'middle' }, d.label)); });
     const pts = days.map((d, i) => `${x(i)},${y(d.visitors)}`);
     if (days.length > 1) {
-      svg.append(el('path', { d: `M${x(0)},${y(0)} L${pts.join(' L')} L${x(days.length - 1)},${y(0)}Z`, fill: '#2f5fd0', opacity: 0.1 }));
-      svg.append(el('path', { d: `M${pts.join(' L')}`, fill: 'none', stroke: '#2f5fd0', 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }));
+      svg.append(el('path', { d: `M${x(0)},${y(0)} L${pts.join(' L')} L${x(days.length - 1)},${y(0)}Z`, class: 'ar' }));
+      svg.append(el('path', { d: `M${pts.join(' L')}`, class: 'ln' }));
     }
-    const hair = el('line', { y1: t, y2: h - b, stroke: '#8a92a6', visibility: 'hidden' });
-    const dot = el('circle', { r: 5, fill: '#2f5fd0', stroke: '#fff', 'stroke-width': 2, cx: x(days.length - 1), cy: y(days.at(-1)!.visitors) });
+    const hair = el('line', { y1: t, y2: h - b, class: 'hair', visibility: 'hidden' });
+    const dot = el('circle', { r: 5, class: 'dot', cx: x(days.length - 1), cy: y(days.at(-1)!.visitors) });
     svg.append(hair, dot);
     root.replaceChildren(svg, tip);
     show = (i) => {

@@ -2,19 +2,20 @@
 // Amenities after the hero: a curved 3D gallery (src/scripts/amenities/gallery.ts) with a short
 // caption, a progress line and arrows. Without WebGL, or with reduced motion, the same photos sit in
 // a swipeable row.
-import { imgUrl, photo } from '../data/images';
+import { mediaUrl } from '../cms/media';
+import { accent } from '../lib/text';
 
-const { amenities } = Astro.locals.content;
+const { amenities: { amenities, eyebrow, heading }, media } = Astro.locals.content;
 // what the gallery script needs, read from the page
-const data = JSON.stringify(amenities.map((a) => ({ name: a.name, line: a.line, url: imgUrl(a.img, 1200) })));
+const data = JSON.stringify(amenities.map((a) => ({ name: a.name, line: a.line, url: mediaUrl(media[a.img], 1200) })));
 const n = String(amenities.length).padStart(2, '0');
 ---
 <section class="amen" id="amenities" data-amen={data} aria-labelledby="amen-title">
   <canvas class="amen-canvas" aria-hidden="true"></canvas>
 
   <div class="amen-head">
-    <p class="amen-k">Amenities</p>
-    <h2 class="amen-title" id="amen-title">Everything a home <span>needs.</span></h2>
+    <p class="amen-k">{eyebrow}</p>
+    <h2 class="amen-title" id="amen-title" set:html={accent(heading).replace(/(<\/?)em>/g, '$1span>')} />
   </div>
 
   <ul class="amen-list" role="list">
@@ -22,8 +23,8 @@ const n = String(amenities.length).padStart(2, '0');
       <li>
         <figure>
           <img
-            src={imgUrl(a.img, 900)}
-            srcset={photo(a.img).w.map((w) => `${imgUrl(a.img, w)} ${w}w`).join(', ')}
+            src={mediaUrl(media[a.img], 900)}
+            srcset={media[a.img]?.widths.map((w) => `${mediaUrl(media[a.img], w)} ${w}w`).join(', ')}
             sizes="(max-width: 899px) 82vw, 40vw"
             alt={a.name}
             width="900"

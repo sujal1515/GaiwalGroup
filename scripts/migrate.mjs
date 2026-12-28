@@ -1,14 +1,21 @@
-// Applies db/migrations/*.sql in order, each once. Runs before every build; does nothing without a database.
+// Applies db/migrations/*.sql in order, each once, then brings in what the CMS lacks (seed.mjs) and writes out the media
+// files (media.mjs). Runs before every build. Without a database it only writes the original media files.
 // On Vercel only production builds touch the database, so a preview branch cannot change the live one.
 import { readdir, readFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import postgres from 'postgres';
 import { databaseUrl } from '../src/server/env.ts';
+import { exportMedia } from './media.mjs';
+import { seed } from './seed.mjs';
 
 if (existsSync('.env')) process.loadEnvFile('.env');
 const url = databaseUrl();
-if (!url) { console.log('migrate: no DATABASE_URL, skipped'); process.exit(0); }
-if (process.env.VERCEL_ENV && process.env.VERCEL_ENV !== 'production' && !process.env.MIGRATE_PREVIEW) { console.log('migrate: preview build, skipped'); process.exit(0); }
+const preview = process.env.VERCEL_ENV && process.env.VERCEL_ENV !== 'production' && !process.env.MIGRATE_PREVIEW;
+if (!url || preview) {
+  console.log(`migrate: ${url ? 'preview build' : 'no DATABASE_URL'}, skipped`);
+  await exportMedia(null);
+  process.exit(0);
+}
 
 if (process.env.VERCEL && /^db\..+\.supabase\.co$/.test(new URL(url).hostname)) {
   console.error('migrate: DATABASE_URL is Supabase\'s direct address, which Vercel cannot reach (IPv6 only). Use the "Transaction pooler" string, port 6543.');
@@ -42,6 +49,8 @@ try {
     await lock(tx, (await tables(tx)).filter((t) => !before.has(t)));
   });
   console.log('migrate: up to date');
+  await seed(sql);
+  await exportMedia(sql);
 } finally {
   await sql.end();
 }

@@ -1,9 +1,7 @@
 import { existsSync } from 'node:fs';
 import { defineConfig } from 'astro/config';
-import sitemap from '@astrojs/sitemap';
 import vercel from '@astrojs/vercel';
 import node from '@astrojs/node';
-import { ventures } from './src/data/ventures.ts';
 
 // the backend reads process.env; locally those values live in .env
 if (existsSync('.env')) process.loadEnvFile('.env');
@@ -17,7 +15,7 @@ export default defineConfig({
   adapter: process.env.VERCEL ? vercel({ maxDuration: 60 }) : node({ mode: 'standalone' }),
   // our own check (sameOrigin in src/server/request.ts) covers every write, JSON included, and reads the real host behind a proxy
   security: { checkOrigin: false },
-  integrations: [sitemap({ filter: (p) => !p.includes('/admin'), customPages: ventures.map((v) => `${site}/ventures/${v.slug}/`) })],
+  devToolbar: { enabled: false }, // it would cover the preview beside the editor
   compressHTML: true, // Astro 7's new default drops spaces between inline elements
   // inline all CSS: removes the render-blocking stylesheet requests
   build: { inlineStylesheets: 'always' },

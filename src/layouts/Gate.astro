@@ -1,24 +1,30 @@
 ---
-// The signed-out admin pages: one card in the middle.
-import '@fontsource-variable/inter-tight/wght.css';
+// The signed-out admin pages: the form on one side, a picture of the group's work on the other.
+import '@fontsource-variable/geist/wght.css';
+import '@fontsource-variable/geist-mono/wght.css';
 import '../admin/admin.css';
+import { mediaUrl } from '../cms/media';
 interface Props { title: string; error?: string }
 const { title, error } = Astro.props;
+const { content: { site, brand, media } } = Astro.locals;
 ---
 <!doctype html>
 <html lang="en">
   <head>
     <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><meta name="robots" content="noindex" />
-    <title>{title} | Gaiwal Group admin</title><link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <title>{title} | {site.name} admin</title><link rel="icon" href={mediaUrl(media[brand.icon], 480)} />
   </head>
   <body>
     <main class="gate">
-      <div class="card">
-        <p class="brand">Gaiwal Group</p>
-        <h1>{title}</h1>
-        {error && <p class="note bad" role="alert">{error}</p>}
-        <slot />
+      <div class="gate-l">
+        <span class="brand"><span class="mark"><img src={mediaUrl(media[brand.logo], 480)} alt="" /></span><span><b>{site.name}</b><small>Website admin</small></span></span>
+        <div class="in">
+          <h1>{title}</h1>
+          {error && <p class="note bad" role="alert">{error}</p>}
+          <slot />
+        </div>
       </div>
+      <div class="gate-r" aria-hidden="true"><img src={mediaUrl(media[brand.heroStill])} alt="" /><p>{site.headline}</p></div>
     </main>
   </body>
 </html>

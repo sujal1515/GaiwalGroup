@@ -1,6 +1,6 @@
 ---
 import Admin from '../../layouts/Admin.astro';
-import { text, when } from '../../admin/format';
+import { initials, text, when } from '../../admin/format';
 import { audit, makeLink, roles, type Role } from '../../server/auth';
 import { db } from '../../server/db';
 import { sendMail } from '../../server/mail';
@@ -53,7 +53,7 @@ const people = await sql`select id, name, email, role, disabled, totp_on, last_l
     {link && <p class="card" style="overflow-wrap:anywhere">{link}</p>}
     <section class="card"><div class="scroll"><table><thead><tr><th>Name</th><th>Role</th><th>Last signed in</th><th>Actions</th></tr></thead><tbody>
       {people.map((p) => <tr>
-        <td><strong>{p.name}</strong><div class="small soft">{p.email}</div></td>
+        <td><div class="person"><span class="avatar q">{initials(p.name)}</span><div><strong>{p.name}</strong><div class="small soft">{p.email}</div></div></div></td>
         <td>{p.id === user.id ? roles[p.role as Role].label : <form method="post" class="row" style="flex-wrap:nowrap"><input type="hidden" name="id" value={p.id} /><select name="role" aria-label={`Role of ${p.name}`} style="width:auto">{Object.entries(roles).map(([k, r]) => <option value={k} selected={p.role === k}>{r.label}</option>)}</select><button class="btn alt mini" name="action" value="role">Change</button></form>}</td>
         <td>{p.disabled ? <span class="pill failed">Turned off</span> : p.pending ? <span class="pill">Invited</span> : p.last_login ? when(p.last_login) : 'Never'}</td>
         <td>{p.id === user.id ? <span class="soft">You</span> : <form method="post" class="row"><input type="hidden" name="id" value={p.id} />

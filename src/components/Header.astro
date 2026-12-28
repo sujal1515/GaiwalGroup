@@ -2,39 +2,18 @@
 // A slim bar: wordmark left; a "Contact us" pill and a round menu key right. Every link lives in the
 // full-screen menu the key opens.
 import Logo from './Logo.astro';
-import { phoneHref, whatsappLink } from '../data/site';
+import { phoneHref, whatsappLink } from '../lib/site';
 
-const { site, ventures } = Astro.locals.content;
+const { site, ventures: { ventures }, navigation: nav, forms } = Astro.locals.content;
 
 const path = Astro.url.pathname.replace(/\/$/, '') || '/';
 const is = (p: string) => (p === '/' ? path === '/' : path.startsWith(p));
-const links = [
-  { href: '/', label: 'Home' },
-  { href: '/about', label: 'About' },
-  { href: '/projects', label: 'Projects' },
-  { href: '/partner', label: 'Partner with us' },
-  { href: '/careers', label: 'Careers' },
-  { href: '/contact', label: 'Contact' },
-];
-// what each company does, in two or three words, beside its name in the menu
-const field: Record<string, string> = {
-  'gaj-infra': 'Redevelopment',
-  somtil: 'Plans & approvals',
-  'sucheta-commercial': 'Structural audits',
-  'vaishnavi-enterprises': 'Civil engineering',
-  'nripesh-ventures': 'Property & interiors',
-  'gaiwal-associates': 'Vastu',
-};
-const more = [
-  { href: '/about/leadership', label: 'Leadership' },
-  { href: '/about/people', label: 'People & partners' },
-];
 ---
 <header class="site-header" data-header>
   <div class="bar">
-    <a class="logo" href="/" aria-label="Gaiwal Group — home"><Logo size={60} /></a>
+    <a class="logo" href="/" aria-label={`${site.name} — home`}><Logo size={60} /></a>
     <div class="bar-end">
-      <a class="pill" href="/contact">Contact us</a>
+      <a class="pill" href="/contact">{nav.contactButton}</a>
       <button class="key" aria-expanded="false" aria-controls="site-menu" aria-label="Open menu" data-menu-toggle>
         <span></span><span></span>
       </button>
@@ -45,7 +24,7 @@ const more = [
     <div class="menu-inner">
       <nav class="menu-main" aria-label="Main">
         <ul role="list">
-          {links.map((l, i) => (
+          {nav.menu.map((l, i) => (
             <li style={`--i:${i}`}>
               <a href={l.href} class:list={[{ 'is-current': is(l.href) }]} aria-current={path === l.href ? 'page' : undefined}>{l.label}</a>
             </li>
@@ -55,17 +34,17 @@ const more = [
 
       <div class="menu-side">
         <section class="menu-col" style="--i:2">
-          <h2 class="menu-k">Our companies</h2>
+          <h2 class="menu-k">{nav.companiesHeading}</h2>
           <ul role="list" class="menu-rows">
             {ventures.map((v) => (
-              <li><a href={`/ventures/${v.slug}`} style={`--c:${v.accent}`}><span>{v.name}</span><small>{field[v.slug]}</small></a></li>
+              <li><a href={`/ventures/${v.slug}`} style={`--c:${v.accent}`}><span>{v.name}</span><small>{v.menuNote}</small></a></li>
             ))}
           </ul>
         </section>
         <section class="menu-col" style="--i:3">
-          <h2 class="menu-k">The group</h2>
+          <h2 class="menu-k">{nav.groupHeading}</h2>
           <ul role="list" class="menu-rows menu-rows--pair">
-            {more.map((m) => <li><a href={m.href}><span>{m.label}</span></a></li>)}
+            {nav.group.map((m) => <li><a href={m.href}><span>{m.label}</span></a></li>)}
           </ul>
         </section>
       </div>
@@ -73,7 +52,7 @@ const more = [
       <div class="menu-foot" style="--i:5">
         <a href={phoneHref(site)}>{site.phoneDisplay}</a>
         <a href={`mailto:${site.email}`}>{site.email}</a>
-        <a href={whatsappLink(site)} target="_blank" rel="noopener">WhatsApp</a>
+        <a href={whatsappLink(site)} target="_blank" rel="noopener">{forms.whatsapp}</a>
       </div>
     </div>
   </div>

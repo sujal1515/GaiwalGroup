@@ -4,27 +4,26 @@ import Base from '../layouts/Base.astro';
 import PageIntro from '../components/PageIntro.astro';
 import EnquiryForm from '../components/EnquiryForm.astro';
 import Arrow from '../components/Arrow.astro';
-import { phoneHref, whatsappLink } from '../data/site';
+import { phoneHref, whatsappLink } from '../lib/site';
 import { accent } from '../lib/text';
 
-const { site, opportunities, pages: { partner: page } } = Astro.locals.content;
+const { site, forms, partner: t } = Astro.locals.content;
+const { page, opportunities } = t;
 ---
-<Base title={page.title} description={page.description} tone="light">
+<Base title={page.title} description={page.description} image={page.image} noindex={page.noindex} tone="light">
   <PageIntro
-    index="04"
-    label="Partner with us"
+    label={t.label}
     title={accent(page.heading)}
     lead={page.lead}
-    image="handshake"
-    imageAlt="Two people shaking hands across a table"
-    caption={['Redevelopment · Joint development · Land partnerships', 'Mumbai']}
+    image={t.image}
+    caption={[t.captionLeft, t.captionRight]}
   />
 
   <section class="section">
     <div class="container">
       <div class="pw-head">
-        <p class="eyebrow" data-reveal><Ramp text="Opportunities we seek" /></p>
-        <h2 class="h2" data-reveal style="--d:1">Three ways <em>to work together.</em></h2>
+        <p class="eyebrow" data-reveal><Ramp text={t.eyebrow} /></p>
+        <h2 class="h2" data-reveal style="--d:1" set:html={accent(t.heading)} />
       </div>
       <ol class="pw-who" role="list">
         {opportunities.map((w, i) => (
@@ -41,17 +40,17 @@ const { site, opportunities, pages: { partner: page } } = Astro.locals.content;
   <section class="section section--paper" id="form">
     <div class="container form-sec">
       <div class="form-sec-l">
-        <p class="eyebrow" data-reveal><Ramp text="Send a proposal" /></p>
-        <h2 class="h2 mt-s" data-reveal style="--d:1">Tell us about <em>your property.</em></h2>
-        <p class="muted mt-m" data-reveal style="--d:2">Your details go straight to the Gaiwal Group team. We will call you back.</p>
+        <p class="eyebrow" data-reveal><Ramp text={t.formEyebrow} /></p>
+        <h2 class="h2 mt-s" data-reveal style="--d:1" set:html={accent(t.formHeading)} />
+        <p class="muted mt-m" data-reveal style="--d:2">{t.formNote}</p>
         <nav class="direct" aria-label="Other ways to reach us" data-reveal style="--d:3">
-          <a href={phoneHref(site)}><small>Call</small><span>{site.phoneDisplay}</span><Arrow /></a>
-          <a href={whatsappLink(site, 'Hello Gaiwal Group, I would like to discuss a partnership.')} target="_blank" rel="noopener"><small>WhatsApp</small><span>Message a director</span><Arrow /></a>
-          <a href={`mailto:${site.email}`}><small>Email</small><span>{site.email}</span><Arrow /></a>
+          <a href={phoneHref(site)}><small>{forms.call}</small><span>{site.phoneDisplay}</span><Arrow /></a>
+          <a href={whatsappLink(site, t.whatsappText)} target="_blank" rel="noopener"><small>{forms.whatsapp}</small><span>{t.whatsappLabel}</span><Arrow /></a>
+          <a href={`mailto:${site.email}`}><small>{forms.write}</small><span>{site.email}</span><Arrow /></a>
         </nav>
       </div>
       <div class="form-panel" data-reveal style="--d:2">
-        <p class="form-panel-head"><strong>Partnership enquiry</strong><span>Fields marked * are required</span></p>
+        <p class="form-panel-head"><strong>{t.formTitle}</strong><span>{forms.required}</span></p>
         <EnquiryForm variant="partner" />
       </div>
     </div>

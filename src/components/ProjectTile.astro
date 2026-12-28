@@ -2,14 +2,13 @@
 // One project, the client's way: the image and its location, labelled as an artist's impression.
 import Img from './Img.astro';
 import Impression from './Impression.astro';
-import { photo } from '../data/images';
-import { IMPRESSION, type Project } from '../data/projects';
-interface Props { p: Project; n?: number; sizes?: string; ratio?: number; i?: number }
+interface Props { p: { image: string; location: string }; n?: number; sizes?: string; ratio?: number; i?: number }
 const { p, n, sizes = '(max-width: 899px) 100vw, 50vw', ratio, i = 0 } = Astro.props;
+const { site, media, projects: { impression } } = Astro.locals.content;
 ---
 <figure class="ptile" data-reveal style={`--d:${i % 2}`}>
   <div class="ptile-img media">
-    <Img src={p.image} alt={`${IMPRESSION} of a Gaiwal Group project in ${p.location}`} w={1200} ratio={ratio ?? photo(p.image).r} sizes={sizes} />
+    <Img src={p.image} alt={`${impression} of a ${site.name} project in ${p.location}`} w={1200} ratio={ratio ?? media[p.image]?.ratio} sizes={sizes} />
     <Impression />
   </div>
   <figcaption class="ptile-cap">

@@ -1,4 +1,3 @@
-import { ventures } from '../data/ventures';
 import { db } from './db';
 import { env } from './env';
 import { sha256, randomToken, same, keyed } from './crypto';
@@ -8,7 +7,8 @@ import { getSettings } from './settings';
 export type FormKind = 'contact' | 'partner' | 'careers';
 export const formNames: Record<FormKind, string> = { contact: 'Enquiry', partner: 'Partnership proposal', careers: 'Job application' };
 export const statuses: Record<string, string> = { new: 'New', open: 'In progress', won: 'Won', closed: 'Closed', spam: 'Spam' };
-export const topicName = (t: string | null) => (t ? (ventures.find((v) => v.slug === t)?.name ?? (t === 'general' ? 'General' : t)) : '');
+type Companies = { slug: string; name: string; email: string }[];
+export const topicName = (ventures: Companies, t: string | null) => (t ? (ventures.find((v) => v.slug === t)?.name ?? (t === 'general' ? 'General' : t)) : '');
 
 /* ---------- CV uploads: sent in parts, as the host limits a request to 4.5 MB ---------- */
 export const CV_MAX = 5 * 1024 * 1024, PART = 3 * 1024 * 1024;
@@ -54,7 +54,7 @@ export interface Submission { form: FormKind; name: string; email: string; phone
 const str = (v: unknown, max: number) => (typeof v === 'string' ? v.replace(/\0/g, '').replace(/\r\n/g, '\n').trim().slice(0, max) : '');
 const line = (v: unknown, max: number) => str(v, max).replace(/\s+/g, ' ');
 
-export const readSubmission = (b: Record<string, unknown>): { data?: Submission; errors: Record<string, string> } => {
+export const readSubmission = (b: Record<string, unknown>, ventures: Companies): { data?: Submission; errors: Record<string, string> } => {
   const errors: Record<string, string> = {};
   const form = b.form as FormKind;
   if (!Object.hasOwn(formNames, String(form))) return { errors: { form: 'Unknown form.' } };
@@ -97,7 +97,7 @@ export const checkTurnstile = async (token: unknown, ip: string) => {
 };
 
 /** Saves first, then emails: a mail failure never loses an enquiry. */
-export const submit = async (d: Submission, cv: { id: unknown; token: unknown } | null, base: string) => {
+export const submit = async (d: Submission, cv: { id: unknown; token: unknown } | null, base: string, ventures: Companies) => {
   const sql = db();
   let fileId: string | null = null;
   if (d.form === 'careers') {
@@ -115,14 +115,12 @@ export const submit = async (d: Submission, cv: { id: unknown; token: unknown } 
   try {
     const s = await getSettings();
     const venture = ventures.find((v) => v.slug === d.topic);
-    const [saved] = venture ? await sql`select published->'ventures' as list from content where key = 'ventures'` : [];
-    const companyEmail = (saved?.list as { slug: string; email: string }[] | undefined)?.find((v) => v.slug === d.topic)?.email ?? venture?.email;
-    const to = [...new Set([...s.notify, ...(d.form === 'partner' ? s.notifyPartner : []), ...(d.form === 'careers' ? s.notifyCareers : []), ...(s.forwardToCompany && companyEmail ? [companyEmail] : [])])];
+    const to = [...new Set([...s.notify, ...(d.form === 'partner' ? s.notifyPartner : []), ...(d.form === 'careers' ? s.notifyCareers : []), ...(s.forwardToCompany && venture ? [venture.email] : [])])];
     const mails: Mail[] = [{
       kind: 'notify', to, enquiryId: e.id, replyTo: d.email,
       subject: `${formNames[d.form]} GG-${e.ref}: ${d.name}${venture ? ` (${venture.name})` : ''}`,
       text: `A new ${formNames[d.form].toLowerCase()} came in through the website. Reply to this email to answer ${d.name} directly.`,
-      rows: [['Name', d.name], ['Phone', d.phone], ['Email', d.email], [d.form === 'careers' ? 'Position' : 'Interested in', d.form === 'partner' ? '' : topicName(d.topic)], ...Object.entries(d.details), ['Message', d.message], ['CV', fileId ? 'Attached to the application in the admin panel' : '']],
+      rows: [['Name', d.name], ['Phone', d.phone], ['Email', d.email], [d.form === 'careers' ? 'Position' : 'Interested in', d.form === 'partner' ? '' : topicName(ventures, d.topic)], ...Object.entries(d.details), ['Message', d.message], ['CV', fileId ? 'Attached to the application in the admin panel' : '']],
       link: { label: 'Open in the admin panel', url: `${base}/admin/enquiries/${e.id}` },
     }];
     if (s.autoReply) mails.push({

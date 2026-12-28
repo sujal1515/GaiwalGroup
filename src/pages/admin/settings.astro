@@ -4,14 +4,16 @@ import Editor from '../../components/admin/Editor.astro';
 import { env } from '../../server/env';
 import { getSettings, settingsField } from '../../server/settings';
 const settings = await getSettings();
+const sections = [['Who is told', ['notify', 'notifyPartner', 'notifyCareers', 'forwardToCompany', 'digest']], ['Emails to visitors', ['autoReply', 'replyContact', 'replyPartner', 'replyCareers']], ['Sender', ['fromName', 'fromEmail']], ['Analytics', ['ga4Id']]];
 const keys = [
   ['Resend key', 'RESEND_API_KEY', 'Emails cannot be sent without it'], ['Resend delivery reports', 'RESEND_WEBHOOK_SECRET', 'Bounces are not shown without it'],
   ['Daily job', 'CRON_SECRET', 'Retries, clean-up and the Monday summary do not run without it'], ['Robot check', 'TURNSTILE_SECRET_KEY', 'Optional'],
 ];
 ---
 <Admin title="Settings">
+  <Fragment slot="actions"><span class="state" role="status" data-status></span><button type="button" class="btn alt" data-do="test">Send me a test email</button><button type="button" class="btn" data-do="save">Save</button></Fragment>
   <div class="cols">
-    <Editor field={settingsField} value={settings} mode="settings" />
+    <Editor config={{ mode: 'settings', field: settingsField, sections, value: settings, rev: 0 }} />
     <section class="card"><h2>Connections</h2><ul class="log">
       {keys.map(([label, k, why]) => <li><p>{label} <span class:list={['pill', env(k) ? 'won' : '']}>{env(k) ? 'Set' : 'Not set'}</span></p><p class="small soft">{k}. {env(k) ? '' : `${why}.`}</p></li>)}
     </ul><p class="help">These live in the host’s environment variables, not here, so nobody can read them from the panel.</p></section>

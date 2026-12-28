@@ -1,23 +1,26 @@
 ---
-import { imgUrl, photo } from '../data/images';
+// A picture from the media library, by its id.
+import { focus, mediaUrl } from '../cms/media';
 interface Props {
   src: string;
-  alt: string;
+  alt?: string; // empty for decoration; left out, it is the description in the library
   w?: number;
   ratio?: number; // height / width
   sizes?: string;
   eager?: boolean;
   class?: string;
 }
-const { src, alt, w = 1600, ratio = 0.66, sizes = '100vw', eager = false, class: cls } = Astro.props;
-const q = photo(src);
+const { src, w = 1600, ratio = 0.66, sizes = '100vw', eager = false, class: cls } = Astro.props;
+const m = Astro.locals.content.media[src];
+const alt = Astro.props.alt ?? m?.alt ?? '';
 // The files keep their own shape and are cropped here in CSS. In a box taller than the photo only part
 // of its width shows, so each file is offered at the width it really fills, and stays sharp.
-const fill = Math.min(1, q.r / ratio);
-const srcset = q.w.map((x) => `${imgUrl(src, x)} ${Math.round(x * fill)}w`).join(', ');
+const fill = Math.min(1, (m?.ratio ?? ratio) / ratio);
+const srcset = m?.kind === 'image' ? m.widths.map((x) => `${mediaUrl(m, x)} ${Math.round(x * fill)}w`).join(', ') : undefined;
+const at = focus(m);
 ---
-<img
-  src={imgUrl(src, w > 1200 ? 1200 : w)}
+{m && <img
+  src={mediaUrl(m, w > 1200 ? 1200 : w)}
   srcset={srcset}
   sizes={sizes}
   width={w}
@@ -27,5 +30,5 @@ const srcset = q.w.map((x) => `${imgUrl(src, x)} ${Math.round(x * fill)}w`).join
   decoding="async"
   fetchpriority={eager ? 'high' : undefined}
   class={cls}
-  style={`aspect-ratio:${w}/${Math.round(w * ratio)};object-fit:cover`}
-/>
+  style={`aspect-ratio:${w}/${Math.round(w * ratio)};object-fit:cover${at ? `;object-position:${at}` : ''}`}
+/>}

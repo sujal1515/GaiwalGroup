@@ -6,41 +6,42 @@ import Ramp from './Ramp.astro';
 // melts back into its opening and plays again. The sun itself is never shown: the bridge faces west, where it
 // does not rise. Scrolling does not affect the film, and nothing names the shots (the client preferred it so).
 // It is a real video, rendered at 60 fps from our own 3D bay (src/scripts/bay), so it plays the same on
-// every device. src/assets/hero holds a wide and a tall cut, and the opening frame of each as a still,
+// every device. The CMS (Brand and films) holds a wide and a tall cut, and the opening frame of each as a still,
 // shown until the video plays (and instead of it with reduced motion or Save-Data).
 // After any change to the scene, render again: scripts/render-hero-film.mjs.
 import Arrow from './Arrow.astro';
+import { focus, mediaUrl } from '../cms/media';
 
-const { site } = Astro.locals.content;
+const { site, home, brand, media } = Astro.locals.content;
+const still = media[brand.heroStill], stillTall = media[brand.heroStillTall];
+const stills = `--still:url(${mediaUrl(still, 1800)});--still-tall:url(${mediaUrl(stillTall, 1200)});--at:${focus(still) ?? '50% 50%'};--at-tall:${focus(stillTall) ?? '50% 50%'}`;
 const words = site.headline.split(' ');
 const last = words.pop();
 ---
-<section class="hero" data-hero aria-label="Gaiwal Group">
+<section class="hero" data-hero data-wide={mediaUrl(media[brand.heroFilm])} data-tall={mediaUrl(media[brand.heroFilmTall])} style={stills} aria-label={site.name}>
   <div class="hero-poster" aria-hidden="true"></div>
   <video class="hero-film" muted loop playsinline disablepictureinpicture preload="none" tabindex="-1" aria-hidden="true"></video>
   <div class="hero-shade" aria-hidden="true"></div>
 
   <div class="hero-copy container">
-    <p class="eyebrow hero-fade" style="--i:0"><Ramp text="Gaiwal Group, Mumbai" /></p>
+    <p class="eyebrow hero-fade" style="--i:0"><Ramp text={home.heroEyebrow} /></p>
     <h1 class="display hero-title">
       <span class="split-line" style="--i:1"><span>{words.join(' ')} <em>{last}</em></span></span>
     </h1>
     <p class="lead hero-lead hero-rise" style="--i:3">{site.tagline}</p>
     <div class="btn-row hero-fade" style="--i:4">
-      <a class="btn btn--light" href="#story">See our story <Arrow dir="down" /></a>
-      <a class="btn btn--glass" href="/partner">Partner with us</a>
+      <a class="btn btn--light" href="#story">{home.heroButton} <Arrow dir="down" /></a>
+      <a class="btn btn--glass" href="/partner">{home.heroButton2}</a>
     </div>
   </div>
 
   <div class="hero-foot container hero-fade" style="--i:5" aria-hidden="true">
-    <span class="eyebrow eyebrow--scroll"><Ramp text="Scroll" /></span>
+    <span class="eyebrow eyebrow--scroll"><Ramp text={home.heroScroll} /></span>
   </div>
 </section>
 
 <script>
   import { whenSeen } from '../lib/seen';
-  import wide from '../assets/hero/wide.mp4?url';
-  import tall from '../assets/hero/tall.mp4?url';
 
   const root = document.querySelector<HTMLElement>('[data-hero]');
   // only the visitor's own settings turn the film off. Not the browser's guess at the connection speed
@@ -60,7 +61,7 @@ const last = words.pop();
 
     const load = () => {
       video.muted = true; // some browsers read only the property when deciding on autoplay
-      video.src = portrait.matches ? tall : wide;
+      video.src = portrait.matches ? root.dataset.tall! : root.dataset.wide!;
       video.preload = 'auto';
       video.load();
       play();
@@ -104,7 +105,7 @@ const last = words.pop();
     width: 100%;
     height: 100%;
   }
-  .hero-poster { background: url('../assets/hero/wide.webp') 50% 50% / cover no-repeat; }
+  .hero-poster { background: var(--still) var(--at) / cover no-repeat; }
   /* the film's first frame is the still, so it can simply take its place */
   .hero-film { display: block; object-fit: cover; opacity: 0; transition: opacity 0.35s linear; pointer-events: none; }
   .hero.is-live .hero-film { opacity: 1; }
@@ -162,7 +163,7 @@ const last = words.pop();
   }
 
   @media (max-aspect-ratio: 1/1) {
-    .hero-poster { background-image: url('../assets/hero/tall.webp'); }
+    .hero-poster { background-image: var(--still-tall); background-position: var(--at-tall); }
   }
   @media (max-width: 899px) {
     .hero { min-height: 560px; }

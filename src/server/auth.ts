@@ -3,11 +3,12 @@ import { db } from './db';
 import { checkPassword, hashPassword, open, randomToken, sha256 } from './crypto';
 import { matchWindow } from './totp';
 
-export type Role = 'admin' | 'editor' | 'enquiries';
-export type Area = 'enquiries' | 'content' | 'analytics' | 'manage';
+export type Role = 'admin' | 'editor' | 'writer' | 'enquiries';
+export type Area = 'enquiries' | 'content' | 'publish' | 'analytics' | 'manage';
 export const roles: Record<Role, { label: string; can: Area[]; about: string }> = {
-  admin: { label: 'Admin', can: ['enquiries', 'content', 'analytics', 'manage'], about: 'Everything, including people and settings' },
-  editor: { label: 'Editor', can: ['content', 'analytics'], about: 'Site content, pictures and analytics' },
+  admin: { label: 'Admin', can: ['enquiries', 'content', 'publish', 'analytics', 'manage'], about: 'Everything, including people and settings' },
+  editor: { label: 'Editor', can: ['content', 'publish', 'analytics'], about: 'Site content, media and analytics' },
+  writer: { label: 'Writer', can: ['content'], about: 'Writes drafts and adds media. An editor or admin publishes them' },
   enquiries: { label: 'Enquiries', can: ['enquiries', 'analytics'], about: 'Enquiries, CVs and analytics' },
 };
 export interface User { id: string; email: string; name: string; role: Role; totpOn: boolean; mfa: boolean; session: string }

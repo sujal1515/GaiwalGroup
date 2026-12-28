@@ -3,11 +3,11 @@
 // words sit in the opening on the page's own colour, so they read clearly over any sky. A small
 // building sketch draws itself as the picture arrives, and again when the picture is pointed at.
 // Place inside a positioned, clipped picture box; --notch is the colour of the page around it.
-import { IMPRESSION } from '../data/projects';
+const { impression } = Astro.locals.content.projects;
 ---
 <span class="imp">
   <svg viewBox="0 0 20 20" aria-hidden="true"><path pathLength="1" d="M1.5 17.5h17M4 17.5V5.5l6.5-3v15M10.5 8.5H16v9M6.6 8.2v0M6.6 11.4v0M6.6 14.6v0" /></svg>
-  {IMPRESSION}
+  {impression}
 </span>
 
 <style>
