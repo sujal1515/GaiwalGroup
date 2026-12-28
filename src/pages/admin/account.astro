@@ -1,0 +1,74 @@
+---
+import Admin from '../../layouts/Admin.astro';
+import { when } from '../../admin/format';
+import { audit, endSession, newRecoveryCodes, passwordProblem, startSession, verifyCode } from '../../server/auth';
+import { checkPassword, hashPassword } from '../../server/crypto';
+import { db } from '../../server/db';
+import { allow } from '../../server/request';
+
+const { user } = Astro.locals, sql = db();
+let error = '', done = '', codes: string[] = [];
+if (Astro.request.method === 'POST') {
+  const f = await Astro.request.formData(), action = f.get('action');
+  const [u] = await sql`select pass_hash from users where id = ${user.id}`;
+  const known = (await allow('confirm', user.id, 10, 15)) && (await checkPassword(String(f.get('current') ?? ''), u.pass_hash));
+  if (!known) error = 'Your current password is not right.';
+  else if (action === 'password') {
+    const pw = String(f.get('password') ?? '');
+    error = passwordProblem(pw, user.email);
+    if (!error) {
+      await sql`update users set pass_hash = ${await hashPassword(pw)} where id = ${user.id}`;
+      await sql`delete from sessions where user_id = ${user.id} and id <> ${user.session}`;
+      await audit(user, 'Changed password');
+      done = 'Your password is changed, and every other device is signed out.';
+    }
+  } else if (action === 'codes') {
+    const r = newRecoveryCodes();
+    await sql`update users set recovery = ${r.hashes} where id = ${user.id}`;
+    await audit(user, 'Made new recovery codes');
+    codes = r.codes;
+  } else if (action === 'phone') {
+    if (!(await verifyCode(user.id, String(f.get('code') ?? '')))) error = 'That code is not right.';
+    else {
+      await sql`update users set totp_on = false, totp_secret = null, recovery = '{}' where id = ${user.id}`;
+      await sql`delete from sessions where user_id = ${user.id}`;
+      await audit(user, 'Moved two-step sign-in to a new device');
+      await endSession(Astro.cookies);
+      await startSession(Astro.cookies, Astro.request, user.id, false);
+      return Astro.redirect('/admin/verify', 303);
+    }
+  } else if (action === 'signout') {
+    await sql`delete from sessions where user_id = ${user.id} and id <> ${user.session}`;
+    done = 'Every other device is signed out.';
+  }
+}
+const [me] = await sql`select cardinality(recovery) as left from users where id = ${user.id}`;
+const sessions = await sql`select id, agent, created_at, seen_at from sessions where user_id = ${user.id} and expires_at > now() order by seen_at desc`;
+---
+<Admin title="My account">
+  <div class="stack">
+    {error && <p class="note bad" role="alert">{error}</p>}
+    {done && <p class="note good" role="status">{done}</p>}
+    {codes.length > 0 && <section class="card"><h2>Your new recovery codes</h2><p>Save these now: they are not shown again, and the old ones no longer work.</p><ul class="codes" style="max-width:360px;margin-top:12px">{codes.map((c) => <li>{c}</li>)}</ul></section>}
+    <div class="half">
+      <form class="card group" method="post"><h2>Change password</h2>
+        <input type="hidden" name="username" autocomplete="username" value={user.email} />
+        <div><label for="c1">Current password</label><input id="c1" name="current" type="password" autocomplete="current-password" required /></div>
+        <div><label for="p1">New password</label><input id="p1" name="password" type="password" autocomplete="new-password" minlength="12" required /></div>
+        <div><button class="btn" name="action" value="password">Change password</button></div>
+      </form>
+      <form class="card group" method="post"><h2>Two-step sign-in</h2>
+        <p>{me.left} of 8 recovery codes left.</p>
+        <div><label for="c2">Current password</label><input id="c2" name="current" type="password" autocomplete="current-password" required /></div>
+        <div><label for="code">Code, to move to a new phone</label><input id="code" name="code" autocomplete="one-time-code" /></div>
+        <div class="row"><button class="btn alt" name="action" value="codes">New recovery codes</button><button class="btn alt" name="action" value="phone">Move to a new phone</button></div>
+      </form>
+    </div>
+    <form class="card group" method="post"><h2>Signed-in devices</h2>
+      <div class="scroll"><table><thead><tr><th>Device</th><th>Signed in</th><th>Last used</th></tr></thead><tbody>
+        {sessions.map((s) => <tr><td>{s.agent ?? 'Unknown'}{s.id === user.session && <> <span class="pill">This one</span></>}</td><td>{when(s.created_at)}</td><td>{when(s.seen_at)}</td></tr>)}
+      </tbody></table></div>
+      <div class="row"><input name="current" type="password" autocomplete="current-password" aria-label="Current password" placeholder="Current password" required style="max-width:240px" /><button class="btn alt" name="action" value="signout">Sign out everywhere else</button></div>
+    </form>
+  </div>
+</Admin>

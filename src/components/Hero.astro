@@ -10,8 +10,8 @@ import Ramp from './Ramp.astro';
 // shown until the video plays (and instead of it with reduced motion or Save-Data).
 // After any change to the scene, render again: scripts/render-hero-film.mjs.
 import Arrow from './Arrow.astro';
-import { site } from '../data/site';
 
+const { site } = Astro.locals.content;
 const words = site.headline.split(' ');
 const last = words.pop();
 ---

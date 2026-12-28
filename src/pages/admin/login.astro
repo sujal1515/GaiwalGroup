@@ -1,0 +1,33 @@
+---
+import Gate from '../../layouts/Gate.astro';
+import { text } from '../../admin/format';
+import { startSession, verifyLogin } from '../../server/auth';
+import { db } from '../../server/db';
+import { allow, clientIp } from '../../server/request';
+
+const [{ n }] = await db()`select count(*)::int as n from users`;
+if (!n) return Astro.redirect('/admin/setup');
+let error = '', email = '';
+if (Astro.request.method === 'POST') {
+  const f = await Astro.request.formData();
+  email = text(f, 'email').toLowerCase();
+  const ok = (await allow('login', clientIp(Astro), 20, 15)) && (await allow('login-as', email, 10, 15));
+  const id = ok ? await verifyLogin(email, String(f.get('password') ?? '')) : null;
+  if (id) {
+    await startSession(Astro.cookies, Astro.request, id, false);
+    const next = Astro.url.searchParams.get('next') ?? '';
+    return Astro.redirect(`/admin/verify?next=${encodeURIComponent(next)}`, 303);
+  }
+  error = ok ? 'That email and password do not match.' : 'Too many attempts. Please wait 15 minutes and try again.';
+}
+const done = Astro.url.searchParams.has('ready');
+---
+<Gate title="Sign in" error={error}>
+  {done && !error && <p class="note good">Your password is set. Sign in to continue.</p>}
+  <form method="post">
+    <div><label for="email">Email</label><input id="email" name="email" type="email" autocomplete="username" required value={email} /></div>
+    <div><label for="password">Password</label><input id="password" name="password" type="password" autocomplete="current-password" required /></div>
+    <button class="btn">Sign in</button>
+  </form>
+  <p class="small"><a href="/admin/forgot">Forgot your password?</a></p>
+</Gate>

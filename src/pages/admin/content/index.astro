@@ -1,0 +1,17 @@
+---
+import Admin from '../../../layouts/Admin.astro';
+import { when } from '../../../admin/format';
+import { docs } from '../../../cms/schema';
+import { db } from '../../../server/db';
+const rows = await db()`select key, draft is not null as draft, draft_by, published_at from content`;
+const state = Object.fromEntries(rows.map((r) => [r.key, r]));
+---
+<Admin title="Content">
+  <div class="docs">
+    {Object.entries(docs).map(([k, d]) => (
+      <a class="card" href={`/admin/content/${k}`}><h2>{d.title}</h2><p class="soft">{d.blurb}</p>
+        <p class="small">{state[k]?.draft ? <span class="pill open">Not published yet{state[k].draft_by && `, by ${state[k].draft_by}`}</span> : state[k]?.published_at ? <span class="soft">Published {when(state[k].published_at)}</span> : <span class="soft">Original text</span>}</p>
+      </a>
+    ))}
+  </div>
+</Admin>

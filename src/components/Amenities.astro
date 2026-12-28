@@ -2,10 +2,14 @@
 // Amenities after the hero: a curved 3D gallery (src/scripts/amenities/gallery.ts) with a short
 // caption, a progress line and arrows. Without WebGL, or with reduced motion, the same photos sit in
 // a swipeable row.
-import { amenities, amenityUrl } from '../data/amenities';
+import { imgUrl, photo } from '../data/images';
+
+const { amenities } = Astro.locals.content;
+// what the gallery script needs, read from the page
+const data = JSON.stringify(amenities.map((a) => ({ name: a.name, line: a.line, url: imgUrl(a.img, 1200) })));
 const n = String(amenities.length).padStart(2, '0');
 ---
-<section class="amen" id="amenities" data-amen aria-labelledby="amen-title">
+<section class="amen" id="amenities" data-amen={data} aria-labelledby="amen-title">
   <canvas class="amen-canvas" aria-hidden="true"></canvas>
 
   <div class="amen-head">
@@ -18,8 +22,8 @@ const n = String(amenities.length).padStart(2, '0');
       <li>
         <figure>
           <img
-            src={amenityUrl(a.img, 900)}
-            srcset={`${amenityUrl(a.img, 600)} 600w, ${amenityUrl(a.img, 900)} 900w, ${amenityUrl(a.img, 1200)} 1200w`}
+            src={imgUrl(a.img, 900)}
+            srcset={photo(a.img).w.map((w) => `${imgUrl(a.img, w)} ${w}w`).join(', ')}
             sizes="(max-width: 899px) 82vw, 40vw"
             alt={a.name}
             width="900"
@@ -57,10 +61,9 @@ const n = String(amenities.length).padStart(2, '0');
 </section>
 
 <script>
-  import { amenities, amenityUrl } from '../data/amenities';
-
   const root = document.querySelector<HTMLElement>('[data-amen]');
   if (root) {
+    const amenities: { name: string; line: string; url: string }[] = JSON.parse(root.dataset.amen!);
     const canvas = root.querySelector<HTMLCanvasElement>('.amen-canvas')!;
     const elI = root.querySelector<HTMLElement>('[data-amen-i]')!;
     const elName = root.querySelector<HTMLElement>('[data-amen-name]')!;
@@ -113,7 +116,7 @@ const n = String(amenities.length).padStart(2, '0');
             import('../scripts/amenities/gallery')
               .then(({ initGallery }) => {
                 g = initGallery(canvas, {
-                  urls: amenities.map((a) => amenityUrl(a.img, 1200)),
+                  urls: amenities.map((a) => a.url),
                   names: amenities.map((a) => a.name),
                   mobile,
                   onChange: show,

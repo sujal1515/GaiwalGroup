@@ -1,6 +1,6 @@
 // Open roles. None for now (client, Dec 2026): the Careers page invites CVs instead. Roles can be
 // added here later (and from the admin panel), in this shape:
-export interface Role { title: string; venture: string; location: string; type: string; experience: string; summary: string }
+export interface Role { title: string; venture: string; location: string; type: string; experience: string; summary: string; posted?: string }
 export const roles: Role[] = [];
 
 /* Earlier demo openings, kept for the shape:

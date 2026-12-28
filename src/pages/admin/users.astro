@@ -1,0 +1,72 @@
+---
+import Admin from '../../layouts/Admin.astro';
+import { text, when } from '../../admin/format';
+import { audit, makeLink, roles, type Role } from '../../server/auth';
+import { db } from '../../server/db';
+import { sendMail } from '../../server/mail';
+import { publicUrl } from '../../server/request';
+
+const { user } = Astro.locals, sql = db();
+let error = '', done = '', link = '';
+const invite = async (id: string, name: string, email: string) => {
+  const url = publicUrl(Astro.request) + (await makeLink(id, 72));
+  const problem = await sendMail({ kind: 'invite', to: [email], subject: 'Your Gaiwal Group admin account', text: `Hello ${name},\n\n${user.name} has given you an account for the Gaiwal Group website. Choose a password to start. The link works once, for three days.`, link: { label: 'Choose a password', url } });
+  if (problem) { link = url; error = `The invitation email was not sent. ${problem} Give ${name} the link below yourself.`; }
+  else done = `An invitation is on its way to ${email}.`;
+};
+if (Astro.request.method === 'POST') {
+  const f = await Astro.request.formData(), action = f.get('action');
+  if (action === 'invite') {
+    const name = text(f, 'name').slice(0, 80), email = text(f, 'email').toLowerCase(), role = text(f, 'role');
+    if (!name || !/^[^\s@<>"',;]+@[^\s@<>"',;]+\.[^\s@<>"',;]+$/.test(email) || !Object.hasOwn(roles, role)) error = 'Enter a name, an email and a role.';
+    else {
+      const [u] = await sql`insert into users (email, name, role) values (${email}, ${name}, ${role}) on conflict (email) do nothing returning id`;
+      if (!u) error = 'Someone with that email already has an account.';
+      else { await audit(user, 'Invited', `${name} (${roles[role as Role].label})`); await invite(u.id, name, email); }
+    }
+  } else {
+    const id = text(f, 'id');
+    const [u] = /^[0-9a-f-]{36}$/.test(id) ? await sql`select * from users where id = ${id}` : [];
+    if (!u) error = 'That account no longer exists.';
+    else if (u.id === user.id) error = 'You cannot change your own account here. Ask another admin.'; // so there is always one admin
+    else if (action === 'role' && Object.hasOwn(roles, text(f, 'role'))) {
+      await sql`update users set role = ${text(f, 'role')} where id = ${id}`;
+      await audit(user, 'Changed role', `${u.name} to ${roles[text(f, 'role') as Role].label}`); done = `${u.name}’s role is changed.`;
+    } else if (action === 'off' || action === 'on') {
+      await sql`update users set disabled = ${action === 'off'} where id = ${id}`;
+      if (action === 'off') { await sql`delete from sessions where user_id = ${id}`; await sql`delete from tokens where user_id = ${id}`; }
+      await audit(user, action === 'off' ? 'Turned off account' : 'Turned on account', u.name); done = action === 'off' ? `${u.name} is signed out and cannot sign in.` : `${u.name} can sign in again.`;
+    } else if (action === 'link') await invite(id, u.name, u.email);
+    else if (action === 'phone') {
+      await sql`update users set totp_on = false, totp_secret = null, recovery = '{}' where id = ${id}`;
+      await sql`delete from sessions where user_id = ${id}`;
+      await audit(user, 'Reset two-step sign-in', u.name); done = `${u.name} will set up an authenticator app again at the next sign-in.`;
+    }
+  }
+}
+const people = await sql`select id, name, email, role, disabled, totp_on, last_login, pass_hash is null as pending from users order by disabled, name`;
+---
+<Admin title="People">
+  <div class="stack">
+    {error && <p class="note bad" role="alert">{error}</p>}
+    {done && <p class="note good" role="status">{done}</p>}
+    {link && <p class="card" style="overflow-wrap:anywhere">{link}</p>}
+    <section class="card"><div class="scroll"><table><thead><tr><th>Name</th><th>Role</th><th>Last signed in</th><th>Actions</th></tr></thead><tbody>
+      {people.map((p) => <tr>
+        <td><strong>{p.name}</strong><div class="small soft">{p.email}</div></td>
+        <td>{p.id === user.id ? roles[p.role as Role].label : <form method="post" class="row" style="flex-wrap:nowrap"><input type="hidden" name="id" value={p.id} /><select name="role" aria-label={`Role of ${p.name}`} style="width:auto">{Object.entries(roles).map(([k, r]) => <option value={k} selected={p.role === k}>{r.label}</option>)}</select><button class="btn alt mini" name="action" value="role">Change</button></form>}</td>
+        <td>{p.disabled ? <span class="pill failed">Turned off</span> : p.pending ? <span class="pill">Invited</span> : p.last_login ? when(p.last_login) : 'Never'}</td>
+        <td>{p.id === user.id ? <span class="soft">You</span> : <form method="post" class="row"><input type="hidden" name="id" value={p.id} />
+          {!p.disabled && <button class="btn alt mini" name="action" value="link">{p.pending ? 'Invite again' : 'Send password link'}</button>}
+          {!p.disabled && p.totp_on && <button class="btn alt mini" name="action" value="phone" data-ask={`${p.name} will be signed out and must set up an authenticator app again. Continue?`}>Reset two-step</button>}
+          <button class:list={['btn mini', p.disabled ? 'alt' : 'bad']} name="action" value={p.disabled ? 'on' : 'off'}>{p.disabled ? 'Turn on' : 'Turn off'}</button></form>}</td>
+      </tr>)}
+    </tbody></table></div></section>
+    <form class="card group" method="post" style="max-width:560px"><h2>Invite someone</h2>
+      <div><label for="name">Name</label><input id="name" name="name" required maxlength="80" /></div>
+      <div><label for="email">Email</label><input id="email" name="email" type="email" required /></div>
+      <div><label for="role">Role</label><select id="role" name="role">{Object.entries(roles).reverse().map(([k, r]) => <option value={k}>{r.label}: {r.about}</option>)}</select></div>
+      <div><button class="btn" name="action" value="invite">Send invitation</button></div>
+    </form>
+  </div>
+</Admin>

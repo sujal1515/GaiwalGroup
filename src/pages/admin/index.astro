@@ -1,0 +1,46 @@
+---
+import Admin from '../../layouts/Admin.astro';
+import { change, num, when } from '../../admin/format';
+import { can } from '../../server/auth';
+import { daily, totals } from '../../server/analytics';
+import { db } from '../../server/db';
+import { env } from '../../server/env';
+import { formNames, statuses, topicName, type FormKind } from '../../server/enquiries';
+import { getSettings } from '../../server/settings';
+import DayChart from '../../components/admin/DayChart.astro';
+
+const { user } = Astro.locals, sql = db();
+const seeEnquiries = can(user, 'enquiries'), manage = can(user, 'manage');
+const [now, before, days] = await Promise.all([totals(30), totals(30, 1), daily(30)]);
+const recent = seeEnquiries ? await sql`select id, ref, form, name, topic, status, created_at, read_at from enquiries where status <> 'spam' order by created_at desc limit 6` : [];
+const [{ failed }] = seeEnquiries ? await sql`select count(*)::int as failed from emails where status in ('failed', 'bounced') and created_at > now() - interval '7 days'` : [{ failed: 0 }];
+const drafts = can(user, 'content') ? await sql`select key from content where draft is not null` : [];
+const s = manage ? await getSettings() : null;
+const todo = s ? [
+  !env('RESEND_API_KEY') && 'Add RESEND_API_KEY to the environment, so emails can be sent.',
+  !s.fromEmail && 'Set a sender address in Settings.',
+  !s.notify.length && 'Choose who receives new enquiries in Settings. Until then they are saved here, but nobody is emailed.',
+  !env('RESEND_WEBHOOK_SECRET') && 'Add the Resend webhook, so bounced emails show up here.',
+  !env('CRON_SECRET') && 'Add CRON_SECRET, so failed emails are tried again and old data is deleted on time.',
+].filter(Boolean) : [];
+---
+<Admin title="Overview">
+  <div class="stack">
+    {todo.length > 0 && <section class="card"><h2>Finish setting up</h2><ul class="log">{todo.map((t) => <li>{t}</li>)}</ul></section>}
+    {failed > 0 && <p class="note bad">{failed} {failed === 1 ? 'email was' : 'emails were'} not delivered this week. <a href="/admin/emails?show=problems">See which</a></p>}
+    {drafts.length > 0 && <p class="note">{drafts.length} {drafts.length === 1 ? 'page has' : 'pages have'} changes that are not published. <a href="/admin/content">Review</a></p>}
+    <dl class="kpis">
+      <div class="kpi"><dt>Enquiries, last 30 days</dt><dd>{num(now.enquiries)}<small>{change(now.enquiries, before.enquiries)}</small></dd></div>
+      <div class="kpi"><dt>Visitors, last 30 days</dt><dd>{num(now.visitors)}<small>{change(now.visitors, before.visitors)}</small></dd></div>
+      <div class="kpi"><dt>Pages viewed</dt><dd>{num(now.views)}<small>{change(now.views, before.views)}</small></dd></div>
+    </dl>
+    <section class="card"><div class="row between"><h2>Visitors a day</h2><a href="/admin/analytics">All analytics</a></div><DayChart days={days} /></section>
+    {seeEnquiries && (
+      <section class="card"><div class="row between"><h2>Latest enquiries</h2><a href="/admin/enquiries">All enquiries</a></div>
+        {recent.length ? <div class="scroll"><table><thead><tr><th>From</th><th>About</th><th>Status</th><th>Received</th></tr></thead><tbody>
+          {recent.map((e) => <tr class:list={[!e.read_at && 'unread']}><td><a class="who" href={`/admin/enquiries/${e.id}`}>{e.name}</a></td><td>{formNames[e.form as FormKind]}{e.topic && `, ${topicName(e.topic)}`}</td><td><span class={`pill ${e.status}`}>{statuses[e.status]}</span></td><td>{when(e.created_at)}</td></tr>)}
+        </tbody></table></div> : <p class="empty">No enquiries yet. They appear here as soon as someone sends a form.</p>}
+      </section>
+    )}
+  </div>
+</Admin>

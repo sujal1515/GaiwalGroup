@@ -1,0 +1,43 @@
+---
+import Admin from '../../layouts/Admin.astro';
+import DayChart from '../../components/admin/DayChart.astro';
+import Bars from '../../components/admin/Bars.astro';
+import { change, country, num, seconds } from '../../admin/format';
+import { EVENTS, daily, events, liveNow, ranges, top, totals } from '../../server/analytics';
+
+const asked = Astro.url.searchParams.get('days') ?? '30';
+const range = Object.hasOwn(ranges, asked) ? asked : '30';
+const days = ranges[range].days;
+const [now, before, chart, pages, referrers, campaigns, countries, devices, browsers, systems, actions, live] = await Promise.all([
+  totals(days), totals(days, 1), daily(days), top(days, 'path', 12), top(days, 'referrer'), top(days, 'campaign'), top(days, 'country'), top(days, 'device'), top(days, 'browser'), top(days, 'os'), events(days), liveNow(),
+]);
+const rows = (r: { name: string; visitors: number; views: number }[], f = (s: string) => s) => r.map((x) => ({ name: f(x.name), n: x.visitors, note: `${num(x.views)} pages viewed` }));
+const rate = now.visitors ? (now.enquiries / now.visitors) * 100 : 0;
+---
+<Admin title="Analytics">
+  <p slot="actions" class="soft">{live} {live === 1 ? 'person' : 'people'} on the site in the last 5 minutes</p>
+  <div class="stack">
+    <nav class="tabs" aria-label="Period">{Object.entries(ranges).sort((a, b) => a[1].days - b[1].days).map(([k, r]) => <a href={`?days=${k}`} aria-current={k === range ? 'true' : undefined}>{r.label}</a>)}</nav>
+    <dl class="kpis">
+      <div class="kpi"><dt>Visitors</dt><dd>{num(now.visitors)}<small>{change(now.visitors, before.visitors)}</small></dd></div>
+      <div class="kpi"><dt>Pages viewed</dt><dd>{num(now.views)}<small>{change(now.views, before.views)}</small></dd></div>
+      <div class="kpi"><dt>Enquiries</dt><dd>{num(now.enquiries)}<small>{rate.toFixed(1)}% of visitors</small></dd></div>
+      <div class="kpi"><dt>Time per visit</dt><dd>{seconds(now.seconds)}<small>With the page in front</small></dd></div>
+      <div class="kpi"><dt>Left at once</dt><dd>{now.bounce === null ? '–' : `${Math.round(now.bounce * 100)}%`}<small>One page, under 10 seconds</small></dd></div>
+    </dl>
+    <section class="card"><h2>Visitors a day</h2><DayChart days={chart} /></section>
+    <div class="half">
+      <section class="card"><h2>Pages</h2>
+        {pages.length ? <div class="scroll"><table><thead><tr><th>Page</th><th class="num">Visitors</th><th class="num">Views</th><th class="num">Time</th></tr></thead><tbody>{pages.map((p) => <tr><td>{p.name}</td><td class="num">{num(p.visitors)}</td><td class="num">{num(p.views)}</td><td class="num">{seconds(p.seconds)}</td></tr>)}</tbody></table></div> : <p class="empty">No visits in this period.</p>}
+      </section>
+      <Bars title="What visitors did" rows={actions.map((e) => ({ name: EVENTS[e.name] ?? e.name, n: e.n, note: `${num(e.visitors)} visitors` }))} />
+      <Bars title="Came from" rows={rows(referrers)} empty="No links from other sites yet." />
+      <Bars title="Campaigns" rows={rows(campaigns)} empty="Add ?utm_source=…&utm_campaign=… to links you share to see them here." />
+      <Bars title="Countries" rows={rows(countries, country)} />
+      <Bars title="Devices" rows={rows(devices)} />
+      <Bars title="Browsers" rows={rows(browsers)} />
+      <Bars title="Systems" rows={rows(systems)} />
+    </div>
+    <p class="small soft">Counted without cookies. The same person on two different days counts as two visitors. Your team’s own visits are left out while signed in here, and so are browsers that ask not to be tracked.</p>
+  </div>
+</Admin>

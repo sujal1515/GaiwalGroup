@@ -2,8 +2,9 @@
 // A slim bar: wordmark left; a "Contact us" pill and a round menu key right. Every link lives in the
 // full-screen menu the key opens.
 import Logo from './Logo.astro';
-import { ventures } from '../data/ventures';
-import { site, whatsappLink } from '../data/site';
+import { phoneHref, whatsappLink } from '../data/site';
+
+const { site, ventures } = Astro.locals.content;
 
 const path = Astro.url.pathname.replace(/\/$/, '') || '/';
 const is = (p: string) => (p === '/' ? path === '/' : path.startsWith(p));
@@ -70,9 +71,9 @@ const more = [
       </div>
 
       <div class="menu-foot" style="--i:5">
-        <a href={site.phoneHref}>{site.phoneDisplay}</a>
+        <a href={phoneHref(site)}>{site.phoneDisplay}</a>
         <a href={`mailto:${site.email}`}>{site.email}</a>
-        <a href={whatsappLink()} target="_blank" rel="noopener">WhatsApp</a>
+        <a href={whatsappLink(site)} target="_blank" rel="noopener">WhatsApp</a>
       </div>
     </div>
   </div>

@@ -1,0 +1,28 @@
+---
+import Gate from '../../layouts/Gate.astro';
+import { text } from '../../admin/format';
+import { makeLink } from '../../server/auth';
+import { db } from '../../server/db';
+import { sendMail } from '../../server/mail';
+import { allow, clientIp, publicUrl } from '../../server/request';
+
+let sent = false, error = '';
+if (Astro.request.method === 'POST') {
+  const email = text(await Astro.request.formData(), 'email').toLowerCase();
+  if (!(await allow('forgot', clientIp(Astro), 10, 60))) error = 'Too many attempts. Please try again in an hour.';
+  else {
+    sent = true; // the same answer whether or not the account exists
+    const [u] = (await allow('forgot-as', email, 3, 60)) ? await db()`select id from users where email = ${email} and not disabled` : [];
+    if (u) await sendMail({ kind: 'reset', to: [email], subject: 'Set a new password', text: 'Someone asked to set a new password for your Gaiwal Group admin account. The link works once, for one hour.\n\nIf it was not you, ignore this email: nothing has changed.', link: { label: 'Set a new password', url: publicUrl(Astro.request) + (await makeLink(u.id, 1)) } });
+  }
+}
+---
+<Gate title="Forgot your password?" error={error}>
+  {sent ? <p class="note good">If that address has an account, a link is on its way. It works for one hour.</p> : (
+    <form method="post">
+      <div><label for="email">Email</label><input id="email" name="email" type="email" autocomplete="username" required /></div>
+      <button class="btn">Email me a link</button>
+    </form>
+  )}
+  <p class="small"><a href="/admin/login">Back to sign in</a></p>
+</Gate>

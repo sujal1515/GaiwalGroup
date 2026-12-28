@@ -1,0 +1,28 @@
+---
+import Admin from '../../layouts/Admin.astro';
+import { text, when } from '../../admin/format';
+import { db } from '../../server/db';
+import { resend } from '../../server/mail';
+
+const sql = db();
+let error = '';
+if (Astro.request.method === 'POST') {
+  const id = text(await Astro.request.formData(), 'mail');
+  if (/^[0-9a-f-]{36}$/.test(id)) error = await resend(id);
+  if (!error) return Astro.redirect(Astro.url.pathname + Astro.url.search, 303);
+}
+const problems = Astro.url.searchParams.get('show') === 'problems';
+const rows = await sql`select id, enquiry_id, kind, recipients, subject, status, error, created_at, html is not null as again from emails ${problems ? sql`where status in ('failed', 'bounced', 'complained')` : sql``} order by created_at desc limit 200`;
+---
+<Admin title="Emails">
+  <div class="stack">
+    <nav class="tabs" aria-label="Show"><a href="/admin/emails" aria-current={problems ? undefined : 'true'}>All</a><a href="?show=problems" aria-current={problems ? 'true' : undefined}>Problems</a></nav>
+    {error && <p class="note bad" role="alert">{error}</p>}
+    <section class="card">
+      {rows.length ? <div class="scroll"><table><thead><tr><th>Subject</th><th>To</th><th>Status</th><th>When</th></tr></thead><tbody>
+        {rows.map((m) => <tr><td>{m.enquiry_id ? <a class="who" href={`/admin/enquiries/${m.enquiry_id}`}>{m.subject}</a> : m.subject}</td><td>{m.recipients.join(', ') || <span class="soft">Nobody</span>}</td><td><span class={`pill ${m.status}`}>{m.status}</span>{m.error && <p class="err">{m.error}</p>}{m.status === 'failed' && m.again && <form method="post" style="margin-top:6px"><input type="hidden" name="mail" value={m.id} /><button class="btn alt mini">Send again</button></form>}</td><td>{when(m.created_at)}</td></tr>)}
+      </tbody></table></div> : <p class="empty">{problems ? 'No problems. Every email went out.' : 'No emails yet.'}</p>}
+    </section>
+    <p class="small soft">The latest 200. Failed form emails are tried again once a day, up to four times.</p>
+  </div>
+</Admin>

@@ -1,0 +1,24 @@
+---
+// The signed-out admin pages: one card in the middle.
+import '@fontsource-variable/inter-tight/wght.css';
+import '../admin/admin.css';
+interface Props { title: string; error?: string }
+const { title, error } = Astro.props;
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><meta name="robots" content="noindex" />
+    <title>{title} | Gaiwal Group admin</title><link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  </head>
+  <body>
+    <main class="gate">
+      <div class="card">
+        <p class="brand">Gaiwal Group</p>
+        <h1>{title}</h1>
+        {error && <p class="note bad" role="alert">{error}</p>}
+        <slot />
+      </div>
+    </main>
+  </body>
+</html>

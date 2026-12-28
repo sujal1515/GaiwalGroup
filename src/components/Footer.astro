@@ -2,8 +2,9 @@
 import Ramp from './Ramp.astro';
 import Wordmark from './Wordmark.astro';
 import Arrow from './Arrow.astro';
-import { ventures } from '../data/ventures';
-import { site, whatsappLink } from '../data/site';
+import { phoneHref, whatsappLink } from '../data/site';
+
+const { site, ventures } = Astro.locals.content;
 const year = new Date().getFullYear();
 // the street address is still to come from the client: until then, only the city and state
 const place = site.address.filter((l) => !/to be confirmed/i.test(l)).join(', ');
@@ -29,7 +30,7 @@ const pages = [
     <h2 class="f-title" data-reveal>Let’s build something <em>that lasts.</em></h2>
     <div class="f-actions" data-reveal style="--d:1">
       <a class="btn btn--green" href="/contact">Send an enquiry <Arrow /></a>
-      <a class="f-wa" href={whatsappLink()} target="_blank" rel="noopener">or message us on WhatsApp</a>
+      <a class="f-wa" href={whatsappLink(site)} target="_blank" rel="noopener">or message us on WhatsApp</a>
     </div>
 
     <!-- a hairline with the logo's full stop at its centre -->
@@ -42,10 +43,12 @@ const pages = [
     </nav>
 
     <address class="f-contact">
-      <a href={site.phoneHref}>{site.phoneDisplay}</a>
+      <a href={phoneHref(site)}>{site.phoneDisplay}</a>
       <a href={`mailto:${site.email}`}>{site.email}</a>
       <span>{place}</span>
       <span>{site.hours}</span>
+      {site.linkedin && <a href={site.linkedin} target="_blank" rel="noopener">LinkedIn</a>}
+      {site.instagram && <a href={site.instagram} target="_blank" rel="noopener">Instagram</a>}
     </address>
 
     <div class="f-mark" aria-hidden="true"><Wordmark size={100} /></div>

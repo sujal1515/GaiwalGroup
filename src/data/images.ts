@@ -76,18 +76,23 @@ export const IMG = {
   p10: '1580489944761-15a19d654956',
 } as const;
 
-export type ImgKey = keyof typeof IMG;
-
 // Every picture is a file in this project (public/img): the demo photos above, brought in by
 // scripts/fetch-photos.mjs, and the client's own. Nothing is loaded from another site.
 interface Photo { r: number; w: number[]; p: string } // height / width, widths, folder
+// a picture uploaded in the admin panel: "m:<id>:<height / width>:<widths>", served by /media
+const UPLOAD = /^m:([\w-]+):([\d.]+):([\d,]+)$/;
+/** every picture that ships with the site */
+export const builtIn = photos as Record<string, Photo>;
 export const photo = (key: string): Photo => {
-  const q = (photos as Record<string, Photo>)[key];
+  const m = UPLOAD.exec(key);
+  if (m) return { r: Number(m[2]), w: m[3].split(',').map(Number), p: `/media/${m[1]}` };
+  const q = builtIn[key];
   if (!q) throw new Error(`No picture "${key}": run scripts/fetch-photos.mjs`);
   return q;
 };
 /** the nearest width at or above w (or the largest) */
 export const imgUrl = (key: string, w = 1600) => {
   const q = photo(key);
-  return `/img/${q.p}${key}-${q.w.find((x) => x >= w) ?? q.w[q.w.length - 1]}.webp`;
+  const size = q.w.find((x) => x >= w) ?? q.w[q.w.length - 1];
+  return UPLOAD.test(key) ? `${q.p}-${size}.webp` : `/img/${q.p}${key}-${size}.webp`;
 };

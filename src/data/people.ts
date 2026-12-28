@@ -1,5 +1,3 @@
-import type { ImgKey } from './images';
-
 // Leadership, as confirmed in "Content for Confirmation". Titles are still marked "to confirm" there.
 // Portraits are the client's own (02 Portraits), cropped 4:5 on white.
 export const leadership: { name: string; role: string; image: string; bio: string; linkedin?: string }[] = [
@@ -43,7 +41,7 @@ export const partners: { name: string; firm?: string; text: string }[] = [
 ];
 
 // DEMO team members: replace with real names and portraits.
-export const team: { name: string; role: string; venture: string; image: ImgKey }[] = [
+export const team: { name: string; role: string; venture: string; image: string }[] = [
   { name: 'Team member', role: 'Head of Approvals', venture: 'Somtil', image: 'p9' },
   { name: 'Team member', role: 'Senior Structural Engineer', venture: 'Sucheta Commercial', image: 'p2' },
   { name: 'Team member', role: 'Redevelopment Manager', venture: 'GAJ Infra', image: 'p8' },

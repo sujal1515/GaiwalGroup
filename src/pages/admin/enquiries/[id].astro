@@ -1,0 +1,97 @@
+---
+import Admin from '../../../layouts/Admin.astro';
+import { country, text, when } from '../../../admin/format';
+import { audit } from '../../../server/auth';
+import { db } from '../../../server/db';
+import { formNames, removeEnquiry, statuses, topicName, type FormKind } from '../../../server/enquiries';
+import { resend, sendMail } from '../../../server/mail';
+
+const { user } = Astro.locals, sql = db();
+const id = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(Astro.params.id!) ? Astro.params.id! : null;
+const load = async () => (id ? (await sql`select e.*, f.name as cv, f.size as cv_size from enquiries e left join files f on f.id = e.file_id where e.id = ${id}`)[0] : undefined);
+let e = await load();
+if (!e || !id) return new Response('This enquiry does not exist, or was deleted.', { status: 404 });
+const people = await sql`select id, name from users where not disabled and role in ('admin', 'enquiries') order by name`;
+let error = '', draft = '';
+const note = (kind: string, body: string) => sql`insert into enquiry_notes (enquiry_id, who, kind, body) values (${id}, ${user.name}, ${kind}, ${body})`;
+
+if (Astro.request.method === 'POST') {
+  const f = await Astro.request.formData(), action = f.get('action');
+  if (action === 'update') {
+    const status = text(f, 'status'), to = text(f, 'assigned') || null;
+    if (Object.hasOwn(statuses, status) && (!to || people.some((p) => p.id === to))) {
+      if (status !== e.status) await note('change', `Status changed to ${statuses[status]}`);
+      if (to !== e.assigned_to) await note('change', to ? `Given to ${people.find((p) => p.id === to)!.name}` : 'Given to nobody');
+      await sql`update enquiries set status = ${status}, assigned_to = ${to} where id = ${id}`;
+    }
+  } else if (action === 'note') {
+    const body = text(f, 'body').slice(0, 5000);
+    if (body) await note('note', body);
+  } else if (action === 'reply') {
+    draft = text(f, 'body').slice(0, 10000);
+    if (!draft) error = 'Write a reply first.';
+    else {
+      const problem = await sendMail({ kind: 'reply', to: [e.email], enquiryId: id, replyTo: user.email, subject: text(f, 'subject') || `Your enquiry GG-${e.ref}`, text: draft });
+      if (problem) error = `The reply was not sent. ${problem}`;
+      else {
+        await note('reply', draft);
+        await sql`update enquiries set status = 'open' where id = ${id} and status = 'new'`;
+      }
+    }
+  } else if (action === 'resend') {
+    const mail = text(f, 'mail');
+    const [own] = /^[0-9a-f-]{36}$/.test(mail) ? await sql`select id from emails where id = ${mail} and enquiry_id = ${id}` : [];
+    if (own) error = await resend(mail);
+  } else if (action === 'delete') {
+    await removeEnquiry(id);
+    await audit(user, 'Deleted enquiry', `GG-${e.ref}`);
+    return Astro.redirect('/admin/enquiries', 303);
+  }
+  if (!error) return Astro.redirect(Astro.url.pathname, 303);
+  e = (await load())!;
+} else if (!e.read_at) await sql`update enquiries set read_at = now() where id = ${id}`;
+
+const notes = await sql`select * from enquiry_notes where enquiry_id = ${id} order by id desc`;
+const mails = await sql`select id, kind, recipients, status, error, created_at, html is not null as again from emails where enquiry_id = ${id} order by created_at desc`;
+const kinds: Record<string, string> = { notify: 'Sent to the team', confirm: 'Confirmation', reply: 'Reply' };
+const facts: [string, string][] = [['Received', when(e.created_at)], [e.form === 'careers' ? 'Position' : 'Interested in', topicName(e.topic)], ...Object.entries(e.details as Record<string, string>), ['Sent from', e.page ?? ''], ['Came from', e.source ?? ''], ['Country', e.country ? country(e.country) : '']];
+---
+<Admin title={e.name}>
+  <p slot="actions" class="soft">{formNames[e.form as FormKind]} GG-{e.ref}</p>
+  <div class="stack">
+    {error && <p class="note bad" role="alert">{error}</p>}
+    <div class="cols">
+      <div class="stack">
+        <section class="card"><h2>Message</h2>
+          <p class="message">{e.message || <span class="soft">No message was written.</span>}</p>
+          {e.cv && <p style="margin-top:16px"><a class="btn alt" href={`/api/admin/cv/${id}`}>Download CV ({Math.max(1, Math.round(e.cv_size / 1024))} KB)</a></p>}
+        </section>
+        <form class="card group" method="post"><h2>Reply by email</h2>
+          <div><label for="subject">Subject</label><input id="subject" name="subject" maxlength="200" value={`Your ${formNames[e.form as FormKind].toLowerCase()} GG-${e.ref}`} /></div>
+          <div><label for="body">Message</label><textarea id="body" name="body" rows="7" required>{draft || `Hello ${e.name.split(' ')[0]},\n\n`}</textarea><p class="help">Goes to {e.email}. Their answer comes to {user.email}.</p></div>
+          <div><button class="btn" name="action" value="reply">Send reply</button></div>
+        </form>
+        <section class="card"><h2>History</h2>
+          <form method="post" class="plain" style="margin-bottom:18px"><input name="body" aria-label="Note for the team" placeholder="Add a note for the team" required maxlength="5000" /><button class="btn alt" name="action" value="note">Add note</button></form>
+          {notes.length ? <ol class="log">{notes.map((n) => <li><p>{n.kind === 'reply' && <strong>Replied: </strong>}{n.body}</p><p class="small soft">{n.who}, {when(n.at)}</p></li>)}</ol> : <p class="soft">Nothing yet.</p>}
+        </section>
+      </div>
+      <div class="stack">
+        <form class="card group" method="post"><h2>Progress</h2>
+          <div><label for="status">Status</label><select id="status" name="status">{Object.entries(statuses).map(([k, v]) => <option value={k} selected={e.status === k}>{v}</option>)}</select></div>
+          <div><label for="assigned">With</label><select id="assigned" name="assigned"><option value="">Nobody</option>{people.map((p) => <option value={p.id} selected={e.assigned_to === p.id}>{p.name}</option>)}</select></div>
+          <div><button class="btn" name="action" value="update">Save</button></div>
+        </form>
+        <section class="card"><h2>Details</h2><dl class="facts">
+          <dt>Phone</dt><dd><a href={`tel:${e.phone.replace(/[^\d+]/g, '')}`}>{e.phone}</a></dd>
+          <dt>Email</dt><dd><a href={`mailto:${e.email}`}>{e.email}</a></dd>
+          {facts.filter(([, v]) => v).map(([k, v]) => <><dt>{k}</dt><dd>{v}</dd></>)}
+        </dl></section>
+        <section class="card"><h2>Emails</h2>
+          {mails.length ? <ol class="log">{mails.map((m) => <li><p>{kinds[m.kind] ?? m.kind} <span class={`pill ${m.status}`}>{m.status}</span></p><p class="small soft">{m.recipients.join(', ') || 'Nobody'}, {when(m.created_at)}</p>{m.error && <p class="err">{m.error}</p>}{m.status === 'failed' && m.again && <form method="post"><input type="hidden" name="mail" value={m.id} /><button class="btn alt mini" name="action" value="resend">Send again</button></form>}</li>)}</ol> : <p class="soft">None.</p>}
+        </section>
+        <form method="post"><button class="btn bad" name="action" value="delete" data-ask={`Delete ${e.name}’s enquiry for good, with its notes, emails and CV?`}>Delete this enquiry</button></form>
+      </div>
+    </div>
+  </div>
+</Admin>

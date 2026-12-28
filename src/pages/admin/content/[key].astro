@@ -1,0 +1,23 @@
+---
+import Admin from '../../../layouts/Admin.astro';
+import Editor from '../../../components/admin/Editor.astro';
+import { when } from '../../../admin/format';
+import { docs } from '../../../cms/schema';
+import { isDoc, withDefaults } from '../../../server/content';
+import { db } from '../../../server/db';
+const { key } = Astro.params;
+if (!isDoc(key)) return new Response('There is no such page.', { status: 404 });
+const sql = db(), doc = docs[key];
+const [row] = await sql`select * from content where key = ${key}`;
+const versions = await sql`select id, by, at from content_versions where key = ${key} order by id desc limit 20`;
+---
+<Admin title={doc.title}>
+  <a slot="actions" href="/admin/content">All content</a>
+  <div class="stack">
+    {row?.draft && <p class="note">You are looking at a draft{row.draft_by && ` saved by ${row.draft_by}`}, {when(row.draft_at)}. Visitors still see the published version.</p>}
+    <Editor field={doc.field} value={withDefaults(key, row?.draft ?? row?.published)} mode="content" docKey={key} rev={row?.draft_rev ?? 0} hasDraft={!!row?.draft} preview={doc.preview} />
+    {versions.length > 0 && <section class="card"><h2>Earlier versions</h2><div class="scroll"><table><thead><tr><th>Published</th><th>By</th><th><span class="sr">Action</span></th></tr></thead><tbody>
+      {versions.map((v, i) => <tr><td>{when(v.at)}</td><td>{v.by}</td><td>{i === 0 ? <span class="soft">Current</span> : <button class="btn alt mini" data-restore={v.id}>Bring back as a draft</button>}</td></tr>)}
+    </tbody></table></div></section>}
+  </div>
+</Admin>

@@ -1,5 +1,3 @@
-import type { ImgKey } from './images';
-
 export interface Venture {
   slug: string;
   name: string;
@@ -12,8 +10,8 @@ export interface Venture {
   oneLine: string;
   tagline: string;
   intro: string;
-  image: ImgKey;
-  gallery: ImgKey[];
+  image: string; // a photo key (src/data/images.ts) or an uploaded picture
+  gallery: string[];
   services: { title: string; text: string }[];
   process: { title: string; text: string }[];
   promise: string;
@@ -208,4 +206,3 @@ export const ventures: Venture[] = [
   },
 ];
 
-export const getVenture = (slug: string) => ventures.find((v) => v.slug === slug)!;

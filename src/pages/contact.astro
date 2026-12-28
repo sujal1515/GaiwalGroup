@@ -4,24 +4,25 @@ import Base from '../layouts/Base.astro';
 import PageIntro from '../components/PageIntro.astro';
 import EnquiryForm from '../components/EnquiryForm.astro';
 import Arrow from '../components/Arrow.astro';
-import { site, whatsappLink } from '../data/site';
-import { ventures } from '../data/ventures';
+import { phoneHref, whatsappLink } from '../data/site';
+import { accent } from '../lib/text';
 
+const { site, ventures, pages: { contact: page } } = Astro.locals.content;
 const mapSrc = `https://www.google.com/maps?q=${encodeURIComponent(site.mapQuery)}&output=embed`;
 ---
-<Base title="Contact us" description="Contact Gaiwal Group in Mumbai by phone, WhatsApp or email, or send an enquiry to any of our six companies." tone="light">
+<Base title={page.title} description={page.description} tone="light">
   <PageIntro
     index="06"
     label="Contact"
-    title="Let’s <em>talk.</em>"
-    lead="Call, WhatsApp or write to us. Every enquiry reaches the Gaiwal Group team and is passed to the right company."
+    title={accent(page.heading)}
+    lead={page.lead}
     meta={[
       { k: 'Office hours', v: site.hours },
     ]}
   >
     <div class="ct-quick hero-fade" style="--i:5">
-      <a href={site.phoneHref}><small>Call</small><span>{site.phoneDisplay}</span><i aria-hidden="true"><Arrow /></i></a>
-      <a href={whatsappLink()} target="_blank" rel="noopener"><small>WhatsApp</small><span>Chat with us</span><i aria-hidden="true"><Arrow /></i></a>
+      <a href={phoneHref(site)}><small>Call</small><span>{site.phoneDisplay}</span><i aria-hidden="true"><Arrow /></i></a>
+      <a href={whatsappLink(site)} target="_blank" rel="noopener"><small>WhatsApp</small><span>Chat with us</span><i aria-hidden="true"><Arrow /></i></a>
       <a href={`mailto:${site.email}`}><small>Email</small><span>{site.email}</span><i aria-hidden="true"><Arrow /></i></a>
     </div>
   </PageIntro>

@@ -5,64 +5,16 @@ import Ramp from './Ramp.astro';
 // with letterbox bars, a focus pull at every cut and film grain. The earlier 3D sea-link scene
 // is kept in archive/story-3d-bay/.
 import Arrow from './Arrow.astro';
-import { site } from '../data/site';
-import { getVenture } from '../data/ventures';
+import { accent } from '../lib/text';
 
-type Chapter = {
-  label: string;
-  time: string;
-  when: string;
-  title: string;
-  text: string;
-  ventures?: string[];
-};
-
-const chapters: Chapter[] = [
-  {
-    label: 'Morning',
-    time: '07:10',
-    when: 'Bandra headland',
-    title: 'Mumbai rebuilds itself, <em>one plot at a time.</em>',
-    text: 'Seven islands, joined by people who refused to stop building. Follow one redevelopment from the air to see how Gaiwal Group carries a project from the first survey to the keys.',
-  },
-  {
-    label: 'The ground',
-    time: '09:05',
-    when: 'At the waterline',
-    title: 'Every project begins with the ground, <em>and the people on it.</em>',
-    text: 'We read every site before a line is drawn, and we sit with every member of a housing society, from the tender package to the agreements.',
-  },
-  {
-    label: 'The engineering',
-    time: '12:10',
-    when: 'Pylon, 156 m',
-    title: 'Every pile checked. <em>Every load accounted for.</em>',
-    text: 'Two generations of civil engineers check the structure from the first sketch. We estimate, supervise and audit it, so what is built matches what was designed.',
-  },
-  {
-    label: 'Across the bay',
-    time: '14:40',
-    when: 'Bridge to the city',
-    title: 'Approved, delivered <em>and made home.</em>',
-    text: 'We carry the plans through every approval, share them openly with members, and stay personally involved until the new homes are handed over.',
-  },
-  {
-    label: 'The city',
-    time: '17:20',
-    when: 'Worli sea face',
-    title: 'Six companies. One family. <em>Every step of the way.</em>',
-    text: 'Most property journeys need five different firms. Ours already work together, under one name you can hold to account.',
-  },
-];
-
+const chapters = Astro.locals.content.story;
 const sides = ['left', 'right', 'left', 'right', 'center'];
-const total = String(chapters.length - 1).padStart(2, '0');
 ---
 <section class="story" id="story" data-story data-side="left" style={`--n:${chapters.length}`} aria-label="The Gaiwal story">
   <div class="story-stage">
     <div class="story-poster" aria-hidden="true"></div>
     <div class="story-cam" data-cam aria-hidden="true">
-      <video class="story-video" muted playsinline preload="none" disablepictureinpicture disableremoteplayback tabindex="-1"></video>
+      <video class="story-video" muted playsinline preload="none" disablepictureinpicture disableRemotePlayback tabindex="-1"></video>
     </div>
     <div class="story-grain" aria-hidden="true"></div>
     <div class="story-vignette" aria-hidden="true"></div>
@@ -74,29 +26,14 @@ const total = String(chapters.length - 1).padStart(2, '0');
 
     <div class="story-chapters container on-dark">
       {chapters.map((c, i) => (
-        <article class:list={['chap', `chap--${sides[i]}`, i === 0 && 'is-active']} data-chap={i} data-side={sides[i]} data-time={c.time}>
+        <article class:list={['chap', `chap--${sides[i]}`, i === 0 && 'is-active']} data-chap={i} data-side={sides[i]}>
           {(
             <>
               <h2 class="chap-title chap-title--h2">
-                <span class="chap-mask"><span set:html={c.title} /></span>
+                <span class="chap-mask"><span set:html={accent(c.title)} /></span>
               </h2>
               <p class="chap-text">{c.text}</p>
-              {c.ventures ? (
-                <ul class="chap-ventures" aria-label="Led by">
-                  {c.ventures.map((slug) => {
-                    const v = getVenture(slug);
-                    return (
-                      <li>
-                        <a href={`/ventures/${v.slug}`} style={`--vc:${v.accent}`}>
-                          <span class="cv-led">Led by</span>
-                          <span class="cv-name">{v.name}</span>
-                          <Arrow />
-                        </a>
-                      </li>
-                    );
-                  })}
-                </ul>
-              ) : i === chapters.length - 1 ? (
+              {i === chapters.length - 1 ? (
                 <div class="btn-row chap-cta">
                   <a class="btn btn--green" href="/about">About the group <Arrow /></a>
                   <a class="btn btn--ghost-light" href="/contact">Start a conversation</a>
@@ -162,7 +99,7 @@ const total = String(chapters.length - 1).padStart(2, '0');
     const progress = () => {
       const r = root.getBoundingClientRect();
       const total = r.height - window.innerHeight;
-      return total > 0 ? Math.min(1, Math.max(0, -r.top / total)) : 0;
+            return total > 0 ? Math.min(1, Math.max(0, -r.top / total)) : 0;
     };
     let cutTimer = 0;
     let kick = () => {};

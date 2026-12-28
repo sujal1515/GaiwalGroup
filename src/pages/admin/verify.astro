@@ -1,0 +1,67 @@
+---
+// The second step of signing in. Someone without an authenticator app sets one up here first.
+import QR from 'qrcode';
+import Gate from '../../layouts/Gate.astro';
+import { text } from '../../admin/format';
+import { audit, endSession, newRecoveryCodes, startSession, verifyCode } from '../../server/auth';
+import { open, seal } from '../../server/crypto';
+import { db } from '../../server/db';
+import { allow } from '../../server/request';
+import { newSecret, otpUri } from '../../server/totp';
+
+const { user } = Astro.locals;
+const asked = Astro.url.searchParams.get('next') ?? '';
+const next = /^\/admin(\/[\w/-]*)?$/.test(asked) ? asked : '/admin';
+if (user.mfa) return Astro.redirect(next);
+const sql = db();
+let error = '', codes: string[] = [], secret = '', qr = '';
+
+if (Astro.request.method === 'POST') {
+  const code = text(await Astro.request.formData(), 'code');
+  if (!(await allow('code', user.id, 8, 15))) error = 'Too many attempts. Please wait 15 minutes and try again.';
+  else if (await verifyCode(user.id, code)) {
+    if (!user.totpOn) {
+      const r = newRecoveryCodes();
+      await sql`update users set totp_on = true, recovery = ${r.hashes} where id = ${user.id}`;
+      await audit(user, 'Turned on two-step sign-in');
+      codes = r.codes;
+    }
+    await endSession(Astro.cookies); // a new session, so the first step's cookie is worth nothing now
+    await startSession(Astro.cookies, Astro.request, user.id, true);
+    await sql`update users set last_login = now() where id = ${user.id}`;
+    await audit(user, 'Signed in');
+    if (!codes.length) return Astro.redirect(next, 303);
+  } else error = 'That code is not right. Codes change every 30 seconds; try the newest one.';
+}
+if (!user.totpOn && !codes.length) {
+  const [u] = await sql`select totp_secret from users where id = ${user.id}`;
+  if (u.totp_secret) secret = open(u.totp_secret);
+  else {
+    secret = newSecret();
+    await sql`update users set totp_secret = ${seal(secret)}, totp_last = 0 where id = ${user.id}`;
+  }
+  qr = await QR.toString(otpUri(secret, user.email), { type: 'svg', margin: 1 });
+}
+---
+{codes.length ? (
+  <Gate title="Save your recovery codes">
+    <p>If you lose your phone, each of these codes signs you in once. Keep them somewhere safe: they are not shown again.</p>
+    <ul class="codes">{codes.map((c) => <li>{c}</li>)}</ul>
+    <a class="btn" href={next}>I have saved them</a>
+  </Gate>
+) : (
+  <Gate title={user.totpOn ? 'Enter your code' : 'Set up two-step sign-in'} error={error}>
+    {user.totpOn ? <p>Open your authenticator app and enter the code for Gaiwal Group. You can also use a recovery code.</p> : (
+      <>
+        <p>Scan this with an authenticator app, such as Google Authenticator or 1Password, then enter the code it shows.</p>
+        <div class="qr" set:html={qr} />
+        <details><summary>Cannot scan it?</summary><p class="small" style="overflow-wrap:anywhere">Enter this key in the app: <strong>{secret.match(/.{4}/g)!.join(' ')}</strong></p></details>
+      </>
+    )}
+    <form method="post">
+      <div><label for="code">Code</label><input id="code" name="code" autocomplete="one-time-code" inputmode={user.totpOn ? undefined : 'numeric'} required autofocus /></div>
+      <button class="btn">Continue</button>
+    </form>
+    <form method="post" action="/admin/logout"><button class="btn alt">Sign in as someone else</button></form>
+  </Gate>
+)}

@@ -1,6 +1,7 @@
 ---
 import Legal from '../layouts/Legal.astro';
-import { site } from '../data/site';
+
+const { site } = Astro.locals.content;
 ---
 <Legal title="Terms of use" description="Terms that apply to your use of gaiwalgroup.com." updated="December 2026" path="/terms">
   <h2>About these terms</h2>

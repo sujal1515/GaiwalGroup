@@ -4,17 +4,21 @@ import Base from '../../layouts/Base.astro';
 import PageIntro from '../../components/PageIntro.astro';
 import ProjectTile from '../../components/ProjectTile.astro';
 import Arrow from '../../components/Arrow.astro';
-import { projects } from '../../data/projects';
+import { accent } from '../../lib/text';
+
+const { projects, pages: { projects: page } } = Astro.locals.content;
+// the cities, from the locations: "Warje, Pune" is Pune; Navi Mumbai counts as Mumbai
+const cities = [...new Set(projects.map((p) => p.location.split(',').pop()!.trim().replace(/^Navi Mumbai$/, 'Mumbai')))].sort((a, b) => Number(b === 'Mumbai') - Number(a === 'Mumbai'));
 ---
-<Base title="Projects" description="Homes built for a luxurious lifestyle, designed with care and delivered with the trust the Gaiwal name stands for." tone="light">
+<Base title={page.title} description={page.description} tone="light">
   <PageIntro
     index="03"
     label="Projects"
-    title="Homes built with <em>care.</em>"
-    lead="Homes built for a luxurious lifestyle, designed with care and delivered with the trust our name stands for."
+    title={accent(page.heading)}
+    lead={page.lead}
     meta={[
       { k: 'Projects shown', v: String(projects.length).padStart(2, '0') },
-      { k: 'Cities', v: 'Mumbai · Pune · Daman' },
+      { k: 'Cities', v: cities.join(' · ') },
     ]}
   />
 
