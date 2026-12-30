@@ -90,7 +90,8 @@ const WORDS = {
   legal: [['Content on this site is for general information about Gaiwal Group and its companies. It is not professional, legal, financial or technical advice for any specific property. Project images may be artist’s impressions and figures may change; please contact us for confirmed details.', 'Content on this site is for general information about Gaiwal Group and its companies and does not constitute professional, legal, financial, or technical advice for any specific property. Some visuals are representative stock or reference images used solely for illustration and do not depict projects executed by Gaiwal Group. Any project-specific renderings are artist’s impressions and all figures are subject to change; please contact us for confirmed details.']],
 };
 const SOMTIL = { ventures: [[['inSkyline', 'inMarine', 'inEngineers', 'inGreen'], content.ventures.ventures.find((v) => v.slug === 'somtil').gallery]] };
-const ROUNDS = { 'words:2026-12-30': WORDS, 'somtil:2026-12-30': SOMTIL };
+const SOMTIL_MENU = { ventures: [['Plans & approvals', content.ventures.ventures.find((v) => v.slug === 'somtil').menuNote]] };
+const ROUNDS = { 'words:2026-12-30': WORDS, 'somtil:2026-12-30': SOMTIL, 'somtil-menu:2026-12-30': SOMTIL_MENU };
 export { ROUNDS };
 export const reword = (words, v) => {
   const hit = words.find(([from]) => same(from, v));

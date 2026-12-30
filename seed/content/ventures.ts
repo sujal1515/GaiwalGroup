@@ -54,7 +54,7 @@ export const ventures: Venture[] = [
   },
   {
     slug: 'somtil',
-    menuNote: 'Plans & approvals',
+    menuNote: 'Legal & approval',
     name: 'Somtil',
     legal: 'Somtil Consultant Pvt Ltd',
     logo: 'logo-somtil',
