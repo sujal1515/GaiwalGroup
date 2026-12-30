@@ -67,7 +67,7 @@ export const ventures: Venture[] = [
     intro:
       'Somtil reads the Development Control rules so our clients do not have to. We prepare plans and technical reports, file with the authorities and follow each approval through to the final certificate. Somtil also handles legal work: arbitration, court matters and the legal side of a property or project.',
     image: 'blueprint',
-    gallery: ['inSkyline', 'inMarine', 'inEngineers', 'inGreen'],
+    gallery: ['inSkyline', 'inBrickPair', 'inEngineers', 'inGreen'],
     services: [
       { title: "DC rules and the new development plan", text: "Consultancy and technical guidance on the DC rules and the new development plan." },
       { title: "Technical services", text: "For building industries, infrastructure works and G.O.M. rules." },
