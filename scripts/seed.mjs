@@ -91,7 +91,8 @@ const WORDS = {
 };
 const SOMTIL = { ventures: [[['inSkyline', 'inMarine', 'inEngineers', 'inGreen'], content.ventures.ventures.find((v) => v.slug === 'somtil').gallery]] };
 const SOMTIL_MENU = { ventures: [['Plans & approvals', content.ventures.ventures.find((v) => v.slug === 'somtil').menuNote]] };
-const ROUNDS = { 'words:2026-12-30': WORDS, 'somtil:2026-12-30': SOMTIL, 'somtil-menu:2026-12-30': SOMTIL_MENU };
+const SOMTIL_MENU_2 = { ventures: [['Legal & approval', SOMTIL_MENU.ventures[0][1]]] }; // the first wording had no s
+const ROUNDS = { 'words:2026-12-30': WORDS, 'somtil:2026-12-30': SOMTIL, 'somtil-menu:2026-12-30': SOMTIL_MENU, 'somtil-menu-2:2026-12-30': SOMTIL_MENU_2 };
 export { ROUNDS };
 export const reword = (words, v) => {
   const hit = words.find(([from]) => same(from, v));
