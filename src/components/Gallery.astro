@@ -1,8 +1,8 @@
 ---
 import Ramp from './Ramp.astro';
 import Img from './Img.astro';
-interface Props { rows: string[][]; eyebrow: string; title: string } // title may contain <em>
-const { rows, eyebrow, title } = Astro.props;
+interface Props { rows: string[][]; eyebrow: string; title: string; note?: string } // title may contain <em>
+const { rows, eyebrow, title, note } = Astro.props;
 ---
 <section class="gallery section--tight">
   <div class="container gallery-head">
@@ -24,6 +24,7 @@ const { rows, eyebrow, title } = Astro.props;
       </div>
     ))}
   </div>
+  {note && <p class="container photo-note">{note}</p>}
 </section>
 <style>
   .gallery { overflow: hidden; }

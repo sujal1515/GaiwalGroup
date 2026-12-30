@@ -14,6 +14,7 @@ export const site = {
   address: ['Office address to be confirmed', 'Mumbai, Maharashtra'], // PLACEHOLDER
   mapQuery: 'Mumbai, Maharashtra', // PLACEHOLDER
   hours: 'Mon – Sat, 10:00 am – 7:00 pm',
+  imageNote: 'Representative construction imagery for illustration', // under every set of site photos (client, 30 Dec 2026)
   linkedin: '', // PLACEHOLDER: group profiles still to come
   instagram: '',
 };

@@ -49,7 +49,7 @@ export const content = {
     storyScroll: 'Scroll to explore', storyButton: 'About the group', storyButton2: 'Start a conversation',
     legacyEyebrow: 'Our legacy', legacyLink: 'Read our story',
     projectsEyebrow: 'Selected projects', projectsLink: 'All projects',
-    galleryEyebrow: 'On site', galleryHeading: 'Work in *progress*, always',
+    galleryEyebrow: 'Building forward', galleryHeading: 'Work in *progress*, always',
     leadershipEyebrow: 'Leadership', leadershipLink: 'Meet the leadership',
     partnerEyebrow: 'Partner with us', partnerButton: 'Start a partnership',
     map: {
@@ -84,7 +84,7 @@ export const content = {
     ventures,
     servicesEyebrow: 'What we do', servicesHeading: 'Services from *{company}*', promiseLabel: 'Our promise', enquireButton: 'Enquire',
     processEyebrow: 'How we work', processHeading: 'The {company} *process*', processNote: '{count} clear stages, with a named person from {company} answerable at each one.', processSwipe: 'Swipe to see each step',
-    workEyebrow: 'In the field', workHeading: 'Our work, *on site*', workLink: 'All group projects',
+    workEyebrow: 'In the field', workHeading: 'Our approach, *on site*', workLink: 'All group projects',
     talkEyebrow: 'Talk to us', talkHeading: 'Speak with *{company}*', talkNote: 'Send us a few details and the right person will call you back.',
     whatsappLabel: 'Message {company}', whatsappText: 'Hello {company}, I would like to know more about your services.',
     othersEyebrow: 'Also part of Gaiwal Group',

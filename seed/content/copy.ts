@@ -64,11 +64,11 @@ export const home = {
   projectsHeading: 'Homes built for *a luxurious lifestyle.*',
   projectsNote: 'Designed with care and delivered with the trust our name stands for.',
   leadershipHeading: 'Led by the *Gaiwal family*',
-  leadershipText: 'Two generations of civil engineers: forty years in Mumbai, thirty of them at MCGM, and engineering experience from the UK, brought home. Hands-on involvement, with a long-term vision.',
+  leadershipText: 'Two generations of civil engineers: forty years in Mumbai, twenty-five of them at MCGM, and engineering experience from the UK, brought home. Hands-on involvement, with a long-term vision.',
   partnerHeading: 'Own land or lead a society?',
   partnerText: 'Tell us about your property. A director will call you back.',
-  galleryTop: ['inCrew', 'inTowersRise', 'homeLiving', 'inSeaLink', 'inFrame', 'inSociety'],
-  galleryBottom: ['inCoastal', 'inSiteTop', 'homeSwing', 'inMarine', 'inBrick', 'homeFamily'],
+  galleryTop: ['inCrew', 'inTowersRise', 'homeLiving', 'inSteel', 'inFrame', 'inSociety'],
+  galleryBottom: ['inParel', 'inSiteTop', 'homeSwing', 'inEngineers', 'inBrick', 'homeFamily'],
 };
 
 // The scroll story over the aerial film: always five chapters, timed to the footage.

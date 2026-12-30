@@ -77,9 +77,41 @@ const text = (sql) => sql.begin(async (tx) => {
   await tx`insert into seeded (name) values ('pages') on conflict do nothing`;
 });
 
+/** The client's wording of 30 Dec 2026, once: a text changes only where it still reads as it first did, so edits made in the admin stay. */
+const WORDS = {
+  home: [
+    ['On site', content.home.galleryEyebrow],
+    [['inCrew', 'inTowersRise', 'homeLiving', 'inSeaLink', 'inFrame', 'inSociety'], content.home.galleryTop],
+    [['inCoastal', 'inSiteTop', 'homeSwing', 'inMarine', 'inBrick', 'homeFamily'], content.home.galleryBottom],
+    ['Two generations of civil engineers: forty years in Mumbai, thirty of them at MCGM, and engineering experience from the UK, brought home. Hands-on involvement, with a long-term vision.', content.home.leadershipText],
+  ],
+  ventures: [['Our work, *on site*', content.ventures.workHeading]],
+  people: [['40+ years in civil engineering, including 30 years as an officer at MCGM. A trusted technical advisor on structural integrity, compliance and setting up new projects.', content.people.leadership[0].bio]],
+  legal: [['Content on this site is for general information about Gaiwal Group and its companies. It is not professional, legal, financial or technical advice for any specific property. Project images may be artist’s impressions and figures may change; please contact us for confirmed details.', 'Content on this site is for general information about Gaiwal Group and its companies and does not constitute professional, legal, financial, or technical advice for any specific property. Some visuals are representative stock or reference images used solely for illustration and do not depict projects executed by Gaiwal Group. Any project-specific renderings are artist’s impressions and all figures are subject to change; please contact us for confirmed details.']],
+};
+export const reword = (key, v) => {
+  const hit = WORDS[key].find(([from]) => same(from, v));
+  if (hit) return hit[1];
+  if (Array.isArray(v)) return v.map((x) => reword(key, x));
+  return v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, reword(key, x)])) : v;
+};
+const clientWords = (sql) => sql.begin(async (tx) => {
+  await tx`select pg_advisory_xact_lock(727402)`;
+  const { count } = await tx`insert into seeded (name) values ('words:2026-12-30') on conflict do nothing`;
+  if (!count) return;
+  for (const row of await tx`select key, draft, published from content where key in ${tx(Object.keys(WORDS))} for update`) {
+    const published = reword(row.key, row.published), draft = reword(row.key, row.draft);
+    if (same(published, row.published) && same(draft, row.draft)) continue;
+    await tx`update content set published = ${published && tx.json(published)}, draft = ${draft && tx.json(draft)}, draft_rev = draft_rev + 1 where key = ${row.key}`;
+    if (!same(published, row.published)) await tx`insert into content_versions (key, value, by, note) values (${row.key}, ${tx.json(published)}, 'The original site', 'The client\u2019s changes of 30 December')`;
+    console.log(`seed: the client\u2019s wording in ${row.key}`);
+  }
+});
+
 export const seed = async (sql) => {
   await media(sql);
   await heroFilms(sql);
   await text(sql);
+  await clientWords(sql);
   console.log('seed: up to date');
 };

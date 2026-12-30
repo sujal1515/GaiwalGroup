@@ -389,6 +389,8 @@ blockquote :is(footer, cite, figcaption) { font-family: var(--sans); font-style:
     width: 100%;
   }
 }
+/* small print under the photos of building sites (client, Dec 2026) */
+.photo-note { margin-top: 16px; font-size: 12.5px; line-height: 1.4; color: var(--slate); }
 /* the arrow button: plain words beside a green disc. Only the disc is coloured, and only the disc moves:
    on hover it slides on and swells a little while the arrow runs through it */
 .link-arrow {

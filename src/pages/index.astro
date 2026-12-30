@@ -11,7 +11,7 @@ import Impression from '../components/Impression.astro';
 import Arrow from '../components/Arrow.astro';
 import { accent } from '../lib/text';
 
-const { projects: { projects, impression }, people: { leadership }, home } = Astro.locals.content;
+const { site, projects: { projects, impression }, people: { leadership }, home } = Astro.locals.content;
 // every confirmed project, numbered as on the Projects page
 const featured = projects.filter((p) => !p.standby).map((p, i) => ({ ...p, n: i + 1 }));
 ---
@@ -106,6 +106,7 @@ const featured = projects.filter((p) => !p.standby).map((p, i) => ({ ...p, n: i 
     eyebrow={home.galleryEyebrow}
     title={accent(home.galleryHeading)}
     rows={[home.galleryTop, home.galleryBottom]}
+    note={site.imageNote}
   />
 
   <!-- Leadership teaser -->

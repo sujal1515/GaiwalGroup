@@ -49,6 +49,7 @@ const jsonld = {
     lead={v.intro}
     image={v.image}
     bg={v.accentDeep}
+    note={site.imageNote}
     crumbs={[{ href: '/about', label: site.name }, { href: `/ventures/${v.slug}`, label: v.name }]}
   >
     <div class="vh-meta hero-fade" style="--i:4">
@@ -106,10 +107,11 @@ const jsonld = {
       <div class="mosaic mt-l">
         {v.gallery.map((g, i) => (
           <div class="media" data-reveal="mask" style={`--d:${i}`}>
-            <Img src={g} alt={`${v.name} work`} w={900} ratio={i === 0 ? 1.1 : 0.75} sizes="(max-width: 899px) 100vw, 40vw" />
+            <Img src={g} w={900} ratio={i === 0 ? 1.1 : 0.75} sizes="(max-width: 899px) 100vw, 40vw" />
           </div>
         ))}
       </div>
+      <p class="photo-note">{site.imageNote}</p>
     </div>
   </section>
 

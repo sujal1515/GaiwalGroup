@@ -214,9 +214,10 @@ export const docs: Record<string, Doc> = {
       phoneDisplay: text('Phone', { pattern: '^\\+?[\\d ()-]{8,20}$', patternHint: 'Use digits and spaces, such as +91 93214 67834.' }),
       whatsapp: text('WhatsApp number', { pattern: '^\\d{10,15}$', patternHint: 'Digits only, with the country code.', help: 'Digits only, with the country code.' }), whatsappText: text('WhatsApp message', { help: 'Typed for the visitor when WhatsApp opens.' }),
       address: list('Office address', 'line', text('Line'), { min: 1, max: 6 }), city: small('City', { help: 'Told to search engines.' }), mapQuery: text('Place shown on the map', { help: 'What you would type into Google Maps.' }), hours: text('Office hours'),
+      imageNote: text('Small print under site photos', { required: false, max: 120, help: 'On the home page strip and the company pages. Leave empty to hide.' }),
       linkedin: { type: 'url', label: 'LinkedIn page', help: 'Leave empty to hide.' }, instagram: { type: 'url', label: 'Instagram page', help: 'Leave empty to hide.' },
     }),
-    sections: [['Name and slogan', ['name', 'headline', 'tagline', 'intro']], ['Contact', ['email', 'phoneDisplay', 'whatsapp', 'whatsappText']], ['Office', ['address', 'city', 'mapQuery', 'hours']], ['Social', ['linkedin', 'instagram']]],
+    sections: [['Name and slogan', ['name', 'headline', 'tagline', 'intro']], ['Contact', ['email', 'phoneDisplay', 'whatsapp', 'whatsappText']], ['Office', ['address', 'city', 'mapQuery', 'hours']], ['Social', ['linkedin', 'instagram']], ['Photos', ['imageNote']]],
   },
   brand: {
     title: 'Brand and films', blurb: 'Logo, icons, share picture and the two home films', group: 'Whole site', icon: 'palette', preview: '/',

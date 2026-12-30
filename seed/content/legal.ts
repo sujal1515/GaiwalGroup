@@ -43,7 +43,7 @@ export const legal = {
       h('About these terms'),
       p('By using gaiwalgroup.com you agree to these terms. If you do not agree, please do not use the site.'),
       h('Information on this site'),
-      p('Content on this site is for general information about Gaiwal Group and its companies. It is not professional, legal, financial or technical advice for any specific property. Project images may be artist’s impressions and figures may change; please contact us for confirmed details.'),
+      p('Content on this site is for general information about Gaiwal Group and its companies and does not constitute professional, legal, financial, or technical advice for any specific property. Some visuals are representative stock or reference images used solely for illustration and do not depict projects executed by Gaiwal Group. Any project-specific renderings are artist’s impressions and all figures are subject to change; please contact us for confirmed details.'),
       h('No offer'),
       p('Nothing on this site is an offer to sell property or a binding commitment. Any engagement is subject to a separate written agreement. Where a project is registered under RERA, the registered particulars prevail.'),
       h('Intellectual property'),
