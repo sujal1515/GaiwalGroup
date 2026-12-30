@@ -1,20 +1,18 @@
 ---
 import Ramp from './Ramp.astro';
-// Home hero (client feedback, Dec 2026): moving scenery instead of buildings. A bright morning over the sea
-// link: the great pair of towers and the two small pairs toward south Bombay, as on the real bridge. The
-// camera swings round to the city, where two towers in the logo's blues go up floor by floor, then the film
-// melts back into its opening and plays again. The sun itself is never shown: the bridge faces west, where it
-// does not rise. Scrolling does not affect the film, and nothing names the shots (the client preferred it so).
-// It is a real video, rendered at 60 fps from our own 3D bay (src/scripts/bay), so it plays the same on
-// every device. The CMS (Brand and films) holds a wide and a tall cut, and the opening frame of each as a still,
-// shown until the video plays (and instead of it with reduced motion or Save-Data).
-// After any change to the scene, render again: scripts/render-hero-film.mjs.
+// Home hero: the client's own film (30 Dec 2026), in a wide and a phone cut. A golden sunrise over the sea link;
+// the camera leaves the bridge and turns to the city under a clear sky, where two towers in the logo's blues go
+// up floor by floor, then the film melts back into its opening and plays again. Scrolling does not affect it.
+// The wide cut came as 1280x720 at 30 fps without a loop: it was enlarged to 1080p, the turn to the city smoothed
+// to 60 fps, and its end dissolved into its opening. The phone cut is the client's file as it came.
+// The CMS (Brand and films) holds both, and the opening frame of each as a still, shown until the film plays
+// (and instead of it with reduced motion or Save-Data). The focus point of a still also steers its film.
 import Arrow from './Arrow.astro';
 import { focus, mediaUrl } from '../cms/media';
 
 const { site, home, brand, media } = Astro.locals.content;
 const still = media[brand.heroStill], stillTall = media[brand.heroStillTall];
-const stills = `--still:url(${mediaUrl(still, 1800)});--still-tall:url(${mediaUrl(stillTall, 1200)});--at:${focus(still) ?? '50% 50%'};--at-tall:${focus(stillTall) ?? '50% 50%'}`;
+const stills = `--still:url(${mediaUrl(still, 1800)});--still-tall:url(${mediaUrl(stillTall, 1200)});--at:${focus(still) ?? '50% 40%'};--at-tall:${focus(stillTall) ?? '50% 50%'}`;
 const words = site.headline.split(' ');
 const last = words.pop();
 ---
@@ -106,16 +104,18 @@ const last = words.pop();
     height: 100%;
   }
   .hero-poster { background: var(--still) var(--at) / cover no-repeat; }
+  .hero-film { object-position: var(--at); }
   /* the film's first frame is the still, so it can simply take its place */
   .hero-film { display: block; object-fit: cover; opacity: 0; transition: opacity 0.35s linear; pointer-events: none; }
   .hero.is-live .hero-film { opacity: 1; }
   /* a quiet shade behind the words and the header only: the sky stays bright (client, Dec 2026) */
   .hero-shade {
+    --x: max(6vw, 50vw - 600px); /* follows the words on very wide screens */
     pointer-events: none;
     background:
-      radial-gradient(62% 56% at 6% 66%, rgba(10, 16, 38, 0.62) 0%, rgba(10, 16, 38, 0.36) 45%, rgba(10, 16, 38, 0) 100%),
-      linear-gradient(0deg, rgba(10, 16, 38, 0.62) 0%, rgba(10, 16, 38, 0.2) 38%, rgba(10, 16, 38, 0) 60%),
-      linear-gradient(180deg, rgba(10, 16, 38, 0.42) 0%, rgba(10, 16, 38, 0) 17%);
+      radial-gradient(ellipse max(48vw, 620px) 56vh at var(--x) 66%, rgba(10, 16, 38, 0.72) 0%, rgba(10, 16, 38, 0.54) 45%, rgba(10, 16, 38, 0.18) 76%, rgba(10, 16, 38, 0) 100%),
+      linear-gradient(0deg, rgba(10, 16, 38, 0.6) 0%, rgba(10, 16, 38, 0.18) 36%, rgba(10, 16, 38, 0) 56%),
+      linear-gradient(180deg, rgba(10, 16, 38, 0.46) 0%, rgba(10, 16, 38, 0) 17%);
   }
 
   .hero-copy {
@@ -162,8 +162,19 @@ const last = words.pop();
     justify-content: flex-end;
   }
 
+  /* upright screens: the film fills the upper part, so the bridge and the towers stand clear above the words,
+     and its water runs into deep navy behind them */
   @media (max-aspect-ratio: 1/1) {
+    .hero { --film: 80%; background: #0d1630; }
+    .hero-film,
+    .hero-poster { height: var(--film); }
     .hero-poster { background-image: var(--still-tall); background-position: var(--at-tall); }
+    .hero-film { object-position: var(--at-tall); }
+    .hero-shade {
+      background:
+        linear-gradient(0deg, #0d1630 calc(100% - var(--film)), rgba(13, 22, 48, 0.86) 34%, rgba(13, 22, 48, 0.62) 47%, rgba(13, 22, 48, 0.2) 58%, rgba(13, 22, 48, 0) 66%),
+        linear-gradient(180deg, rgba(10, 16, 38, 0.42) 0%, rgba(10, 16, 38, 0) 16%);
+    }
   }
   @media (max-width: 899px) {
     .hero { min-height: 560px; }
@@ -172,10 +183,35 @@ const last = words.pop();
     .hero-lead { font-size: 15.5px; }
     .hero .btn-row { margin-top: 20px; }
     .hero-foot { display: none; }
+  }
+  /* both buttons on one line: more of the film stays in view */
+  @media (max-width: 899px) {
+    .hero .btn-row { flex-flow: row nowrap; gap: 10px; }
+    .hero .btn { flex: 1 1 0; width: auto; max-width: 240px; padding-inline: 12px; white-space: nowrap; }
+  }
+  @media (max-width: 345px) {
+    .hero .btn { padding-inline: 8px; font-size: 14px; }
+    .hero .btn :global(svg) { display: none; }
+  }
+  @media (min-width: 600px) and (max-aspect-ratio: 1/1) {
+    .hero-title { font-size: clamp(3.4rem, 8.4vw, 5rem); }
+    .hero-lead { font-size: 18px; }
+  }
+  @media (max-height: 680px) and (max-aspect-ratio: 1/1) {
+    .hero-copy { bottom: 84px; }
     .hero-shade {
       background:
-        linear-gradient(0deg, rgba(10, 16, 38, 0.82) 0%, rgba(10, 16, 38, 0.56) 42%, rgba(10, 16, 38, 0.34) 54%, rgba(10, 16, 38, 0) 70%),
-        linear-gradient(180deg, rgba(10, 16, 38, 0.4) 0%, rgba(10, 16, 38, 0) 16%);
+        linear-gradient(0deg, #0d1630 calc(100% - var(--film)), rgba(13, 22, 48, 0.86) 40%, rgba(13, 22, 48, 0.66) 56%, rgba(13, 22, 48, 0.5) 66%, rgba(13, 22, 48, 0) 84%),
+        linear-gradient(180deg, rgba(10, 16, 38, 0.42) 0%, rgba(10, 16, 38, 0) 16%);
     }
+  }
+  /* a phone on its side */
+  @media (max-height: 500px) and (min-aspect-ratio: 1/1) {
+    .hero { min-height: 320px; }
+    .hero-copy { bottom: 26px; }
+    .hero-title { max-width: none; margin-top: 8px; font-size: clamp(2rem, 11.5vh, 3rem); }
+    .hero-lead { margin-top: 10px; font-size: 15px; }
+    .hero .btn-row { margin-top: 16px; }
+    .hero-foot { display: none; }
   }
 </style>

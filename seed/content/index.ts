@@ -19,7 +19,7 @@ export const content = {
   site,
   brand: {
     logo: 'logo-gaiwal-group', icon: 'site-icon', touchIcon: 'site-icon-apple', shareImage: 'share-image',
-    heroFilm: 'hero-film-wide', heroFilmTall: 'hero-film-tall', heroStill: 'hero-still-wide', heroStillTall: 'hero-still-tall',
+    heroFilm: 'hero-sunrise-wide', heroFilmTall: 'hero-sunrise-tall', heroStill: 'hero-sunrise-still-wide', heroStillTall: 'hero-sunrise-still-tall',
     storyFilm: 'story-film-wide', storyFilmTall: 'story-film-tall', storyStill: 'story-still-wide', storyStillTall: 'story-still-tall',
     map: 'map-dots',
     loader: ['Drawing the plans', 'Laying the foundation', 'A legacy built on trust', 'Raising the structure', 'Adding the finishing touches'],

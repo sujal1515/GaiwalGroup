@@ -1,3 +1,4 @@
+// Not in use since 30 Dec 2026: the hero plays the client's own film (hero-sunrise-*). Kept for our 3D version.
 // Renders the home hero's film from the 3D bay scene (src/scripts/bay), frame by frame, so it plays as an
 // ordinary video: 60 fps everywhere, no 3D on the visitor's device. RUN THIS AFTER ANY CHANGE TO THE SCENE.
 //   1. npm run dev

@@ -34,6 +34,21 @@ const media = async (sql) => {
   if (todo.length) console.log(`seed: ${todo.length} pictures and films brought in`);
 };
 
+/** The client's own hero films (30 Dec 2026) take the place of the ones the site came with, once. A film chosen in the admin since stays. */
+const HERO = { heroFilm: ['hero-film-wide', 'hero-sunrise-wide'], heroFilmTall: ['hero-film-tall', 'hero-sunrise-tall'], heroStill: ['hero-still-wide', 'hero-sunrise-still-wide'], heroStillTall: ['hero-still-tall', 'hero-sunrise-still-tall'] };
+export const withHero = (v) => (v && Object.entries(HERO).every(([k, [old]]) => v[k] === old) ? { ...v, ...Object.fromEntries(Object.entries(HERO).map(([k, [, now]]) => [k, now])) } : v);
+const heroFilms = (sql) => sql.begin(async (tx) => {
+  await tx`select pg_advisory_xact_lock(727402)`;
+  const { count } = await tx`insert into seeded (name) values ('hero:sunrise') on conflict do nothing`;
+  if (!count) return;
+  const [row] = await tx`select draft, published from content where key = 'brand' for update`;
+  const published = withHero(row?.published), draft = withHero(row?.draft);
+  if (!row || (published === row.published && draft === row.draft)) return;
+  await tx`update content set published = ${published && tx.json(published)}, draft = ${draft && tx.json(draft)}, draft_rev = draft_rev + 1 where key = 'brand'`;
+  if (published !== row.published) await tx`insert into content_versions (key, value, by, note) values ('brand', ${tx.json(published)}, 'The original site', 'The client\u2019s hero films')`;
+  console.log('seed: the hero plays the client\u2019s films');
+});
+
 const sorted = (v) => (Array.isArray(v) ? v.map(sorted) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, sorted(v[k])])) : v);
 const same = (a, b) => JSON.stringify(sorted(a ?? null)) === JSON.stringify(sorted(b ?? null));
 
@@ -64,6 +79,7 @@ const text = (sql) => sql.begin(async (tx) => {
 
 export const seed = async (sql) => {
   await media(sql);
+  await heroFilms(sql);
   await text(sql);
   console.log('seed: up to date');
 };
